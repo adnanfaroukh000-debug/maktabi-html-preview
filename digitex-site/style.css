@@ -14,9 +14,39 @@ body { isolation: isolate; }
   position: fixed;
   inset: 0;
   z-index: -1;
-  width: 100%;
-  height: 100%;
+  overflow: hidden;
   pointer-events: none;
   background: radial-gradient(ellipse at 78% 24%, rgb(0 136 131 / 10%), transparent 58%);
 }
+.night-sky i {
+  --tile: 440px; --x: 0px; --y: 0px;
+  position: absolute;
+  inset: 0;
+  background: url("assets/star-trails.svg") repeat;
+  background-size: var(--tile) var(--tile);
+  opacity: .56;
+  animation: sky-drift 100s linear infinite;
+}
+.night-sky i:nth-child(2) {
+
+  --tile: 650px;
+  opacity: .65;
+  --x: 111px; --y: 80px; background-position: var(--x) var(--y);
+  animation-duration: 79s;
+  animation-delay: -34s;
+}
+.night-sky i:nth-child(3) {
+  --tile: 910px;
+  opacity: .61;
+  --x: 355px; --y: 134px; background-position: var(--x) var(--y);
+  animation-duration: 61s;
+  animation-delay: -22s;
+}
 .work { background: linear-gradient(145deg, rgb(1 21 21 / 76%), rgb(0 0 0 / 27%)); }
+@keyframes sky-drift {
+  from { background-position: var(--x) var(--y); }
+  to { background-position: calc(var(--x) + var(--tile)) calc(var(--y) - var(--tile)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .night-sky i { animation: none; background-image: url("assets/stars.svg"); }
+}
