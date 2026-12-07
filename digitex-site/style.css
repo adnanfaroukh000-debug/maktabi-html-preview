@@ -67,3 +67,23 @@ header { border-bottom-color: var(--teal); }
 .service, .case { border-top-color: var(--teal); }
 .btn { box-shadow: 0 0 15px rgb(0 231 221 / .14); }
 ::selection { color: var(--black); background: var(--ice); }
+
+/* Frame the original artwork and crop its embedded service strip. */
+.mat {
+  width: 84%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--black);
+  border: 1px solid var(--line);
+  box-shadow: 0 0 24px rgb(0 231 221 / .1);
+}
+.mat img {
+  position: absolute;
+  top: 10%;
+  left: 0;
+  clip-path: inset(0 0 29% 0);
+}
+.band { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .5rem clamp(12px, 4vw, 56px); }
+.band span { white-space: nowrap; }
+.glyph { border-radius: 50%; background: radial-gradient(circle at 38% 30%, var(--ocean), var(--panel) 76%); }
