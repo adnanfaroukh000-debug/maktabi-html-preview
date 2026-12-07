@@ -29,6 +29,7 @@ body { isolation: isolate; }
   animation: sky-drift 100s linear infinite;
 }
 .night-sky i:nth-child(2) {
+  background-image: url("assets/stars.svg"), url("assets/constellations.svg");
   --tile: 650px;
   opacity: .65;
   --x: 111px; --y: 80px; background-position: var(--x) var(--y);
@@ -49,4 +50,27 @@ body { isolation: isolate; }
 }
 @media (prefers-reduced-motion: reduce) {
   .night-sky i { animation: none; }
+}
+
+/* A brief diagonal streak crosses the drifting constellations. */
+.night-sky::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  top: 16%;
+  width: clamp(64px, 9vw, 148px);
+  height: 2px;
+  opacity: 0;
+  border-radius: 100%;
+  background: linear-gradient(90deg, transparent, var(--aqua) 80%, var(--ice));
+  filter: drop-shadow(0 0 3px var(--teal));
+  animation: shooting-star 11s linear infinite;
+}
+@keyframes shooting-star {
+  0%, 2% { opacity: 0; transform: translate(0, 0) rotate(26deg); }
+  5% { opacity: .85; }
+  13%, 100% { opacity: 0; transform: translate(38vw, 18.5vw) rotate(26deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .night-sky::after { display: none; }
 }
