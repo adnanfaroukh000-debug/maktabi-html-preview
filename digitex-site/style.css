@@ -50,3 +50,14 @@ body { isolation: isolate; }
 @media (prefers-reduced-motion: reduce) {
   .night-sky i { animation: none; background-image: url("assets/stars.svg"); }
 }
+
+.social-footer h2 { font-size: 1.1rem; letter-spacing: normal; color: var(--white); }
+.social-footer ul { display: flex; gap: .55rem; flex-wrap: wrap; list-style: none; padding: 0; margin: .7rem 0 0; }
+.social-footer a { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: .5rem .8rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--white); }
+.social-footer a:hover { border-color: var(--aqua); }
+.social-footer svg { color: var(--aqua); }
+@media (max-width: 760px) {
+  footer.wrap { flex-direction: column-reverse; }
+  .social-footer ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .social-footer a { width: 100%; }
+}
