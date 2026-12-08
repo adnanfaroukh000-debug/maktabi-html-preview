@@ -1,0 +1,197 @@
+.admin-shell .admin-main {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  max-width: 75rem;
+}
+
+.admin-shell .admin-top {
+  position: static;
+  justify-content: space-between;
+}
+
+.admin-shell .admin-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.admin-shell .admin-nav {
+  align-content: start;
+}
+
+.admin-shell .admin-nav a {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.admin-skip {
+  position: absolute;
+  z-index: 5;
+  inset-inline-start: .75rem;
+  transform: translateY(-140%);
+  padding: .5rem .75rem;
+  color: var(--foreground);
+  background: var(--card);
+}
+
+.admin-skip:focus {
+  transform: none;
+}
+
+.admin-hero,
+.admin-block,
+.admin-shortcuts {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(.85rem, 2.2vw, 1.4rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.admin-hero {
+  border-inline-start: .3rem solid var(--primary);
+}
+
+.admin-hero h1 {
+  margin-block-end: .45rem;
+}
+
+.admin-hero p,
+.admin-block > p,
+.admin-shortcuts > p {
+  margin-block: .4rem;
+}
+
+.admin-hero .admin-note,
+.admin-note {
+  color: var(--muted-foreground);
+  font-size: .91rem;
+}
+
+.admin-shortcuts {
+  margin-block: .85rem;
+}
+
+.admin-shortcuts h2 {
+  margin-block: 0 .35rem;
+  font-size: 1.1rem;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  margin-block: .6rem 0;
+}
+
+.admin-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.4rem;
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.admin-actions a:focus-visible,
+.admin-table:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.admin-block h2 {
+  font-size: 1.18rem;
+}
+
+.admin-block h3 {
+  margin-block: .65rem .25rem;
+  font-size: 1rem;
+}
+
+.admin-grid,
+.admin-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .65rem;
+  margin-block: .7rem;
+}
+
+.admin-grid > div,
+.admin-facts > div {
+  min-width: 0;
+  padding: .65rem .8rem;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  background: var(--background);
+}
+
+.admin-facts dt {
+  font-size: .88rem;
+  color: var(--muted-foreground);
+}
+
+.admin-facts dd {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 1.12rem;
+  font-weight: 800;
+}
+
+.admin-status {
+  display: inline-block;
+  padding: .15rem .55rem;
+  border-radius: .5rem;
+  color: var(--accent-foreground);
+  background: var(--accent);
+  font-size: .86rem;
+  font-weight: 700;
+}
+
+.admin-table {
+  max-width: 100%;
+  margin-block: .7rem;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+}
+
+.admin-table table {
+  min-width: 35rem;
+}
+
+.admin-table caption {
+  padding: .55rem .85rem;
+  color: var(--muted-foreground);
+  text-align: start;
+}
+
+.admin-shell main :target {
+  scroll-margin-block-start: .75rem;
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.admin-block .admin-table tr:target {
+  outline-offset: -2px;
+  background: var(--accent);
+}
+
+.admin-shell bdi {
+  unicode-bidi: isolate;
+}
+
+@media (max-width: 55.99rem) {
+  .admin-shell .admin-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-shell .admin-main {
+    padding-block-start: 1rem;
+  }
+}
