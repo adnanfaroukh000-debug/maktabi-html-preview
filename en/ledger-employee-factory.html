@@ -16,6 +16,24 @@
   <h2>Finishing rework · <bdi dir="ltr">RW-DEMO-02</bdi></h2>
   <dl><dt>Work order reference</dt><dd><bdi dir="ltr">MFG-DEMO-02</bdi></dd><dt>Item</dt><dd>Oak wall shelf</dd><dt>Unit</dt><dd>Shelf</dd><dt>Required quantity</dt><dd>2 shelves</dd></dl>
   <p>Assigned to the finishing technician. Sand the edges of both shelves and return them to Quality for reinspection.</p>
-  <p><a href="production.html#quality-inspection">Open the inspection record in Quality</a></p>
+  <p><a href="production.html#quality-shelf-reinspection">Shelf reinspection after finishing</a></p>
 </article>
-<form><label>Search my records<input name="q" value="" disabled=""></label><button disabled="">Search</button></form><article id="dispatch-task"><p class="info">Sample dispatch task</p><h2>Deliver the remaining chairs</h2><p>Sample workshop project · 6 December 2026 · Factory technician · Reports to owner</p><dl><dt>Work order reference</dt><dd><bdi dir="ltr">DEMO-JOB</bdi></dd><dt>Item</dt><dd>Chair</dd><dt>Unit</dt><dd>Piece</dd><dt>Required quantity</dt><dd>4 pieces</dd></dl><a href="ledger-piece-a614f61a-5b81-4903-97a8-4c0f952e2f55-1.html">Piece and measurements</a><form><label>Note reference<input required="" name="ref" disabled=""></label><label>Received by<input required="" name="recipient" disabled=""></label><label>Recipient signature (type name)<input required="" name="signature" disabled=""></label><label>Signed proof reference<input required="" name="proof" disabled=""></label><label>Result<input name="result" required="" maxlength="180" disabled=""></label><button disabled="">Complete task</button></form></article><form><button name="logout" value="1" disabled="">Sign out</button></form></main></body></html>
+<form><label>Search my records<input name="q" value="" disabled=""></label><button disabled="">Search</button></form>
+<article id="dispatch-task">
+  <p class="info">Sample dispatch task</p>
+  <h2>Track chair delivery</h2>
+  <p>Sample workshop project · 6 December 2026 · Factory technician · Reports to owner</p>
+  <dl>
+    <dt>Work order reference</dt><dd><bdi dir="ltr">DEMO-JOB</bdi></dd>
+    <dt>Item</dt><dd>Chair</dd>
+    <dt>Unit</dt><dd>Piece</dd>
+    <dt>Delivered to the customer</dt><dd>6 pieces</dd>
+    <dt>Remaining on the work order</dt><dd>4 pieces</dd>
+    <dt>Eligible for delivery</dt><dd>1 piece</dd>
+    <dt>On hold pending Quality</dt><dd>3 pieces</dd>
+  </dl>
+  <p>Check the inspection result before handing over any piece. Include only pieces accepted by Quality on the delivery note.</p>
+  <p><a href="production.html#quality-delivery">Quality clearance for delivery</a> · <a href="ledger-dashboard.html#delivery-dispatch">Delivery status and dispatch note</a> · <a href="ledger-piece-a614f61a-5b81-4903-97a8-4c0f952e2f55-1.html">Piece and measurements</a></p>
+  <form><label>Note reference<input required="" name="ref" disabled=""></label><label>Received by<input required="" name="recipient" disabled=""></label><label>Recipient signature (type name)<input required="" name="signature" disabled=""></label><label>Signed proof reference<input required="" name="proof" disabled=""></label><label>Result<input name="result" required="" maxlength="180" disabled=""></label><button disabled="">Record approved delivery</button></form>
+</article>
+<form><button name="logout" value="1" disabled="">Sign out</button></form></main></body></html>
