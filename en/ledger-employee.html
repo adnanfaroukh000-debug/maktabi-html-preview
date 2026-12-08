@@ -1,2 +1,80 @@
 <!doctype html>
-<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My tasks | Maktabi</title><link rel="stylesheet" href="../ledger.css"><link rel="stylesheet" href="../preview.css"></head><body><header><strong>Maktabi</strong><div class="static-reference-bar"><span>Read-only preview with sample data</span><a href="owner-dashboard.html">Maktabi workspace</a><a href="ledger-office.html">Shared ledger</a><a href="screens.html">All screens</a><a href="../ar/ledger-employee.html">العربية</a></div></header><main><h1>My tasks</h1><form><label>Employee desk code<input required="" type="password" name="code" disabled=""></label><button disabled="">Sign in</button></form></main></body></html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Employee desk | Maktabi</title><link rel="stylesheet" href="../ledger.css"><link rel="stylesheet" href="../preview.css"><link rel="stylesheet" href="../people-workspace.css"></head><body><a class="people-skip" href="#main-content">Skip to content</a><header class="people-preview-header"><strong>Maktabi</strong><div class="static-reference-bar"><a href="people-workspace.html">People</a><span>Read-only preview with sample data</span><a href="owner-dashboard.html">Maktabi workspace</a><a href="ledger-office.html">Shared ledger</a><a href="screens.html">All screens</a><a href="../ar/ledger-employee.html">العربية</a></div></header><main id="main-content" tabindex="-1">
+  <div class="people-content">
+    <div class="people-hero">
+      <h1>Employee desk</h1>
+      <p>Sample views of employee tasks, requests and profile. Employee sign-in and request submission require the live system.</p>
+      <div class="people-links"><a href="#tasks">My tasks</a><a href="#requests">My requests</a><a href="#my-file">My profile</a><a href="ledger-messages.html#employee-notifications">My notifications</a></div>
+    </div>
+    <section class="people-card" id="tasks">
+      <h2>My assigned tasks</h2>
+      <div class="people-grid">
+        <section class="people-card">
+          <h3>Warehouse keeper · Count oak boards</h3>
+          <dl class="people-fields">
+            <div><dt>Purchase order</dt><dd><bdi>DEMO-PO</bdi></dd></div>
+            <div><dt>Item and unit</dt><dd>Oak board, counted by board</dd></div>
+            <div><dt>Book quantity before count</dt><dd>10 boards</dd></div>
+            <div><dt>Handoff</dt><dd>The warehouse reviewer approves any discrepancy before stock is updated</dd></div>
+          </dl>
+          <a href="ledger-employee-warehouse.html">View the stocktake example</a>
+        </section>
+        <section class="people-card">
+          <h3>Factory technician · Deliver remaining chairs</h3>
+          <dl class="people-fields">
+            <div><dt>Work order</dt><dd><bdi>DEMO-JOB</bdi></dd></div>
+            <div><dt>Item and unit</dt><dd>Chair, counted by piece</dd></div>
+            <div><dt>Quantity assigned for delivery</dt><dd>4 of 10 chairs</dd></div>
+            <div><dt>Handoff</dt><dd>The delivery lead reviews the delivery note and signed proof</dd></div>
+          </dl>
+          <a href="ledger-employee-factory.html">View the delivery task example</a>
+        </section>
+      </div>
+    </section>
+    <section class="people-card" id="requests">
+      <h2>My requests · Layla Mansour</h2>
+      <p class="people-note">Sample request history. Submitting a request and changing its status require the live system.</p>
+      <div class="people-grid">
+        <section class="people-card">
+          <h3>One day of leave <bdi>REQ-104</bdi></h3>
+          <p><span class="people-status">Awaiting supervisor review</span></p>
+          <dl class="people-fields">
+            <div><dt>Requested day</dt><dd><time datetime="2026-12-10">10 December 2026</time></dd></div>
+            <div><dt>Current reviewer</dt><dd>Warehouse supervisor checks shift coverage</dd></div>
+            <div><dt>After the supervisor’s recommendation</dt><dd>HR verifies the leave balance and issues the decision</dd></div>
+          </dl>
+        </section>
+        <section class="people-card">
+          <h3>Clock-out correction <bdi>REQ-108</bdi></h3>
+          <p><span class="people-status">Approved</span></p>
+          <dl class="people-fields">
+            <div><dt>Attendance date</dt><dd><time datetime="2026-12-06">6 December 2026</time></dd></div>
+            <div><dt>Corrected time</dt><dd>16:30 Cairo time</dd></div>
+            <div><dt>Decision reason</dt><dd>The supervisor checked the shift log and HR confirmed the correction</dd></div>
+          </dl>
+        </section>
+      </div>
+      <details>
+        <summary>Information to prepare for a request</summary>
+        <p>For leave, provide the leave type and dates. For a correction, provide the shift date, corrected time and reason.</p>
+      </details>
+    </section>
+    <section class="people-card" id="my-file">
+      <h2>My profile · Sample employment information</h2>
+      <dl class="people-fields">
+        <div><dt>Employee</dt><dd>Layla Mansour · <bdi>EMP-101</bdi></dd></div>
+        <div><dt>Job title</dt><dd>Warehouse keeper</dd></div>
+        <div><dt>Reports to</dt><dd>Warehouse supervisor</dd></div>
+      </dl>
+      <p class="people-note">In the live system, issued payslips appear in the account holder’s profile.</p>
+      <details id="payslip">
+        <summary>View the October 2026 payslip example</summary>
+        <dl class="people-fields">
+          <div><dt>Employee</dt><dd><bdi>EMP-101</bdi></dd></div>
+          <div><dt>Sample payslip reference</dt><dd><bdi>PAY-2026-10-101</bdi></dd></div>
+          <div><dt>Net pay</dt><dd>EGP 6,700</dd></div>
+        </dl>
+      </details>
+    </section>
+  </div>
+</main></body></html>
