@@ -170,6 +170,12 @@
 .static-screen-list h2 { font-weight: 750; margin-block-end: .5rem; }
 .static-screen-list li + li { border-block-start: 1px solid var(--border); }
 .static-screen-list li a { display: block; padding: .5rem 0; color: var(--primary); }
+.static-screen-list .company-department-index { margin-block-end: 1rem; }
+.company-department-index ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .45rem .85rem; }
+.company-department-index li + li { border-block-start: 0; }
+.company-department-index li a { display: flex; align-items: center; min-height: 2.75rem; padding: .45rem .65rem; border: 1px solid var(--border); border-radius: .45rem; background: var(--background); }
+.company-department-index li a:hover { background: var(--primary-soft); }
+.company-department-index li a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
 @media (min-width: 64rem) {
   .static-drawer { display: none; }
