@@ -1,0 +1,82 @@
+.manufacturing {
+  --mfg-space: clamp(.85rem, 2vw, 1.35rem);
+}
+
+.manufacturing .mfg-hero {
+  padding: var(--mfg-space);
+  border: 1px solid var(--border);
+  border-inline-start: .25rem solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.manufacturing .mfg-hero h1 { margin-block: 0 .45rem; }
+.manufacturing .mfg-note { margin-block: .6rem; color: var(--muted-foreground); }
+.manufacturing .mfg-hero + section, .manufacturing section + section { margin-block-start: 1.4rem; }
+.manufacturing :is(section, article, details)[id]:target { outline: 2px solid var(--ring); outline-offset: 3px; }
+.manufacturing .mfg-kpis, .manufacturing .mfg-grid, .manufacturing .mfg-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .65rem;
+  margin-block: .75rem;
+}
+
+.manufacturing .mfg-kpis > div, .manufacturing .mfg-facts > div {
+  padding: .65rem .8rem;
+  background: var(--muted);
+  border-radius: .5rem;
+}
+
+.manufacturing .mfg-kpis dt, .manufacturing .mfg-facts dt { color: var(--muted-foreground); font-size: .88rem; }
+.manufacturing .mfg-kpis dd, .manufacturing .mfg-facts dd { font-weight: 700; }
+.manufacturing .mfg-kpis dd { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.manufacturing .mfg-grid > article { margin: 0; }
+.manufacturing .mfg-links { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block-start: .75rem; }
+.manufacturing .mfg-links a {
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  padding: .25rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: .45rem;
+  background: var(--card);
+  color: var(--primary);
+  text-underline-offset: .15em;
+}
+
+.manufacturing .mfg-links a:hover { background: var(--accent); }
+.manufacturing .mfg-scroll { max-inline-size: 100%; }
+.manufacturing .mfg-scroll caption { padding: .5rem .9rem; text-align: start; font-weight: 700; }
+.manufacturing .mfg-scroll th[scope="row"] { white-space: normal; }
+.manufacturing .mfg-scroll td { min-inline-size: 4rem; }
+.manufacturing .mfg-compact summary { color: var(--primary); }
+.manufacturing .mfg-compact[open] summary { margin-block-end: .6rem; }
+.manufacturing .mfg-scroll-hint { display: none; color: var(--muted-foreground); font-size: .85rem; }
+.manufacturing .mfg-diagram { margin: .7rem 0 0; padding: .8rem; max-inline-size: 33rem; border: 1px solid var(--border); border-radius: .5rem; }
+.manufacturing .mfg-diagram figcaption { margin-block-end: .45rem; }
+.manufacturing .mfg-diagram div {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 1;
+  padding: .25rem;
+  border: 2px solid var(--primary);
+  background: var(--primary-soft);
+  font-weight: 700;
+}
+
+.manufacturing .mobile-nav nav { overflow-x: visible; }
+.manufacturing .mobile-nav nav a { min-inline-size: 0; overflow-wrap: anywhere; }
+.manufacturing :is(input, select, button):disabled { color: var(--muted-foreground); background: var(--muted); cursor: default; }
+@media (width < 56rem) {
+  .manufacturing > header { position: static; }
+}
+
+@media (width < 40rem) {
+  .manufacturing .mfg-scroll-hint { display: block; }
+}
+
+@media print {
+  .manufacturing .mfg-links { display: none; }
+  .manufacturing :is(section, article, figure) { break-inside: avoid; }
+}

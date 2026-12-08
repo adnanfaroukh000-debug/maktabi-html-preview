@@ -1,2 +1,31 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>مهامي | مكتبي</title><link rel="stylesheet" href="../ledger.css"><link rel="stylesheet" href="../preview.css"></head><body><header><strong>مكتبي</strong><div class="static-reference-bar"><span>معاينة ببيانات تجريبية للعرض والتنقل</span><a href="owner-dashboard.html">واجهة مكتبي</a><a href="ledger-office.html">الدفتر المشترك</a><a href="screens.html">كل الشاشات</a><a href="../en/ledger-employee-factory.html">English</a></div></header><main><h1>مهامي</h1><form><label>بحث في السجلات المتاحة لي<input name="q" value="" disabled=""></label><button disabled="">بحث</button></form><h2>أقرب ثلاث مهام</h2><article><h2>Deliver the remaining chairs</h2><p>Demo workshop project · 2026-12-06 · فني مصنع · المالك · dispatch · 4</p><a href="ledger-piece-a614f61a-5b81-4903-97a8-4c0f952e2f55-1.html">بطاقة القطعة والمقاسات</a><form><label>مرجع الإذن<input required="" name="ref" disabled=""></label><label>اسم المستلم<input required="" name="recipient" disabled=""></label><label>توقيع المستلم بالاسم<input required="" name="signature" disabled=""></label><label>مرجع مستند الاستلام الموقع<input required="" name="proof" disabled=""></label><label>نتيجة التنفيذ<input name="result" required="" maxlength="180" disabled=""></label><button disabled="">تسليم المهمة</button></form></article><form><button name="logout" value="1" disabled="">خروج</button></form></main></body></html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>مهامي | مكتبي</title><link rel="stylesheet" href="../ledger.css"><link rel="stylesheet" href="../preview.css"><link rel="stylesheet" href="../manufacturing-workspace.css"></head><body class="manufacturing"><header><strong>مكتبي</strong><div class="static-reference-bar"><span>معاينة ببيانات تجريبية للعرض والتنقل</span><a href="owner-dashboard.html">واجهة مكتبي</a><a href="ledger-office.html">الدفتر المشترك</a><a href="screens.html">كل الشاشات</a><a href="../en/ledger-employee-factory.html">English</a></div></header><main><h1>مهامي</h1>
+<p class="mfg-note">بيانات تجريبية للقراءة. تسليم نتيجة العمل وحفظها يحتاج نسخة تشغيلية.</p>
+<section id="production-tasks" aria-labelledby="production-tasks-title">
+  <h2 id="production-tasks-title">مهام التصنيع</h2>
+  <dl class="mfg-facts"><div><dt>أمر التشغيل</dt><dd>MFG-DEMO-02</dd></div><div><dt>الصنف</dt><dd>رف بلوط جداري</dd></div><div><dt>الوحدة</dt><dd>رف</dd></div><div><dt>كمية الأمر</dt><dd>١٠ رفوف</dd></div></dl>
+  <p class="mfg-note">تُعرض الأدوار الثلاثة في المثال للتجربة. في التشغيل تظهر للفني مهامه المسندة حسب دوره.</p>
+  <div class="mfg-links"><a href="manufacturing-work-order.html#specifications">الرسم وقائمة القص</a><a href="ledger-products.html#workshop-finish-sample">عيّنة التشطيب</a></div>
+          <details class="mfg-compact" id="cutting-task">
+            <summary>القص · مكتمل</summary>
+            <p>فني القص · قص ألواح السطح والدعامات بحسب الإصدار R2</p>
+            <dl class="mfg-facts"><div><dt>المطلوب</dt><dd>١٠</dd></div><div><dt>المنفّذ</dt><dd>١٠</dd></div><div><dt>المتبقي</dt><dd>٠</dd></div><div><dt>الهالك</dt><dd>لوح سطح واحد · تشقّق أثناء القص</dd></div></dl>
+          </details>
+          <details class="mfg-compact" id="joinery-task">
+            <summary>النجارة · مكتملة</summary>
+            <p>النجار · تجميع الرف والدعامتين</p>
+            <dl class="mfg-facts"><div><dt>المطلوب</dt><dd>١٠</dd></div><div><dt>المنفّذ</dt><dd>١٠</dd></div><div><dt>المتبقي</dt><dd>٠</dd></div><div><dt>الهالك</dt><dd>٠</dd></div></dl>
+          </details>
+          <details class="mfg-compact" id="finishing-task">
+            <summary>التشطيب · جارٍ</summary>
+            <p>فني التشطيب · صنفرة الحواف وتطبيق الورنيش المائي المطفي</p>
+            <dl class="mfg-facts"><div><dt>المطلوب</dt><dd>١٠</dd></div><div><dt>المنفّذ</dt><dd>٩</dd></div><div><dt>المتبقي</dt><dd>١</dd></div><div><dt>الهالك</dt><dd>٠</dd></div></dl>
+          </details>
+  <article id="rework-task">
+    <h3>إعادة تشطيب · <bdi>RW-DEMO-02</bdi></h3>
+    <p>أمر MFG-DEMO-02 · رف بلوط جداري · الوحدة رف · الكمية ٢</p>
+    <p>المسؤول فني التشطيب. المطلوب صنفرة حواف الرفّين وإعادتهما للجودة لإعادة الفحص.</p>
+    <div class="mfg-links"><a href="manufacturing-work-order.html#quality-handoff">نتيجة فحص الدفعة</a></div>
+  </article>
+</section>
+<form><label>بحث في السجلات المتاحة لي<input name="q" value="" disabled=""></label><button disabled="">بحث</button></form><h2>مهمة تسليم تجريبية</h2><article><h3>تسليم الكراسي المتبقية</h3><p>مشروع الورشة التجريبي · ٦ ديسمبر ٢٠٢٦ · المسؤول فني مصنع · يستلم النتيجة المالك</p><dl class="mfg-facts"><div><dt>مرجع أمر التشغيل</dt><dd>DEMO-JOB</dd></div><div><dt>الصنف</dt><dd>كرسي</dd></div><div><dt>الوحدة</dt><dd>قطعة</dd></div><div><dt>الكمية المطلوبة للتسليم</dt><dd>٤ قطع</dd></div></dl><a href="ledger-piece-a614f61a-5b81-4903-97a8-4c0f952e2f55-1.html">بطاقة القطعة والمقاسات</a><form><label>مرجع الإذن<input required="" name="ref" disabled=""></label><label>اسم المستلم<input required="" name="recipient" disabled=""></label><label>توقيع المستلم بالاسم<input required="" name="signature" disabled=""></label><label>مرجع مستند الاستلام الموقع<input required="" name="proof" disabled=""></label><label>نتيجة التنفيذ<input name="result" required="" maxlength="180" disabled=""></label><button disabled="">تسليم المهمة</button></form></article><form><button name="logout" value="1" disabled="">خروج</button></form></main></body></html>
