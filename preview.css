@@ -176,6 +176,8 @@
 .company-department-index li a { display: flex; align-items: center; min-height: 2.75rem; padding: .45rem .65rem; border: 1px solid var(--border); border-radius: .45rem; background: var(--background); }
 .company-department-index li a:hover { background: var(--primary-soft); }
 .company-department-index li a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.company-handoff-links { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-block: .65rem; }
+.company-handoff-links a { color: var(--primary); text-decoration: underline; text-underline-offset: .2em; }
 
 @media (min-width: 64rem) {
   .static-drawer { display: none; }
