@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales orders | Maktabi</title>
+<link rel="stylesheet" href="../ledger.css">
+<link rel="stylesheet" href="../preview.css">
+<link rel="stylesheet" href="../sales-workspace.css">
+</head>
+<body class="sales-preview"><a class="sales-skip" href="#main-content">Skip to main content</a>
+<header>
+<strong><svg class="brand-mark" aria-hidden="true" viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="10" fill="var(--sidebar)"></rect><path d="M11 11h18v6H17v12h-6z" fill="var(--primary-foreground)"></path><rect x="20" y="20" width="9" height="9" rx="1.5" fill="var(--sidebar-primary)"></rect></svg>Maktabi · Shared preview</strong>
+<span>Sales preview</span>
+<a href="../ar/sales-order.html">العربية</a>
+<div class="static-reference-bar"><span>Read-only preview with sample data</span><a href="owner-dashboard.html">Maktabi workspace</a><a href="ledger-office.html">Shared ledger</a><a href="screens.html">All screens</a>
+</div>
+</header>
+<div class="workspace">
+<details class="mobile-nav">
+<summary>Ledger sections · Sales and customers</summary>
+<nav aria-label="Ledger sections">
+  <a href="sales-workspace.html">Sales and customers</a>
+  <a href="ledger-dashboard.html">Owner dashboard</a>
+  <a href="ledger-tasks.html">Project tasks</a>
+  <a href="ledger-products.html">Products and finish samples</a>
+  <a href="ledger-administration.html">Price changes</a>
+  <a href="ledger-office.html">Owner ledger</a>
+  <a href="ledger-today.html">Current daybook</a>
+  <a href="ledger-bookings.html">Customer bookings</a>
+  <a href="ledger-suppliers.html">Suppliers</a>
+  <a href="ledger-customers.html">Customers</a>
+  <a href="ledger-projects.html">Projects</a>
+  <a href="ledger-materials.html">Materials</a>
+  <a href="ledger-purchases.html">Purchases</a>
+  <a href="ledger-warehouse.html">Warehouse</a>
+  <a href="ledger-factory.html">Production</a>
+  <a href="ledger-selling.html">Sales</a>
+  <a href="ledger-treasury.html">Cashbook</a>
+  <a href="ledger-messages.html">Team messages</a>
+  <a href="ledger-staff.html">Hiring and payroll</a>
+</nav>
+</details>
+<nav aria-label="Ledger sections">
+  <a href="sales-workspace.html">Sales and customers</a>
+  <a href="ledger-dashboard.html">Owner dashboard</a>
+  <a href="ledger-tasks.html">Project tasks</a>
+  <a href="ledger-products.html">Products and finish samples</a>
+  <a href="ledger-administration.html">Price changes</a>
+  <a href="ledger-office.html">Owner ledger</a>
+  <a href="ledger-today.html">Current daybook</a>
+  <a href="ledger-bookings.html">Customer bookings</a>
+  <a href="ledger-suppliers.html">Suppliers</a>
+  <a href="ledger-customers.html">Customers</a>
+  <a href="ledger-projects.html">Projects</a>
+  <a href="ledger-materials.html">Materials</a>
+  <a href="ledger-purchases.html">Purchases</a>
+  <a href="ledger-warehouse.html">Warehouse</a>
+  <a href="ledger-factory.html">Production</a>
+  <a href="ledger-selling.html">Sales</a>
+  <a href="ledger-treasury.html">Cashbook</a>
+  <a href="ledger-messages.html">Team messages</a>
+  <a href="ledger-staff.html">Hiring and payroll</a>
+</nav>
+<main id="main-content" tabindex="-1">
+<p class="sales-trail"><a href="sales-workspace.html">Sales and customers</a> / Sales orders</p>
+<h1>Sales orders</h1>
+<p class="sales-note">Sample orders for viewing. Technical office, delivery and accounting links will open once the department workspaces are merged.</p>
+
+<div class="sales-jumps" role="group" aria-label="Sales order sections">
+  <a href="#manufacturing">Manufacturing and supply</a>
+  <a href="#supply">Supply only</a>
+  <a href="#finance">Credit and deposit</a>
+  <a href="#return">Return</a>
+</div>
+
+<article class="sales-card" id="manufacturing">
+  <h2>SO-100 · Manufacturing and supply</h2>
+  <dl class="sales-facts">
+    <dt>Customer</dt><dd><a href="sales-workspace.html#customer">Training customer</a></dd>
+    <dt>Order source</dt><dd><a href="sales-quote.html#approval">Approved quotation Q-100-V1</a></dd>
+    <dt>Items and date</dt><dd>5 matte-finish timber panels · agreed delivery <time datetime="2026-12-08">8 Dec 2026</time></dd>
+    <dt>Measurements and drawings</dt><dd>The technical office received the order on <time datetime="2026-12-07">7 Dec 2026</time> and checked dimensions before releasing it to manufacturing.</dd>
+    <dt>Current status</dt><dd>5 panels delivered on <time datetime="2026-12-08">8 Dec 2026</time>. Sales is following up on <a href="#return">one returned panel</a>.</dd>
+    <dt>Customer follow-up</dt><dd><a href="sales-workspace.html#bookings">Returned panel inspection appointment BK-100</a> · Awaiting confirmation</dd>
+  </dl>
+  <a href="projects-workspace.html">Open the Projects and Technical Office workspace</a>
+</article>
+
+<article class="sales-card" id="supply">
+  <h2>SO-101 · Supply only</h2>
+  <dl class="sales-facts">
+    <dt>Order source</dt><dd>Approved sample quotation Q-101-V1</dd>
+    <dt>Items and date</dt><dd>2 ready-made timber panels · requested delivery <time datetime="2026-12-12">12 Dec 2026</time></dd>
+    <dt>Internal handoff</dt><dd>The delivery coordinator received the order and is checking stock with the warehouse before confirming preparation to the customer.</dd>
+    <dt>Stock status</dt><dd>2 requested · 0 confirmed reserved · Availability check pending</dd>
+  </dl>
+  <a href="delivery-workspace.html">Open the Delivery and Installation workspace</a>
+</article>
+
+<article class="sales-card" id="finance">
+  <h2>Credit and deposit summary · SO-100</h2>
+  <dl class="sales-facts">
+    <dt>Available credit at review</dt><dd>EGP 60</dd>
+    <dt>Decision</dt><dd>EGP 70 was outstanding before the return. Accounting reviewed the limit and the owner approved an exception for this order.</dd>
+    <dt>Invoice INV-100</dt><dd>EGP 100</dd>
+    <dt>Deposit ADV-100</dt><dd>EGP 30 received and applied in full to the invoice. Treasury recorded the receipt once.</dd>
+    <dt>Before the return</dt><dd>EGP 70 outstanding</dd>
+    <dt>Return credit note</dt><dd><a href="#return">CN-100 · EGP 20 credited against the balance</a></dd>
+    <dt>Outstanding after the return</dt><dd><strong>EGP 50</strong> · due <time datetime="2026-12-20">20 Dec 2026</time></dd>
+  </dl>
+  <p>Sales follows up with the customer. Accounting posts the receipt, allocation and credit.</p>
+  <a href="accounting-workspace.html">Open the Accounting and Treasury workspace</a>
+</article>
+
+<article class="sales-card" id="return">
+  <h2>Customer return RT-100</h2>
+  <dl class="sales-facts">
+    <dt>Documents</dt><dd>DN-100 delivery note for 5 panels · <a href="#finance">Order invoice INV-100</a></dd>
+    <dt>Returned item</dt><dd>1 of 5 panels · Customer reported a dimension discrepancy</dd>
+    <dt>Status</dt><dd>Return received and credit posted in the sample. The representative is following up on the inspection appointment.</dd>
+    <dt>Credit note CN-100</dt><dd>EGP 20</dd>
+    <dt>Cash refunded</dt><dd>EGP 0 · The credit reduced the outstanding invoice balance</dd>
+  </dl>
+  <a href="sales-workspace.html#customer">Back to customer follow-up</a>
+</article>
+</main>
+</div>
+</body>
+</html>

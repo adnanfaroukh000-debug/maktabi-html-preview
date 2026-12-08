@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المبيعات والعملاء | مكتبي</title>
+<link rel="stylesheet" href="../ledger.css">
+<link rel="stylesheet" href="../preview.css">
+<link rel="stylesheet" href="../sales-workspace.css">
+</head>
+<body class="sales-preview"><a class="sales-skip" href="#main-content">تخطَّ إلى المحتوى الرئيسي</a>
+<header>
+<strong><svg class="brand-mark" aria-hidden="true" viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="10" fill="var(--sidebar)"></rect><path d="M11 11h18v6H17v12h-6z" fill="var(--primary-foreground)"></path><rect x="20" y="20" width="9" height="9" rx="1.5" fill="var(--sidebar-primary)"></rect></svg>مكتبي · المعاينة المشتركة</strong>
+<span>معاينة المبيعات</span>
+<a href="../en/sales-workspace.html">English</a>
+<div class="static-reference-bar"><span>معاينة ببيانات تجريبية للعرض والتنقل</span><a href="owner-dashboard.html">واجهة مكتبي</a><a href="ledger-office.html">الدفتر المشترك</a><a href="screens.html">كل الشاشات</a>
+</div>
+</header>
+<div class="workspace">
+<details class="mobile-nav">
+<summary>أقسام الدفتر · المبيعات والعملاء</summary>
+<nav aria-label="أقسام الدفتر">
+  <a href="sales-workspace.html" aria-current="page">المبيعات والعملاء</a>
+  <a href="ledger-dashboard.html">لوحة المالك</a>
+  <a href="ledger-tasks.html">مهام المشاريع</a>
+  <a href="ledger-products.html">المنتجات وعينات التشطيب</a>
+  <a href="ledger-administration.html">تغييرات الأسعار</a>
+  <a href="ledger-office.html">الدفتر</a>
+  <a href="ledger-today.html">يومية المحاسب</a>
+  <a href="ledger-bookings.html">حجوزات العملاء</a>
+  <a href="ledger-suppliers.html">الموردين</a>
+  <a href="ledger-customers.html">العملاء</a>
+  <a href="ledger-projects.html">المشاريع</a>
+  <a href="ledger-materials.html">الخامات</a>
+  <a href="ledger-purchases.html">المشتريات</a>
+  <a href="ledger-warehouse.html">المخزن</a>
+  <a href="ledger-factory.html">التشغيل</a>
+  <a href="ledger-selling.html">البيع</a>
+  <a href="ledger-treasury.html">الخزنة</a>
+  <a href="ledger-messages.html">رسائل الفريق</a>
+  <a href="ledger-staff.html">التعيين وصرف الرواتب</a>
+</nav>
+</details>
+<nav aria-label="أقسام الدفتر">
+  <a href="sales-workspace.html" aria-current="page">المبيعات والعملاء</a>
+  <a href="ledger-dashboard.html">لوحة المالك</a>
+  <a href="ledger-tasks.html">مهام المشاريع</a>
+  <a href="ledger-products.html">المنتجات وعينات التشطيب</a>
+  <a href="ledger-administration.html">تغييرات الأسعار</a>
+  <a href="ledger-office.html">الدفتر</a>
+  <a href="ledger-today.html">يومية المحاسب</a>
+  <a href="ledger-bookings.html">حجوزات العملاء</a>
+  <a href="ledger-suppliers.html">الموردين</a>
+  <a href="ledger-customers.html">العملاء</a>
+  <a href="ledger-projects.html">المشاريع</a>
+  <a href="ledger-materials.html">الخامات</a>
+  <a href="ledger-purchases.html">المشتريات</a>
+  <a href="ledger-warehouse.html">المخزن</a>
+  <a href="ledger-factory.html">التشغيل</a>
+  <a href="ledger-selling.html">البيع</a>
+  <a href="ledger-treasury.html">الخزنة</a>
+  <a href="ledger-messages.html">رسائل الفريق</a>
+  <a href="ledger-staff.html">التعيين وصرف الرواتب</a>
+</nav>
+<main id="main-content" tabindex="-1">
+<h1>المبيعات والعملاء</h1>
+<p class="sales-lead">تابع العميل من طلب التسعير لحد اعتماد العرض وتسليم أمر البيع للتنفيذ.</p>
+<p class="sales-note">بيانات تجريبية للعرض والتنقل. السجلات المعروضة أمثلة ثابتة، وتبديل منظور الدور هنا للتصفح فقط.</p>
+
+<div class="sales-jumps" role="group" aria-label="أقسام مساحة المبيعات">
+  <a href="#representative">عمل المندوب</a>
+  <a href="#manager">عمل مدير المبيعات</a>
+  <a href="#customer">متابعة العميل</a>
+  <a href="#bookings">الحجوزات</a>
+</div>
+
+<div class="sales-grid">
+  <article class="sales-card" id="representative">
+    <h2>عمل المندوب</h2>
+    <ul class="sales-records">
+      <li><strong>عرض تصنيع وتوريد معتمد</strong>
+<span><bdi>RFQ-100</bdi> · <bdi>5</bdi> ألواح خشب حسب المقاس</span><a href="sales-quote.html">متابعة طلب التسعير ونسخة العرض</a></li>
+      <li><strong>متابعة أمر البيع</strong>
+<span><bdi>SO-100</bdi> · سلّمه التنفيذ، والمندوب بيتابع المرتجع</span><a href="sales-order.html#manufacturing">عرض التسليم للمكتب الفني</a></li>
+      <li><strong>طلب توريد ألواح جاهزة</strong>
+<span><bdi>SO-101</bdi> · في انتظار فحص التوفر</span><a href="sales-order.html#supply">عرض التسليم لمنسق التوريد</a></li>
+    </ul>
+  </article>
+  <article class="sales-card" id="manager">
+    <h2>عمل مدير المبيعات</h2>
+    <ul class="sales-records">
+      <li><strong>طلب تسعير ينتظر المراجعة</strong>
+<span><bdi>RFQ-102</bdi> · البيانات المطلوبة قبل اعتماد العرض</span><a href="sales-quote.html#review-queue">عرض تفاصيل المراجعة</a></li>
+      <li><strong>عرض سبق اعتماده</strong>
+<span><bdi>Q-100-V1</bdi> · موافقة العميل موثّقة في سجل العينة</span><a href="sales-quote.html#approval">عرض سجل الموافقات</a></li>
+      <li><strong>متابعة استثناءات الآجل</strong>
+<span>حالة مراجعة الحسابات وقرار الاستثناء في أمر البيع</span><a href="sales-order.html#finance">عرض الموقف المالي</a></li>
+    </ul>
+  </article>
+  <article class="sales-card" id="customer">
+    <h2>متابعة العميل</h2>
+    <p><strong>عميل التدريب</strong> · عينة لمسار المبيعات</p>
+    <ul class="sales-records">
+      <li><span>حالة الطلب والرصيد بعد العربون والمرتجع</span><a href="sales-order.html#finance">عرض ملخص حساب الطلب <bdi>SO-100</bdi></a></li>
+      <li><span>سجل الضمان والآجل وعينة كشف مستقلة من الدفتر</span><a href="ledger-customers.html">فتح سجل العملاء في الدفتر</a></li>
+    </ul>
+  </article>
+  <article class="sales-card" id="bookings">
+    <h2>الحجوزات</h2>
+    <ul class="sales-records">
+      <li><strong>حجز موعد العميل <bdi>BK-100</bdi></strong>
+<span>زيارة فحص مقاس اللوح المرتجع · <time datetime="2026-12-10T11:00:00+02:00">١٠ ديسمبر ٢٠٢٦، ١١ صباحًا بتوقيت القاهرة</time></span><span>مسؤول التأكيد: المندوب · بانتظار رد العميل</span><a href="sales-order.html#manufacturing">عرض أمر البيع المرتبط <bdi>SO-100</bdi></a></li>
+      <li><strong>حجز الكمية</strong>
+<span><bdi>SO-101</bdi> · مطلوب لوحان جاهزان، الكمية بانتظار فحص التوفر</span><a href="sales-order.html#supply">عرض حالة الكمية المطلوبة</a></li>
+    </ul>
+    <p><a href="ledger-bookings.html">فتح نماذج حجوزات الدفتر</a></p>
+  </article>
+</div>
+</main>
+</div>
+</body>
+</html>
