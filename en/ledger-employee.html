@@ -1,2 +1,40 @@
 <!doctype html>
-<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My tasks | Maktabi</title><link rel="stylesheet" href="../ledger.css"><link rel="stylesheet" href="../preview.css"></head><body><header><strong>Maktabi</strong><div class="static-reference-bar"><span>Read-only preview with sample data</span><a href="owner-dashboard.html">Maktabi workspace</a><a href="ledger-office.html">Shared ledger</a><a href="screens.html">All screens</a><a href="../ar/ledger-employee.html">العربية</a></div></header><main><h1>My tasks</h1><form><label>Employee desk code<input required="" type="password" name="code" disabled=""></label><button disabled="">Sign in</button></form></main></body></html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My tasks | Maktabi</title><link rel="stylesheet" href="../ledger.css"><link rel="stylesheet" href="../preview.css"></head><body><header><strong>Maktabi</strong></header>
+<div class="static-reference-bar"><span>Read-only preview with sample data</span><a href="owner-dashboard.html">Maktabi workspace</a><a href="ledger-office.html">Shared ledger</a><a href="screens.html">All screens</a><a href="../ar/ledger-employee.html">العربية</a></div>
+<main>
+  <h1>My tasks</h1>
+  <p class="info">The employee desk shows sample records. Signing in and submitting requests require the live system.</p>
+  <p><a href="#tasks">Assignments</a> · <a href="#requests">My requests</a></p>
+  <article>
+    <h2>Employee desk sign-in</h2>
+    <form class="fields">
+      <label>Employee desk code<input required type="password" name="code" disabled></label>
+      <button disabled>Sign in</button>
+    </form>
+    <p class="info">In the live system, issued payslips appear for the account holder.</p>
+  </article>
+  <article id="tasks">
+    <h2>Task examples by assignment</h2>
+    <ul>
+      <li><a href="ledger-employee-warehouse.html">Warehouse keeper tasks · Stocktake</a></li>
+      <li><a href="ledger-employee-factory.html">Factory technician tasks · Delivery</a></li>
+    </ul>
+    <p class="info">In the live system, employees see their own assignments.</p>
+  </article>
+  <article id="requests">
+    <h2>My requests · Layla Mansour</h2>
+    <details>
+      <summary>One day of leave · <bdi>REQ-104</bdi></summary>
+      <p id="leave-request"><strong>Awaiting supervisor review.</strong> Requested day: <time datetime="2026-12-10">10 December 2026</time>. The warehouse supervisor checks shift coverage. HR then verifies the leave balance and issues the decision.</p>
+    </details>
+    <details>
+      <summary>Clock-out correction · <bdi>REQ-108</bdi></summary>
+      <p id="attendance-request"><strong>Approved.</strong> The supervisor checked the shift log and HR confirmed the correction in the attendance register.</p>
+    </details>
+    <p><a href="#request-guide">What to include in a request</a> · <a href="ledger-messages.html#employee-notifications">Request notifications</a></p>
+  </article>
+  <article id="request-guide">
+    <h2>What to include in a request</h2>
+    <p>For leave, include the leave type and dates. For an attendance correction, include the shift date, the corrected time and the reason.</p>
+  </article>
+</main></body></html>
