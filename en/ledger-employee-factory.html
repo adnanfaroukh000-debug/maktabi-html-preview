@@ -1,5 +1,8 @@
 <!doctype html>
-<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My tasks | Maktabi</title><link rel="stylesheet" href="../ledger.css"><link rel="stylesheet" href="../preview.css"></head><body><header><strong>Maktabi</strong><div class="static-reference-bar"><span>Read-only preview with sample data</span><a href="owner-dashboard.html">Maktabi workspace</a><a href="ledger-office.html">Shared ledger</a><a href="screens.html">All screens</a><a href="../ar/ledger-employee-factory.html">العربية</a></div></header><main><h1>My tasks</h1>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My tasks | Maktabi</title><link rel="stylesheet" href="../ledger.css"><link rel="stylesheet" href="../preview.css"></head><body>
+<header><strong>Maktabi</strong><a href="../ar/ledger-employee-factory.html" lang="ar">العربية</a></header>
+<div class="static-reference-bar"><span>Read-only preview with sample data</span><a href="owner-dashboard.html">Maktabi workspace</a><a href="ledger-office.html">Shared ledger</a><a href="screens.html">All screens</a></div>
+<main><h1>My tasks</h1>
 <p class="info">Sample data for preview. Records are read-only. Entering data requires the live system.</p>
 <article id="production-tasks">
   <h2>Production tasks</h2>
@@ -8,20 +11,18 @@
   <ul>
     <li><strong>Cutting technician</strong> · Cut panels and brackets to the drawing revision.</li>
     <li><strong>Carpenter</strong> · Assemble the shelf and both brackets.</li>
-    <!-- Start the rework jump at the finishing context so the sticky header leaves its title visible. -->
-    <li id="rework-task"><strong>Finishing technician</strong> · Sand the edges and apply matte water-based varnish.</li>
+    <li><strong>Finishing technician</strong> · Sand the edges and apply matte water-based varnish.</li>
   </ul>
   <p><a href="ledger-factory.html#cut-list">Specifications and cut list</a> · <a href="ledger-factory.html#production-stages">Open the production stage record</a></p>
 </article>
-<article aria-labelledby="rework-heading">
+<article id="rework-task" aria-labelledby="rework-heading">
   <h2 id="rework-heading">Finishing rework · <bdi dir="ltr">RW-DEMO-02</bdi></h2>
   <dl><dt>Work order reference</dt><dd><bdi dir="ltr">MFG-DEMO-02</bdi></dd><dt>Item</dt><dd>Oak wall shelf</dd><dt>Unit</dt><dd>Shelf</dd><dt>Required quantity</dt><dd>2 shelves</dd></dl>
   <p>Assigned to the finishing technician. Sand the edges of both shelves and return them to Quality for reinspection.</p>
   <p><a href="production.html#quality-shelf-reinspection">Shelf reinspection after finishing</a></p>
 </article>
-<section id="dispatch-task" aria-labelledby="dispatch-heading">
 <form><label>Search my records<input name="q" value="" disabled=""></label><button disabled="">Search</button></form>
-<article>
+<article id="dispatch-task" aria-labelledby="dispatch-heading">
   <p class="info">Sample dispatch task</p>
   <h2 id="dispatch-heading">Track chair delivery</h2>
   <p>Sample workshop project · 6 December 2026 · Factory technician · Reports to owner</p>
@@ -38,5 +39,4 @@
   <p><a href="production.html#quality-delivery">Quality clearance for delivery</a> · <a href="ledger-dashboard.html#delivery-dispatch">Delivery status and dispatch note</a> · <a href="ledger-piece-a614f61a-5b81-4903-97a8-4c0f952e2f55-1.html">Piece and measurements</a></p>
   <form><label>Note reference<input required="" name="ref" disabled=""></label><label>Received by<input required="" name="recipient" disabled=""></label><label>Recipient signature (type name)<input required="" name="signature" disabled=""></label><label>Signed proof reference<input required="" name="proof" disabled=""></label><label>Result<input name="result" required="" maxlength="180" disabled=""></label><button disabled="">Record approved delivery</button></form>
 </article>
-</section>
 <form><button name="logout" value="1" disabled="">Sign out</button></form></main></body></html>
