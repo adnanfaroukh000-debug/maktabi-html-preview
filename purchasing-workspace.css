@@ -1,0 +1,74 @@
+/* Scoped to the purchasing workflow and its links on the reference screens. */
+.purchasing {
+  --pw-accent: #7a1c3e;
+  --pw-ink: #21171c;
+  --pw-muted: #66555e;
+  --pw-border: #dfd2d8;
+  --pw-tint: #faf0f4;
+  color: var(--pw-ink);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.purchasing :is(h1, h2, h3, p, dl, ol) { margin: 0; }
+.purchasing h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 800; }
+.purchasing h2 { font-size: 1.35rem; font-weight: 800; }
+.purchasing h3 { font-size: 1rem; font-weight: 750; }
+.purchasing p + p { margin-block-start: .5rem; }
+.purchasing p { line-height: 1.65; }
+.purchasing bdi { display: inline-block; white-space: nowrap; }
+.purchasing a { color: var(--pw-accent); text-underline-offset: .2em; }
+.purchasing a:focus-visible { outline: 2px solid var(--pw-accent); outline-offset: 3px; }
+.pw-layout, .pw-stack { display: grid; gap: 1rem; }
+.pw-layout { max-inline-size: 69rem; margin-inline: auto; gap: 1.25rem; }
+.pw-links { display: flex; flex-wrap: wrap; gap: .45rem .7rem; align-items: center; }
+.purchasing .pw-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  padding: .35rem .8rem;
+  border: 1px solid var(--pw-border);
+  border-radius: .5rem;
+  background: #fff;
+  font-weight: 650;
+  text-decoration: underline;
+}
+.purchasing .pw-link:hover { background: var(--pw-tint); }
+.purchasing .pw-link-primary { background: var(--pw-accent); border-color: var(--pw-accent); color: #fff; }
+.purchasing .pw-link-primary:hover { background: #601631; }
+.pw-notice, .pw-state {
+  padding: .7rem .9rem;
+  border-inline-start: 3px solid var(--pw-accent);
+  border-radius: .25rem;
+  background: var(--pw-tint);
+}
+.pw-card {
+  display: grid;
+  gap: .8rem;
+  background: #fff;
+  border: 1px solid var(--pw-border);
+  border-radius: .7rem;
+  padding: clamp(.8rem, 3vw, 1.35rem);
+}
+.purchasing [id], .purchasing#invoice-match { scroll-margin-block-start: 9rem; }
+.pw-metrics { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+.pw-metrics > div { background: #f8f5f6; border-radius: .5rem; padding: .6rem .75rem; }
+.pw-metrics dt { color: var(--pw-muted); font-size: .85rem; }
+.pw-metrics dd { margin: .2rem 0 0; font-weight: 750; }
+.pw-table { inline-size: 100%; border-collapse: collapse; table-layout: fixed; }
+.pw-table caption { text-align: start; font-weight: 750; padding-block-end: .5rem; }
+.pw-table :is(th, td) { padding: .45rem .4rem; border-block-end: 1px solid var(--pw-border); text-align: start; vertical-align: top; }
+.pw-table th { font-weight: 750; white-space: normal; }
+.pw-table thead { background: #f8f5f6; }
+.pw-offers, .pw-handoffs { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.pw-offers > div, .pw-handoffs > div, .pw-document { padding: .75rem; border: 1px solid var(--pw-border); border-radius: .5rem; }
+.pw-offers dl { margin-block-start: .5rem; display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; }
+.pw-offers dd { margin: 0; font-weight: 650; }
+.pw-documents { display: grid; gap: .5rem; list-style: none; padding: 0; }
+.pw-muted { color: var(--pw-muted); }
+.purchasing.pw-legacy { margin-block: .6rem 1.25rem; }
+.purchasing summary { cursor: pointer; padding-block: .6rem; }
+@media (max-width: 420px) {
+  .pw-table { font-size: .875rem; }
+  .pw-table :is(th, td) { padding-inline: .25rem; }
+}
