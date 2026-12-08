@@ -1,0 +1,169 @@
+/* Scoped to the quality workspace and the quality links on piece cards. */
+.quality-workspace .quality-header {
+  position: static;
+}
+
+.quality-workspace .quality-skip {
+  position: absolute;
+  inset-block-start: .5rem;
+  inset-inline-start: .5rem;
+  z-index: 3;
+  transform: translateY(-200%);
+  padding: .5rem 1rem;
+  background: var(--card);
+  border-radius: .5rem;
+}
+
+.quality-workspace .quality-skip:focus {
+  transform: none;
+}
+
+.quality-workspace main,
+.quality-workspace .mobile-nav nav {
+  overflow-wrap: anywhere;
+}
+
+.quality-workspace [id] {
+  scroll-margin-block-start: 1rem;
+}
+
+.quality-workspace :target {
+  outline: 2px solid var(--ring);
+  outline-offset: .2rem;
+}
+
+.quality-workspace h1,
+.quality-workspace h2 {
+  margin-block-end: .45rem;
+}
+
+.quality-workspace h2 {
+  font-size: 1.2rem;
+}
+
+.quality-workspace .quality-notice {
+  margin-block: .8rem 1rem;
+  padding: .7rem .9rem;
+  border-inline-start: .25rem solid var(--primary);
+  border-radius: .35rem;
+  background: var(--primary-soft);
+}
+
+.quality-workspace .quality-sections,
+.quality-workspace .quality-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem .75rem;
+}
+
+.quality-workspace .quality-section {
+  margin-block: 1.5rem;
+}
+
+.quality-workspace .quality-counts,
+.quality-workspace .quality-queue {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: .65rem;
+  padding: 0;
+  margin: .75rem 0;
+  list-style: none;
+}
+
+.quality-workspace .quality-counts li,
+.quality-workspace .quality-queue li {
+  padding: .7rem .8rem;
+  border: 1px solid var(--border);
+  border-radius: .55rem;
+  background: var(--card);
+}
+
+.quality-workspace .quality-counts bdi {
+  display: block;
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 1.4rem;
+}
+
+.quality-workspace .quality-queue p {
+  margin-block: .3rem;
+}
+
+.quality-workspace .quality-status {
+  display: inline-block;
+  padding: .14rem .5rem;
+  border-radius: .35rem;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-weight: 600;
+  font-size: .875rem;
+}
+
+.quality-workspace .quality-status--pass {
+  background: #e6f5eb;
+  color: #234f37;
+}
+
+.quality-workspace .quality-status--hold {
+  background: #f8e6e9;
+  color: #782638;
+}
+
+.quality-workspace .quality-records article {
+  margin-block: .7rem;
+}
+
+.quality-workspace .quality-records h3 {
+  margin-block-end: .4rem;
+  font-size: 1.05rem;
+}
+
+.quality-workspace .quality-records details {
+  margin-block: .75rem 0;
+  padding: .65rem .75rem;
+  box-shadow: none;
+}
+
+.quality-workspace .quality-records dl {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  margin: .45rem 0;
+}
+
+.quality-workspace .quality-records dt {
+  font-weight: 600;
+}
+
+.quality-workspace .quality-records ol {
+  padding-inline-start: 1.35rem;
+}
+
+.quality-workspace .quality-records li + li {
+  margin-block-start: .5rem;
+}
+
+.quality-workspace .quality-actions {
+  margin-block-start: .75rem;
+}
+
+.quality-workspace .quality-action,
+.quality-piece .quality-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: .4rem .75rem;
+  border: 1px solid var(--primary);
+  border-radius: .5rem;
+  background: var(--card);
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.quality-workspace .quality-action:hover,
+.quality-piece .quality-action:hover {
+  background: var(--primary-soft);
+}
+
+.quality-piece .quality-piece-link p {
+  margin-block: .5rem;
+}
