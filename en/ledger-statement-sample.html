@@ -1,2 +1,27 @@
-<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Customer statement · Demo client | Maktabi</title><link rel="stylesheet" href="../ledger.css"><link rel="stylesheet" href="../preview.css"></head><body><header><strong>Maktabi</strong><div class="static-reference-bar"><span>Read-only preview with sample data</span><a href="owner-dashboard.html">Maktabi workspace</a><a href="ledger-office.html">Shared ledger</a><a href="screens.html">All screens</a><a href="../ar/ledger-statement-sample.html">العربية</a></div></header><main><h1>Customer statement · Demo client</h1><p>Opening balance · 0.00</p><div class="list static-statement-table" tabindex="0" role="region" aria-label="Statement transactions"><table><thead><tr><th>Date</th><th>Reference</th><th>Entry</th><th>Change (EGP)</th><th>Balance (EGP)</th></tr></thead><tbody></tbody></table></div><h2>Closing balance · 0.00</h2><button data-print="" type="button" disabled="">Print</button></main>
-</body></html>
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer statement | Maktabi</title>
+<link rel="stylesheet" href="../maktabi.css">
+<link rel="stylesheet" href="../accounting-workspace.css">
+</head>
+<body>
+<main class="accounting-statement">
+<section class="accounting-card">
+<div class="accounting-statement-links"><div class="accounting-links"><a href="accounting-workspace.html#invoice">Back to accounting workspace</a></div><div class="accounting-links"><a href="../ar/ledger-statement-sample.html" lang="ar" hreflang="ar">العربية</a></div></div><h1>Customer statement</h1><p>Sample supply customer · 1–8 December 2026 · All amounts in EGP</p><p class="accounting-notice accounting-statement-print">This sample statement is read-only. Use the browser print command to print or save it as a PDF.</p><p>Opening balance · <bdi class="accounting-nowrap">0.00</bdi></p><div class="accounting-table" role="region" tabindex="0" aria-labelledby="statement-records">
+<table><caption id="statement-records">Statement entries</caption>
+<thead><tr><th scope="col">Date</th><th scope="col">Reference</th><th scope="col">Entry</th><th scope="col">Movement</th><th scope="col">Balance</th></tr></thead>
+<tbody>
+<tr><th scope="row"><bdi class="accounting-nowrap">2026-12-01</bdi></th><td><bdi class="accounting-nowrap">DEMO-ADV-01</bdi></td><td>Customer deposit received</td><td><bdi class="accounting-nowrap">−30,000</bdi></td><td><bdi class="accounting-nowrap">−30,000</bdi></td></tr>
+<tr><th scope="row"><bdi class="accounting-nowrap">2026-12-06</bdi></th><td><bdi class="accounting-nowrap">DEMO-INV-1042</bdi></td><td>Sales invoice posted</td><td><bdi class="accounting-nowrap">+120,000</bdi></td><td><bdi class="accounting-nowrap">90,000</bdi></td></tr>
+<tr><th scope="row"><bdi class="accounting-nowrap">2026-12-08</bdi></th><td><bdi class="accounting-nowrap">DEMO-RC-18</bdi></td><td>Invoice payment by bank transfer</td><td><bdi class="accounting-nowrap">−45,000</bdi></td><td><bdi class="accounting-nowrap">45,000</bdi></td></tr>
+</tbody>
+<tfoot><tr><th scope="row">Closing balance</th><td></td><td></td><td></td><td><bdi class="accounting-nowrap">45,000</bdi></td></tr></tfoot>
+</table>
+</div><p>A negative balance is a customer credit. Applying the deposit links the voucher to the invoice without adding a second financial entry.</p>
+</section>
+</main>
+</body>
+</html>
