@@ -9,13 +9,13 @@
 <p>Demo furniture showroom fit-out, takeoff line 04, revision 2. 18 mm oak boards for display units.</p>
 <dl><dt>Takeoff requirement</dt><dd>14</dd><dt>Reserved for project</dt><dd>4</dd><dt>Net quantity to buy</dt><dd><strong>10 boards</strong></dd></dl>
 <p>The technical office hands over the approved takeoff. Warehouse confirms the reservation. Purchasing requests quotes for the shortage.</p>
-<p><a href="projects.html">Project records</a></p>
-<p><a href="#offer-comparison">Compare quotes for the same line</a></p>
+<p><a href="ledger-project-f1443771-2a4d-4c2e-b90d-3523df106c9a.html#materials-handoff">Technical office reference for takeoffs and requirements handoff</a></p>
+<p><a href="#offer-comparison">View quoted prices and lead times</a></p>
 </article>
 <article id="offer-comparison">
-<h2>Compare quotes for the same line</h2>
+<h2 id="offer-comparison-title">Compare quotes for the same line</h2>
 <p><bdi dir="ltr">PR-DEMO-104</bdi> · Both quotes cover 10 boards of the same specification. Delivery is needed within 3 days. Prices exclude tax.</p>
-<div class="list"><table><thead><tr><th scope="col">Quote</th><th scope="col">Supplier</th><th scope="col">Price per board</th><th scope="col">Lead time</th><th scope="col">Payment terms</th><th scope="col">Total</th></tr></thead><tbody>
+<div class="list"><table aria-labelledby="offer-comparison-title"><thead><tr><th scope="col">Quote</th><th scope="col">Supplier</th><th scope="col">Price per board</th><th scope="col">Lead time</th><th scope="col">Payment terms</th><th scope="col">Total</th></tr></thead><tbody>
 <tr><th scope="row"><bdi dir="ltr">QT-DEMO-A</bdi></th><td>Board supplier A</td><td>EGP 500</td><td>2 days</td><td>Net 30 days</td><td>EGP 5,000</td></tr>
 <tr><th scope="row"><bdi dir="ltr">QT-DEMO-B</bdi></th><td>Board supplier B</td><td>EGP 470</td><td>5 days</td><td>On delivery</td><td>EGP 4,700</td></tr>
 </tbody></table></div>
@@ -29,16 +29,16 @@
 <article id="purchase-orders">
 <h2>Track purchase orders</h2>
 <div class="list"><table><thead><tr><th scope="col">Purchase order</th><th scope="col">Project</th><th scope="col">Material</th><th scope="col">Ordered</th><th scope="col">Unit</th><th scope="col">Related record</th></tr></thead><tbody>
-<tr><th scope="row"><bdi dir="ltr">DEMO-PO</bdi></th><td>Demo workshop project</td><td>Oak</td><td>10</td><td>board</td><td><a href="ledger-warehouse.html">Receipt and count in Warehouse</a></td></tr>
+<tr><th scope="row"><bdi dir="ltr">DEMO-PO</bdi></th><td>Demo workshop project</td><td>Oak</td><td>10</td><td>board</td><td><a href="ledger-warehouse.html#warehouse-receiving">Warehouse receipt for this order</a></td></tr>
 <tr><th scope="row"><bdi dir="ltr">PO-DEMO-104</bdi></th><td>Demo furniture showroom fit-out</td><td>Oak</td><td>10</td><td>board</td><td><a href="#purchase-request"><bdi dir="ltr">PR-DEMO-104</bdi></a> · <a href="#offer-comparison"><bdi dir="ltr">QT-DEMO-A</bdi></a> · Training example</td></tr>
 </tbody></table></div>
 <p>Purchasing follows up on the balance and any replacement with the supplier. After a partial receipt, subtract returns from total received to get net accepted, then subtract net accepted from the ordered quantity to get the balance due.</p>
-<p><a href="ledger-warehouse.html">Warehouse receipt and count records</a></p>
+<p><a href="ledger-warehouse.html#warehouse-receiving">Open Warehouse receiving</a></p>
 <p><a href="#supplier-returns">Supplier returns</a></p>
 <p><a href="ledger-employee-warehouse.html">Sample warehouse tasks</a></p>
 <p><a href="#invoice-match">Supplier invoice handoff</a></p>
 </article>
-<details><summary>Vendor returns</summary><article id="supplier-returns"><h2>Return received material</h2><p>Reference the original warehouse receipt. Purchasing follows up on replacements or supplier credits here and sends the settlement document to Accounting.</p><p><a href="ledger-warehouse.html">Warehouse receipt and count records</a></p><form class="fields"><label>Reference<input maxlength="180" name="ref" required="" value="" disabled=""></label><label>Goods receipt<select name="receipt" required="" disabled=""><option value="">Choose</option><option value="54c8448a-35f8-49cb-a776-cf4167a777ac">DEMO-REC · 10</option></select></label><label>Quantity<input maxlength="180" name="qty" required="" value="" disabled=""></label><label>Reason<input maxlength="180" name="reason" required="" value="" disabled=""></label><label>Settlement<select name="remedy" required="" disabled=""><option value="">Choose</option><option value="replace">Replacement</option><option value="credit">Supplier credit</option></select></label><button type="submit" disabled="">Return received material</button></form></article><article><h2>Confirm replacement or credit</h2><form class="fields"><label>Open return<select name="returnId" required="" disabled=""><option value="">Choose</option></select></label><label>Supporting reference<input maxlength="180" name="proof" required="" value="" disabled=""></label><label>Credit amount for credit settlement<input maxlength="180" name="amount" value="" disabled=""></label><button type="submit" disabled="">Confirm replacement or credit</button></form></article><div class="list"><table><thead><tr><th>Reference</th><th>Receipt</th><th>Qty</th><th>Reason</th><th>Settlement</th><th>Evidence</th><th>Credit</th></tr></thead><tbody><tr><td class="empty" colspan="7">No records to display.</td></tr></tbody></table></div></details>
+<details><summary>Vendor returns</summary><article id="supplier-returns"><h2>Return received material</h2><p>Reference the original warehouse receipt. Purchasing follows up on replacements or supplier credits here and sends the settlement document to Accounting.</p><p><a href="ledger-warehouse.html#warehouse-receiving">Open Warehouse receiving</a></p><form class="fields"><label>Reference<input maxlength="180" name="ref" required="" value="" disabled=""></label><label>Goods receipt<select name="receipt" required="" disabled=""><option value="">Choose</option><option value="54c8448a-35f8-49cb-a776-cf4167a777ac">DEMO-REC · 10</option></select></label><label>Quantity<input maxlength="180" name="qty" required="" value="" disabled=""></label><label>Reason<input maxlength="180" name="reason" required="" value="" disabled=""></label><label>Settlement<select name="remedy" required="" disabled=""><option value="">Choose</option><option value="replace">Replacement</option><option value="credit">Supplier credit</option></select></label><button type="submit" disabled="">Return received material</button></form></article><article><h2>Confirm replacement or credit</h2><form class="fields"><label>Open return<select name="returnId" required="" disabled=""><option value="">Choose</option></select></label><label>Supporting reference<input maxlength="180" name="proof" required="" value="" disabled=""></label><label>Credit amount for credit settlement<input maxlength="180" name="amount" value="" disabled=""></label><button type="submit" disabled="">Confirm replacement or credit</button></form></article><div class="list"><table><thead><tr><th>Reference</th><th>Receipt</th><th>Qty</th><th>Reason</th><th>Settlement</th><th>Evidence</th><th>Credit</th></tr></thead><tbody><tr><td class="empty" colspan="7">No records to display.</td></tr></tbody></table></div></details>
 <section id="supplier-performance" aria-labelledby="supplier-performance-title">
 <h2 id="supplier-performance-title">Supplier performance</h2><div class="list"><table><thead><tr><th>Supplier</th><th>Dated orders</th><th>Complete</th><th>Complete on time</th><th>On-time completion for assessed orders</th></tr></thead><tbody><tr><td>Demo supplier</td><td>1</td><td>1</td><td>1</td><td>100%</td></tr></tbody></table></div>
 </section>
@@ -47,7 +47,7 @@
 <h2>Record and hand off the supplier invoice</h2>
 <form class="fields"><label>Purchase order<select name="purchase" required="" disabled=""><option value="">Choose</option><option value="6daf64f9-4e3f-49cb-b5ca-ff5e78318ae8">DEMO-PO · Demo supplier</option></select></label><label>Supplier invoice number<input maxlength="180" name="ref" required="" value="" disabled=""></label><label>Billed quantity<input maxlength="180" name="qty" required="" value="" disabled=""></label><label>Billed unit price (EGP)<input maxlength="180" name="amount" required="" value="" disabled=""></label><label>Due date<input type="date" maxlength="180" name="date" required="" value="2026-12-06" disabled=""></label><button type="submit" disabled="">Record supplier invoice</button></form>
 <p>Accounting receives the purchase order, receipt, and any return or settlement document. The accountant reviews the invoice on the original Accounting purchases screen.</p>
-<p><a href="accountant--purchases.html#invoice-match">Open supplier invoice matching in Accounting</a></p>
+<p><a href="accountant--purchases.html#invoice-match">Review the <bdi dir="ltr">DEMO-PO</bdi> invoice in Accounting</a></p>
 <p><a href="ledger-today.html">Accounting daybook</a></p>
 </article>
 </main></div></body></html>
