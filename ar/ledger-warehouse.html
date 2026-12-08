@@ -1,2 +1,100 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>المخزن | مكتبي</title><link rel="stylesheet" href="../ledger.css"><link rel="stylesheet" href="../preview.css"></head><body><header><strong><svg class="brand-mark" aria-hidden="true" viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="10" fill="var(--sidebar)"></rect><path d="M11 11h18v6H17v12h-6z" fill="var(--primary-foreground)"></path><rect x="20" y="20" width="9" height="9" rx="1.5" fill="var(--sidebar-primary)"></rect></svg>مكتبي · المعاينة المشتركة</strong><span>المالك</span><a href="../en/ledger-warehouse.html">English</a><form><button name="action" value="logout" disabled="">خروج</button></form><div class="static-reference-bar"><span>معاينة ببيانات تجريبية للعرض والتنقل</span><a href="owner-dashboard.html">واجهة مكتبي</a><a href="ledger-office.html">الدفتر المشترك</a><a href="screens.html">كل الشاشات</a></div></header><div class="workspace"><details class="mobile-nav"><summary>أقسام الدفتر · المخزن</summary><nav aria-label="أقسام الدفتر"><a href="ledger-dashboard.html">لوحة المالك</a><a href="ledger-tasks.html">مهام المشاريع</a><a href="ledger-products.html">المنتجات وعينات التشطيب</a><a href="ledger-administration.html">تغييرات الأسعار</a><a href="ledger-office.html">الدفتر</a><a href="ledger-today.html">يومية المحاسب</a><a href="ledger-bookings.html">حجوزات العملاء</a><a href="ledger-suppliers.html">الموردين</a><a href="ledger-customers.html">العملاء</a><a href="ledger-projects.html">المشاريع</a><a href="ledger-materials.html">الخامات</a><a href="ledger-purchases.html">المشتريات</a><a aria-current="page" href="ledger-warehouse.html">المخزن</a><a href="ledger-factory.html">التشغيل</a><a href="ledger-selling.html">البيع</a><a href="ledger-treasury.html">الخزنة</a><a href="ledger-messages.html">رسائل الفريق</a><a href="ledger-staff.html">التعيين وصرف الرواتب</a></nav></details><nav aria-label="أقسام الدفتر"><a href="ledger-dashboard.html">لوحة المالك</a><a href="ledger-tasks.html">مهام المشاريع</a><a href="ledger-products.html">المنتجات وعينات التشطيب</a><a href="ledger-administration.html">تغييرات الأسعار</a><a href="ledger-office.html">الدفتر</a><a href="ledger-today.html">يومية المحاسب</a><a href="ledger-bookings.html">حجوزات العملاء</a><a href="ledger-suppliers.html">الموردين</a><a href="ledger-customers.html">العملاء</a><a href="ledger-projects.html">المشاريع</a><a href="ledger-materials.html">الخامات</a><a href="ledger-purchases.html">المشتريات</a><a aria-current="page" href="ledger-warehouse.html">المخزن</a><a href="ledger-factory.html">التشغيل</a><a href="ledger-selling.html">البيع</a><a href="ledger-treasury.html">الخزنة</a><a href="ledger-messages.html">رسائل الفريق</a><a href="ledger-staff.html">التعيين وصرف الرواتب</a></nav><main><h1>المخزن</h1><form class="fields search"><label>بحث في السجلات<input type="search" name="q" value="" disabled=""></label><button disabled="">بحث</button></form><div class="list"><table><thead><tr><th>أمر الشراء</th><th>المشروع</th><th>الخامة</th><th>الوحدة</th><th>مطلوب</th><th>مستلم</th><th>مصروف</th><th>بالمخزن</th></tr></thead><tbody><tr><td>DEMO-PO</td><td>Demo workshop project</td><td>Oak</td><td>board</td><td>10</td><td>10</td><td>0</td><td>10</td></tr></tbody></table></div><article><h2>تسجيل استلام</h2><form class="fields"><label>أمر الشراء<select name="purchase" required="" disabled=""><option value="">اختر</option></select></label><label>رقم المرجع<input maxlength="180" name="ref" required="" value="" disabled=""></label><label>الكمية<input maxlength="180" name="qty" required="" value="" disabled=""></label><button type="submit" disabled="">تسجيل استلام</button></form></article><article><h2>صرف خامة للمشروع</h2><form class="fields"><label>دفعة الخامة<select name="purchase" required="" disabled=""><option value="">اختر</option><option value="6daf64f9-4e3f-49cb-b5ca-ff5e78318ae8">DEMO-PO · Demo workshop project · Oak</option></select></label><label>رقم المرجع<input maxlength="180" name="ref" required="" value="" disabled=""></label><label>الكمية<input maxlength="180" name="qty" required="" value="" disabled=""></label><button type="submit" disabled="">صرف خامة للمشروع</button></form></article><details><summary>الجرد الفعلي واعتماد الفروق</summary><article><h2>تسجيل نتيجة الجرد</h2><form class="fields"><label>أمر الشراء<select name="purchase" required="" disabled=""><option value="">اختر</option><option value="6daf64f9-4e3f-49cb-b5ca-ff5e78318ae8">DEMO-PO · Oak · 10</option></select></label><label>الرصيد الدفتري المعروض قبل العد<input maxlength="180" name="book" required="" value="" disabled=""></label><label>الكمية<input maxlength="180" name="qty" required="" value="" disabled=""></label><label>السبب<input maxlength="180" name="reason" required="" value="" disabled=""></label><button type="submit" disabled="">تسجيل نتيجة الجرد</button></form></article><article><h2>مراجعة فرق المخزون</h2><form class="fields"><label>سند الجرد<select name="count" required="" disabled=""><option value="">اختر</option><option value="0db93ff9-6d3e-44c1-a3b4-acc331777d42">DEMO-PO · 10 / 9</option></select></label><label>القرار<select name="outcome" required="" disabled=""><option value="">اختر</option><option value="approved">اعتماد</option><option value="rejected">رفض</option></select></label><button type="submit" disabled="">مراجعة فرق المخزون</button></form></article><div class="list"><table><thead><tr><th>الأمر</th><th>الدفتري</th><th>الفعلي</th><th>الفرق</th><th>الحالة</th><th>السبب</th></tr></thead><tbody><tr><td>DEMO-PO</td><td>10</td><td>9</td><td>-1</td><td>بانتظار المراجعة</td><td>Demo review</td></tr></tbody></table></div></details><form><label>بحث في كل سجلات مكتبي<input type="search" name="global" required="" disabled=""></label><button disabled="">بحث في السجلات</button></form><article><h2>ضبط موعد إعادة الطلب</h2><form class="fields"><label>الخامة<select name="material" required="" disabled=""><option value="">اختر</option><option value="445203ba-a4d8-4121-ac2b-b554041c38e3">Oak</option></select></label><label>الاستهلاك اليومي بالوحدات<input maxlength="180" name="daily" required="" value="" disabled=""></label><label>مدة التوريد بالأيام<input maxlength="180" name="lead" required="" value="" disabled=""></label><button type="submit" disabled="">ضبط موعد إعادة الطلب</button></form></article><article><h2>تحديد الكمية المحجوزة للمشروع</h2><form class="fields"><label>المشروع<select name="project" required="" disabled=""><option value="">اختر</option><option value="f1443771-2a4d-4c2e-b90d-3523df106c9a">Demo workshop project</option></select></label><label>الخامة<select name="material" required="" disabled=""><option value="">اختر</option><option value="445203ba-a4d8-4121-ac2b-b554041c38e3">Oak</option></select></label><label>الكمية المحجوزة<input maxlength="180" name="qty" required="" value="" disabled=""></label><button type="submit" disabled="">تحديد الكمية المحجوزة للمشروع</button></form></article><div class="list"><table><thead><tr><th>الخامة</th><th>الرصيد</th><th>محجوز</th><th>المتاح</th><th>موعد الطلب</th></tr></thead><tbody><tr><td>Oak</td><td>10</td><td>0</td><td>10</td><td>—</td></tr></tbody></table></div></main></div></body></html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>سجل المخزن | مكتبي</title><link rel="stylesheet" href="../ledger.css"><link rel="stylesheet" href="../preview.css"><link rel="stylesheet" href="../warehouse-workspace.css"></head>
+<body class="warehouse-preview"><a class="wh-skip" href="#warehouse-main">تخطَّ إلى المحتوى</a>
+<header><strong><svg class="brand-mark" aria-hidden="true" viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="10" fill="var(--sidebar)"></rect><path d="M11 11h18v6H17v12h-6z" fill="var(--primary-foreground)"></path><rect x="20" y="20" width="9" height="9" rx="1.5" fill="var(--sidebar-primary)"></rect></svg>مكتبي · المعاينة المشتركة</strong><span>المخزن</span><a lang="en" hreflang="en" href="../en/ledger-warehouse.html">English</a><div class="static-reference-bar"><span>معاينة ببيانات تجريبية للعرض والتنقل</span><a href="owner-dashboard.html">واجهة مكتبي</a><a href="ledger-office.html">الدفتر المشترك</a><a href="screens.html">كل الشاشات</a></div></header><div class="workspace"><details class="mobile-nav"><summary>أقسام الدفتر · سجل المخزن</summary><nav aria-label="أقسام الدفتر"><a href="ledger-dashboard.html">لوحة المالك</a><a href="ledger-tasks.html">مهام المشاريع</a><a href="ledger-products.html">المنتجات وعينات التشطيب</a><a href="ledger-administration.html">تغييرات الأسعار</a><a href="ledger-office.html">الدفتر</a><a href="ledger-today.html">يومية المحاسب</a><a href="ledger-bookings.html">حجوزات العملاء</a><a href="ledger-suppliers.html">الموردين</a><a href="ledger-customers.html">العملاء</a><a href="ledger-projects.html">المشاريع</a><a href="ledger-materials.html">الخامات</a><a href="ledger-purchases.html">المشتريات</a><a href="warehouse-workspace.html">مساحة عمل المخزن</a><a aria-current="page" href="ledger-warehouse.html">سجل المخزن</a><a href="ledger-employee-warehouse.html">مهام المخزن</a><a href="ledger-factory.html">التشغيل</a><a href="ledger-selling.html">البيع</a><a href="ledger-treasury.html">الخزنة</a><a href="ledger-messages.html">رسائل الفريق</a><a href="ledger-staff.html">التعيين وصرف الرواتب</a></nav></details><nav aria-label="أقسام الدفتر"><a href="ledger-dashboard.html">لوحة المالك</a><a href="ledger-tasks.html">مهام المشاريع</a><a href="ledger-products.html">المنتجات وعينات التشطيب</a><a href="ledger-administration.html">تغييرات الأسعار</a><a href="ledger-office.html">الدفتر</a><a href="ledger-today.html">يومية المحاسب</a><a href="ledger-bookings.html">حجوزات العملاء</a><a href="ledger-suppliers.html">الموردين</a><a href="ledger-customers.html">العملاء</a><a href="ledger-projects.html">المشاريع</a><a href="ledger-materials.html">الخامات</a><a href="ledger-purchases.html">المشتريات</a><a href="warehouse-workspace.html">مساحة عمل المخزن</a><a aria-current="page" href="ledger-warehouse.html">سجل المخزن</a><a href="ledger-employee-warehouse.html">مهام المخزن</a><a href="ledger-factory.html">التشغيل</a><a href="ledger-selling.html">البيع</a><a href="ledger-treasury.html">الخزنة</a><a href="ledger-messages.html">رسائل الفريق</a><a href="ledger-staff.html">التعيين وصرف الرواتب</a></nav>
+<main id="warehouse-main" tabindex="-1">
+<article class="wh-lead">
+<h1>سجل المخزن</h1>
+<p>معاينة ببيانات تجريبية. الروابط تعرض خطوات العمل وأمثلة الحالات. الحفظ والإرسال والاعتماد تتطلب النظام التشغيلي.</p>
+<p class="wh-links"><a href="warehouse-workspace.html">مساحة عمل المخزن</a>
+<a href="#receipt-demo-po">الاستلام</a>
+<a href="#issue-demo-po">الحجز والصرف</a>
+<a href="#count-demo-po">الجرد</a>
+<a href="#warehouse-movements">الحركات</a></p>
+</article>
+<article>
+<h2>أوامر الشراء وحالة الاستلام</h2>
+<div class="list wh-table" tabindex="0" role="region" aria-label="أوامر الخامات">
+<table>
+<caption>أوامر الخامات</caption>
+<thead><tr><th scope="col">أمر الشراء</th><th scope="col">المشروع</th><th scope="col">الصنف</th><th scope="col">مطلوب</th><th scope="col">مستلم</th><th scope="col">مصروف</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="#receipt-demo-po"><bdi dir="ltr">DEMO-PO</bdi></a></th><td>مشروع الورشة التجريبي</td><td>خشب بلوط</td><td>١٠ ألواح</td><td>١٠ ألواح</td><td>صفر</td></tr>
+</tbody>
+</table>
+</div>
+</article>
+<article id="receipt-demo-po">
+<h2>سند الاستلام</h2>
+<p>حالة المثال: تم استلام كامل الكمية. لا توجد كمية متبقية على أمر الشراء.</p>
+<dl class="wh-facts">
+  <div><dt>السند</dt><dd><bdi dir="ltr">DEMO-REC</bdi></dd></div>
+  <div><dt>أمر الشراء</dt><dd><bdi dir="ltr">DEMO-PO</bdi></dd></div>
+  <div><dt>المورد</dt><dd>المورد التجريبي</dd></div>
+  <div><dt>الصنف</dt><dd>خشب بلوط</dd></div>
+  <div><dt>الكمية المستلمة</dt><dd>١٠ ألواح</dd></div>
+  <div><dt>موقع الاستلام</dt><dd>المخزن الرئيسي</dd></div>
+  <div><dt>الدفعة</dt><dd><bdi dir="ltr">DEMO-LOT-01</bdi></dd></div>
+  <div><dt>أمر التشغيل المرتبط</dt><dd><bdi dir="ltr">DEMO-JOB</bdi></dd></div>
+</dl><p>المشتريات تصدر الأمر. المخزن يطابق التوريد مع الأمر ويثبت الدفعة والموقع. الورشة تستلم الخامة بعد تسجيل الصرف.</p>
+<p class="wh-links"><a href="ledger-materials.html#lot-demo-rec">فتح تفاصيل الدفعة</a>
+<a href="#issue-demo-po">متابعة الحجز والصرف</a>
+<a href="ledger-purchases.html">أوامر الشراء ومرتجعات المورد</a></p>
+</article>
+<article id="issue-demo-po">
+<h2>الحجز والصرف للورشة</h2>
+<p>مشروع الورشة التجريبي · خشب بلوط · <bdi dir="ltr">DEMO-LOT-01</bdi> · <bdi dir="ltr">DEMO-JOB</bdi></p>
+<dl class="wh-facts">
+  <div><dt>الرصيد الدفتري للدفعة</dt><dd>١٠ ألواح</dd></div>
+  <div><dt>محجوز للمشروع</dt><dd>٣ ألواح</dd></div>
+  <div><dt>مصروف</dt><dd>صفر</dd></div>
+  <div><dt>متاح لحجز جديد</dt><dd>٧ ألواح</dd></div>
+</dl><p class="wh-note">هذه صورة الرصيد قبل اعتماد فرق الجرد. المعروض في الدفعة ١٠ ألواح، منها ٣ للمشروع و٧ متاحة لحجز جديد.</p><details><summary>مثال صرف من حجز المشروع</summary><p>طلب ٣ ألواح يطابق حجز المشروع. بعد الصرف في النظام، يصبح الرصيد ٧ والمحجوز صفرًا. السجل هنا يعرض الحالة قبل الصرف.</p></details><details><summary>مثال طلب يتجاوز الرصيد</summary><p>طلب ١١ لوحًا يتجاوز رصيد الدفعة البالغ ١٠. يمنع النظام تسجيل الصرف حتى تتوفر دفعة أخرى أو تتغير الكمية.</p></details><p class="wh-links"><a href="ledger-materials.html#lot-demo-rec">فتح تفاصيل الدفعة</a>
+<a href="ledger-factory.html">أوامر تشغيل الورشة</a></p>
+</article>
+<article id="count-demo-po">
+<h2>سند الجرد ومراجعة الفرق</h2>
+<p>حالة المثال: بانتظار مراجعة المالك. رفع العدّ: أمين المخزن.</p>
+<dl class="wh-facts">
+  <div><dt>سند الجرد</dt><dd><bdi dir="ltr">DEMO-COUNT-01</bdi></dd></div>
+  <div><dt>أمر الشراء</dt><dd><bdi dir="ltr">DEMO-PO</bdi></dd></div>
+  <div><dt>الدفعة</dt><dd><bdi dir="ltr">DEMO-LOT-01</bdi></dd></div>
+  <div><dt>الرصيد الدفتري الحالي في المثال</dt><dd>١٠ ألواح</dd></div>
+</dl><dl class="wh-facts">
+  <div><dt>الرصيد وقت العدّ</dt><dd>10</dd></div>
+  <div><dt>العد الفعلي</dt><dd>9</dd></div>
+  <div><dt>الفرق</dt><dd><bdi dir="ltr">−1</bdi></dd></div>
+</dl><details><summary>مثال قرار المالك إذا ظل الرصيد ١٠</summary><p>عند اعتماد الفرق في النظام، يصبح الدفتري ٩، ويظل المحجوز ٣ والمتاح ٦. عند رفضه، يبقى الدفتري ١٠ ويعود السند للمتابعة.</p></details><details><summary>مثال الرصيد المتغيّر: يلزم إعادة العدّ</summary><p>لو أصبح الرصيد الحالي ٨ بعد حركة جديدة، يلزم إعادة العدّ والمراجعة قبل أي تسوية. هذا سيناريو مستقل للعرض.</p></details><p class="wh-links"><a href="ledger-employee-warehouse.html#count-demo-po">فتح مهمة العدّ</a></p>
+</article>
+<article id="warehouse-movements">
+<h2>التحويلات والمرتجعات</h2>
+<p class="wh-note">أمثلة طلبات قيد المتابعة. الرصيد المعروض بالأعلى يخص الحالة قبل تنفيذ أي حركة.</p><div class="list wh-table" tabindex="0" role="region" aria-label="سجل حركة تجريبي للدفعة">
+<table>
+<caption>سجل حركة تجريبي للدفعة</caption>
+<thead><tr><th scope="col">المرجع</th><th scope="col">الدفعة</th><th scope="col">الكمية</th><th scope="col">من</th><th scope="col">إلى</th><th scope="col">الحالة</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="#transfer-demo"><bdi dir="ltr">DEMO-TR-01</bdi></a></th><td><bdi dir="ltr">DEMO-LOT-01</bdi></td><td>لوحان</td><td>المخزن الرئيسي</td><td>منطقة تجهيز الورشة</td><td>بانتظار تسليم الوجهة</td></tr>
+<tr><th scope="row"><a href="#return-demo"><bdi dir="ltr">DEMO-RET-01</bdi></a></th><td><bdi dir="ltr">DEMO-LOT-01</bdi></td><td>لوح واحد</td><td>المخزن الرئيسي</td><td>المورد التجريبي</td><td>مرتجع مقترح للمراجعة</td></tr>
+</tbody>
+</table>
+</div><p class="wh-links"><a href="ledger-materials.html#lot-demo-rec">فتح تفاصيل الدفعة</a></p>
+</article>
+<article id="transfer-demo">
+<h2>تحويل بين مواقع التخزين</h2>
+<p><bdi dir="ltr">DEMO-TR-01</bdi> · <bdi dir="ltr">DEMO-LOT-01</bdi> · لوحان</p>
+<p>المخزن الرئيسي يجهّز التحويل. مسؤول منطقة تجهيز الورشة يطابق الدفعة والكمية ويؤكد الاستلام. بعد إثبات التحويل ينتقل الرصيد بين الموقعين ويظل إجمالي الدفعة كما هو.</p>
+</article>
+<article id="return-demo">
+<h2>مرتجع مورد</h2>
+<p><bdi dir="ltr">DEMO-RET-01</bdi> · <bdi dir="ltr">DEMO-LOT-01</bdi> · <bdi dir="ltr">DEMO-REC</bdi> · لوح واحد</p>
+<p>المخزن يطابق الخامة مع سند الاستلام ويسجل خروجها عند التسليم للمورد. المشتريات تتابع الاستبدال أو الإشعار الدائن. المرجع هنا مثال لحركة مخزن قيد المراجعة.</p><p class="wh-links"><a href="ledger-purchases.html">أوامر الشراء ومرتجعات المورد</a>
+<a href="ledger-materials.html#lot-demo-rec">فتح تفاصيل الدفعة</a></p>
+</article>
+<article>
+<h2>متابعة إعادة الطلب</h2>
+<p>الصنف: خشب بلوط. المتاح لحجز جديد: ٧ ألواح. موعد إعادة الطلب غير محدد في المثال. ضبط الموعد يعتمد على الاستهلاك اليومي ومدة التوريد.</p><p class="wh-links"><a href="ledger-purchases.html">أوامر الشراء ومرتجعات المورد</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>
