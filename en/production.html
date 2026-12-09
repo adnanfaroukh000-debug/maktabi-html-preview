@@ -11,16 +11,17 @@
 </div>
 <section id="quality-inspection" class="mb-6 scroll-mt-20 border-s-2 border-brass bg-card p-5" aria-labelledby="quality-inspection-title">
   <h2 id="quality-inspection-title" class="mb-3 font-semibold">Quality inspection and delivery</h2>
+  <p class="mb-3 text-sm"><a class="font-semibold text-primary underline" href="../ar/production.html#quality-inspection" lang="ar" dir="rtl">فحص الجودة بالعربي</a></p>
   <p class="banner-warm mb-4 px-3 py-3 text-sm font-semibold">Sample data for reference. Recording inspections or repairs, approving quantities, and issuing delivery notes require the operational system.</p>
   <p class="mb-3 text-sm">Work order <bdi>DEMO-JOB</bdi> · Chair · Demo workshop project</p>
 
   <h3 class="mb-3 font-semibold">Status of remaining pieces</h3>
   <ul class="space-y-3 text-sm" role="list">
-    <li class="rounded border p-3">
+    <li id="quality-chair-07" class="scroll-mt-20 rounded border p-3">
       <p class="font-semibold"><bdi>07/10</bdi> · Passed reinspection</p>
       <p class="mt-1.5"><time datetime="2026-12-06">6 December 2026</time> · The finish failed at <bdi>09:00</bdi> because the surface was rough. The workshop refinished it under task <bdi>QC-R07</bdi>. All four checks passed at <bdi>13:30</bdi>.</p>
     </li>
-    <li class="rounded border p-3">
+    <li id="quality-chair-08" class="scroll-mt-20 rounded border p-3">
       <p class="font-semibold"><bdi>08/10</bdi> · Awaiting first inspection</p>
       <details class="mt-1.5">
         <summary class="font-semibold">View inspection checks</summary>
@@ -30,29 +31,32 @@
           <li><strong>Visible safety</strong> · Check edges and make sure joints are secure.</li>
           <li><strong>Packing</strong> · Check corner protection and the condition of the packaging.</li>
         </ul>
-        <p class="mt-2"><a class="font-semibold text-primary underline" href="ledger-products.html">Finish samples reference</a></p>
       </details>
     </li>
-    <li class="rounded border p-3">
+    <li id="quality-chair-09" class="scroll-mt-20 rounded border p-3">
       <p class="font-semibold"><bdi>09/10</bdi> · Rejected · with the workshop</p>
       <p>A loose joint failed the visible safety check. The factory technician must secure it under task <bdi>QC-R09</bdi> and return the piece to Quality.</p>
     </li>
-    <li class="rounded border p-3">
+    <li id="quality-chair-10" class="scroll-mt-20 rounded border p-3">
       <p class="font-semibold"><bdi>10/10</bdi> · Repair complete · awaiting reinspection</p>
       <p>The workshop replaced the torn wrapping under task <bdi>QC-R10</bdi>. The last inspection stays failed until reinspection passes.</p>
     </li>
   </ul>
 
   <h3 id="quality-delivery" class="mb-3 mt-4 scroll-mt-20 font-semibold">Delivery quantity review</h3>
+  <p class="mb-3 text-sm"><a class="font-semibold text-primary underline" href="../ar/production.html#quality-delivery" lang="ar" dir="rtl">مراجعة التسليم بالعربي</a></p>
   <p class="rounded border bg-muted p-3 text-sm font-semibold">10 on the order · 6 delivered · 1 approved for delivery · 3 on hold</p>
-  <p class="mt-2 text-sm">Only piece <bdi>07</bdi> is eligible in this example. The operational system checks the latest approval and remaining quantity before issuing a note. Quality approves the inspection result. Delivery issues the note and records receipt.</p>
+  <p class="mt-2 text-sm">Eligible for delivery: <a class="font-semibold text-primary underline" href="#quality-chair-07"><bdi>07/10</bdi></a>. On hold: <a class="font-semibold text-primary underline" href="#quality-chair-08"><bdi>08/10</bdi></a>, <a class="font-semibold text-primary underline" href="#quality-chair-09"><bdi>09/10</bdi></a>, and <a class="font-semibold text-primary underline" href="#quality-chair-10"><bdi>10/10</bdi></a>.</p>
+  <p class="mt-2 text-sm">The operational system checks the latest approval and remaining quantity before issuing a note. Quality approves the inspection result. Delivery issues the note and records receipt.</p>
   <ul class="mt-2 space-y-3 text-sm" role="list">
+    <li><a class="font-semibold text-primary underline" href="ledger-dashboard.html#delivery-dispatch">Current delivery follow-up</a></li>
     <li><a class="font-semibold text-primary underline" href="ledger-printdispatch-0e365694-3563-481c-a43e-2663ea245a9f.html">Previous delivery note <bdi>DEMO-D06</bdi></a></li>
-    <li><a class="font-semibold text-primary underline" href="ledger-piece-a614f61a-5b81-4903-97a8-4c0f952e2f55-1.html#piece-inspection">Piece card and inspection history for <bdi>1/10</bdi></a></li>
+    <li><a class="font-semibold text-primary underline" href="ledger-piece-a614f61a-5b81-4903-97a8-4c0f952e2f55-1.html#piece-inspection">Inspection history for piece <bdi>1/10</bdi>, delivered in the previous batch</a></li>
   </ul>
 
   <article id="quality-shelf-reinspection" class="mt-4 scroll-mt-20 rounded border p-3" aria-labelledby="quality-shelf-reinspection-title">
     <h3 id="quality-shelf-reinspection-title" class="mb-3 font-semibold">Oak shelf reinspection</h3>
+    <p class="mb-3 text-sm"><a class="font-semibold text-primary underline" href="../ar/production.html#quality-shelf-reinspection" lang="ar" dir="rtl">إعادة فحص الرف بالعربي</a></p>
     <p class="text-sm">Work order <bdi dir="ltr">MFG-DEMO-02</bdi> · 2 oak wall shelves · Inspection <bdi dir="ltr">QC-DEMO-02</bdi></p>
     <p class="mt-2 text-sm">Rework assigned to the finishing technician. Sand both shelves’ edges and return them to Quality for reinspection. No reinspection result is recorded in this example.</p>
     <p class="mt-2 text-sm"><a class="font-semibold text-primary underline" href="ledger-employee-factory.html#rework-task">Open finishing rework task <bdi dir="ltr">RW-DEMO-02</bdi></a></p>
