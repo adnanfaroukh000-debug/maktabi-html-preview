@@ -15,24 +15,24 @@
     <h3 class="font-bold">Pricing requests and quotation approval</h3>
     <details class="rounded border p-3">
       <summary class="cursor-pointer font-semibold"><bdi>RFQ-100</bdi> · <bdi>Q-100-V1</bdi></summary>
-      <p class="mt-3">Manufacturing and supply request for the training customer. Five matte-finish timber panels with provisional dimensions of 60 × 40 cm. Preliminary drawing reference <bdi>SK-100</bdi>.</p>
+      <p id="rfq-100" class="mt-3 scroll-mt-20">Manufacturing and supply request for the training customer. Five matte-finish timber panels with provisional dimensions of 60 × 40 cm. Preliminary drawing reference <bdi>SK-100</bdi>.</p>
       <p>5 panels × EGP 20 = EGP 100 · Valid through <time datetime="2026-12-09">9 Dec 2026</time>.</p>
       <p>The sales manager reviewed the items and price. The customer accepted this exact version under reference <bdi>ACC-100</bdi>.</p>
       <p><a class="text-primary underline" href="#so-100">Resulting sales order <bdi>SO-100</bdi></a></p>
     </details>
     <details class="rounded border p-3 scroll-mt-20">
-      <summary id="rfq-102" class="cursor-pointer font-semibold"><bdi>RFQ-102</bdi> · Awaiting complete requirements</summary>
-      <p class="mt-3">The representative needs to confirm thickness and the required date before a quote version can be reviewed.</p>
+      <summary class="cursor-pointer font-semibold"><bdi>RFQ-102</bdi> · Awaiting complete requirements</summary>
+      <p id="rfq-102" class="mt-3 scroll-mt-20">The representative needs to confirm thickness and the required date before a quote version can be reviewed.</p>
     </details>
   </article>
 
   <article class="rounded-md border border-border bg-card p-4 space-y-3" id="sales-orders">
     <h3 class="font-bold">Sales orders and handoffs</h3>
     <details class="rounded border p-3" open>
-      <summary id="so-100" class="cursor-pointer font-semibold scroll-mt-20"><bdi>SO-100</bdi> · Manufacturing and supply</summary>
-      <div class="mt-3 space-y-3">
+      <summary class="cursor-pointer font-semibold"><bdi>SO-100</bdi> · Manufacturing and supply</summary>
+      <div id="so-100" class="mt-3 space-y-3 scroll-mt-20">
         <dl class="grid gap-2 text-sm">
-  <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">Order source</dt><dd><bdi>Q-100-V1</bdi></dd></div>
+  <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">Order source</dt><dd><a class="text-primary underline" href="#rfq-100"><bdi>Q-100-V1</bdi></a></dd></div>
   <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">Items and date</dt><dd>5 matte-finish timber panels · Delivered on <time datetime="2026-12-08">8 Dec 2026</time>.</dd></div>
   <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">Handoff</dt><dd>The technical office received the order and checked dimensions before manufacturing.</dd></div>
   <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">Follow-up</dt><dd>The representative is following up on one returned panel and its inspection appointment.</dd></div>
@@ -49,7 +49,7 @@
   <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">Handoff</dt><dd>The delivery coordinator requests a warehouse check before confirming shipment.</dd></div>
   <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">Follow-up</dt><dd>2 requested · 0 reserved · Availability check pending.</dd></div>
 </dl>
-        <p><a class="text-primary underline" href="ledger-warehouse.html">Warehouse reservation register</a> · <a class="text-primary underline" href="ledger-projects.html">Deliveries in the project register</a></p>
+        <p><a class="text-primary underline" href="ledger-warehouse.html#warehouse-reservation">Warehouse reservation register</a> · <a class="text-primary underline" href="ledger-dashboard.html#delivery-dispatch">Delivery and dispatch schedule</a></p>
       </div>
     </details>
   </article>
@@ -67,7 +67,7 @@
   <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">Due date</dt><dd><time datetime="2026-12-20">20 Dec 2026</time></dd></div>
 </dl>
     <p>One of 5 panels was returned due to a dimension discrepancy. Training return and delivery references <bdi>RT-100</bdi> / <bdi>DN-100</bdi>.</p>
-    <p><a class="text-primary underline" href="ledger-treasury.html">Treasury register</a></p>
+    <p><a class="text-primary underline" href="ledger-treasury.html#cash-vouchers">Cash vouchers</a></p>
   </article>
 </section>
 

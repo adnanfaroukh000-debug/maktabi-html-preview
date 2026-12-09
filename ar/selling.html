@@ -15,24 +15,24 @@
     <h3 class="font-bold">طلبات التسعير واعتماد العرض</h3>
     <details class="rounded border p-3">
       <summary class="cursor-pointer font-semibold"><bdi>RFQ-100</bdi> · <bdi>Q-100-V1</bdi></summary>
-      <p class="mt-3">طلب تصنيع وتوريد لعميل التدريب. خمسة ألواح خشب بتشطيب مطفي، بمقاس مبدئي ٦٠ × ٤٠ سم. مرجع الرسم المبدئي <bdi>SK-100</bdi>.</p>
+      <p id="rfq-100" class="mt-3 scroll-mt-20">طلب تصنيع وتوريد لعميل التدريب. خمسة ألواح خشب بتشطيب مطفي، بمقاس مبدئي ٦٠ × ٤٠ سم. مرجع الرسم المبدئي <bdi>SK-100</bdi>.</p>
       <p>٥ ألواح × ٢٠ ج.م = ١٠٠ ج.م · صالحة حتى <time datetime="2026-12-09">٩ ديسمبر ٢٠٢٦</time>.</p>
       <p>راجع مدير المبيعات البنود والسعر، ثم وافق العميل على النسخة المحددة بمرجع <bdi>ACC-100</bdi>.</p>
       <p><a class="text-primary underline" href="#so-100">أمر البيع الناتج <bdi>SO-100</bdi></a></p>
     </details>
     <details class="rounded border p-3 scroll-mt-20">
-      <summary id="rfq-102" class="cursor-pointer font-semibold"><bdi>RFQ-102</bdi> · بانتظار استكمال المواصفات</summary>
-      <p class="mt-3">بانتظار استكمال السُمك والموعد من المندوب قبل إصدار نسخة عرض للمراجعة.</p>
+      <summary class="cursor-pointer font-semibold"><bdi>RFQ-102</bdi> · بانتظار استكمال المواصفات</summary>
+      <p id="rfq-102" class="mt-3 scroll-mt-20">بانتظار استكمال السُمك والموعد من المندوب قبل إصدار نسخة عرض للمراجعة.</p>
     </details>
   </article>
 
   <article class="rounded-md border border-border bg-card p-4 space-y-3" id="sales-orders">
     <h3 class="font-bold">أوامر البيع وتسليم التنفيذ</h3>
     <details class="rounded border p-3" open>
-      <summary id="so-100" class="cursor-pointer font-semibold scroll-mt-20"><bdi>SO-100</bdi> · تصنيع وتوريد</summary>
-      <div class="mt-3 space-y-3">
+      <summary class="cursor-pointer font-semibold"><bdi>SO-100</bdi> · تصنيع وتوريد</summary>
+      <div id="so-100" class="mt-3 space-y-3 scroll-mt-20">
         <dl class="grid gap-2 text-sm">
-  <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">مصدر الأمر</dt><dd><bdi>Q-100-V1</bdi></dd></div>
+  <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">مصدر الأمر</dt><dd><a class="text-primary underline" href="#rfq-100"><bdi>Q-100-V1</bdi></a></dd></div>
   <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">البنود والموعد</dt><dd>٥ ألواح بتشطيب مطفي · تم التسليم في <time datetime="2026-12-08">٨ ديسمبر ٢٠٢٦</time>.</dd></div>
   <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">استلام التنفيذ</dt><dd>استلم المكتب الفني الطلب وراجع المقاسات قبل التصنيع.</dd></div>
   <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">المتابعة</dt><dd>المندوب بيتابع مرتجع لوح واحد وموعد فحص مقاسه.</dd></div>
@@ -49,7 +49,7 @@
   <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">استلام التنفيذ</dt><dd>منسق التوريد بيطلب التحقق من المخزن قبل تأكيد الشحنة.</dd></div>
   <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">المتابعة</dt><dd>٢ مطلوبة · ٠ مؤكدة الحجز · بانتظار فحص التوفر.</dd></div>
 </dl>
-        <p><a class="text-primary underline" href="ledger-warehouse.html">سجل حجز الكميات في المخزن</a> · <a class="text-primary underline" href="ledger-projects.html">التسليم في سجل المشاريع</a></p>
+        <p><a class="text-primary underline" href="ledger-warehouse.html#warehouse-reservation">سجل حجز الكميات في المخزن</a> · <a class="text-primary underline" href="ledger-dashboard.html#delivery-dispatch">جدول التوريد والتسليم</a></p>
       </div>
     </details>
   </article>
@@ -67,7 +67,7 @@
   <div class="grid gap-1 sm:grid-cols-2"><dt class="font-semibold">تاريخ الاستحقاق</dt><dd><time datetime="2026-12-20">٢٠ ديسمبر ٢٠٢٦</time></dd></div>
 </dl>
     <p>تم استلام لوح واحد من أصل ٥ بسبب اختلاف المقاس، بمرجع مرتجع وإذن تسليم تدريبيين <bdi>RT-100</bdi> / <bdi>DN-100</bdi>.</p>
-    <p><a class="text-primary underline" href="ledger-treasury.html">سجل الخزنة</a></p>
+    <p><a class="text-primary underline" href="ledger-treasury.html#cash-vouchers">سندات الخزنة</a></p>
   </article>
 </section>
 
