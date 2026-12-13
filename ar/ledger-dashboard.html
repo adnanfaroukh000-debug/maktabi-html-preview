@@ -9,10 +9,34 @@
   <h2 id="delivery-dispatch-title">متابعة التوريد والتركيب</h2>
   <p class="info">مثال متابعة لأمر التشغيل <bdi>DEMO-JOB</bdi> ببيانات تجريبية.</p>
   <ul>
-    <li><strong>قبل التحميل.</strong> منسق التوريد يراجع الموعد والسيارة في <a href="ledger-bookings.html">حجوزات العملاء</a> ويتابع <a href="ledger-project-f1443771-2a4d-4c2e-b90d-3523df106c9a.html#production-handoff">تسليم أمر التشغيل في سجل المشروع</a>. يؤجَّل تحميل الشحنة إذا كان دخول الموقع غير متاح. بعد تأكيد الجاهزية، يقتصر التحميل على القطع المعتمدة للتسليم في <a href="production.html#quality-inspection">فحص الجودة</a>.</li>
+    <li><strong>قبل التحميل.</strong> منسق التوريد يراجع <a href="#delivery-loading-readiness">تأكيد جاهزية الموقع قبل التحميل</a> ويتابع <a href="ledger-project-f1443771-2a4d-4c2e-b90d-3523df106c9a.html#production-handoff">تسليم أمر التشغيل في سجل المشروع</a>.</li>
     <li><strong>التسليم.</strong> السائق يراجع الكمية المؤهلة للتسليم في <a href="ledger-employee-factory.html#dispatch-task">تكليف متابعة تسليم الكراسي</a> ويطابقها مع الشحنة.</li>
     <li><strong>التركيب والمرتجعات.</strong> الفني يرجع إلى <a href="ledger-piece-a614f61a-5b81-4903-97a8-4c0f952e2f55-1.html">بطاقة القطعة والمقاسات</a>، والمشرف يحصر المركّب والناقص والتالف. لو فيه مرتجع، يتابع فحصه ويتأكد من استلام المخزن له ثم يسجّله بمرجع إذن شحنته. للتدريب، <a href="ledger-warehouse.html#warehouse-receiving">سجل الاستلام بالمخزن</a> يعرض استلام ألواح، و<a href="selling.html#payment-and-returns">مثال مرتجع اللوح من الطلب <bdi>SO-100</bdi></a> يشرح الإجراء على طلب مستقل عن الكراسي. تراجع <a href="ledger-today.html">الحسابات</a> الأثر المالي بعد الاعتماد.</li>
+    <li>راجع <a href="#delivery-installation-report">مثال محضر التركيب والزيارة التالية</a>.</li>
   </ul>
+  <section id="delivery-loading-readiness" aria-labelledby="delivery-loading-readiness-title" tabindex="-1" style="scroll-margin-block-start: 1rem">
+    <h3 id="delivery-loading-readiness-title">تأكيد جاهزية الموقع قبل التحميل</h3>
+    <p class="info">حالة تجريبية لأمر التشغيل <bdi>DEMO-JOB</bdi> للقراءة فقط.</p>
+    <dl>
+      <dt>المقاسات</dt><dd>يراجع المنسق <a href="ledger-project-f1443771-2a4d-4c2e-b90d-3523df106c9a.html#site-measurements">مقاسات الموقع في الإصدار ١</a>، مرجع <bdi>DEMO-S1</bdi>، ويطابقها مع مسار دخول القطع.</dd>
+      <dt>إتاحة الدخول</dt><dd>لم يؤكّد العميل بوابة الدخول ومسار الرفع ونافذة الاستلام. يراجع المنسق الموعد والسيارة في <a href="ledger-bookings.html#customer-bookings">حجوزات العملاء</a>.</dd>
+      <dt>القطع المعتمدة</dt><dd>الكرسي <bdi>07/10</bdi> مؤهّل للتسليم حسب <a href="production.html#quality-delivery">مراجعة الكمية للتسليم</a>. المرجع نفسه يحدد القطع الموقوفة.</dd>
+    </dl>
+    <p><strong>حالة التحميل في المثال</strong> مؤجّل لحين تأكيد الدخول ومطابقة المقاسات. بعد تحقق الشرطين، تُحمّل القطع المعتمدة للتسليم فقط.</p>
+    <p><a href="../en/ledger-dashboard.html#delivery-loading-readiness" lang="en" hreflang="en">Loading readiness in English</a></p>
+  </section>
+  <section id="delivery-installation-report" aria-labelledby="delivery-installation-report-title" tabindex="-1" style="scroll-margin-block-start: 1rem">
+    <h3 id="delivery-installation-report-title">محضر تركيب تجريبي <bdi>DEMO-IN-01</bdi></h3>
+    <p class="info">مثال مستقل لتركيب ٨ وحدات رفوف في موقع تجريبي. الأرقام وموعد المتابعة للعرض.</p>
+    <dl>
+      <dt>المركّب</dt><dd>٤ وحدات مركّبة وسليمة</dd>
+      <dt>الناقص</dt><dd>وحدة واحدة لم تصل إلى الموقع</dd>
+      <dt>التالف</dt><dd>وحدة واحدة وصلت تالفة وتنتظر فحص الجودة</dd>
+      <dt>المتبقي للتركيب</dt><dd>٤ وحدات تشمل وحدة ناقصة ووحدة تالفة ووحدتين سليمتين في الموقع لم تُركّبا بعد</dd>
+      <dt>الزيارة التالية</dt><dd><time datetime="2026-12-15T10:00:00+02:00">١٥ ديسمبر ٢٠٢٦، الساعة ١٠ صباحًا بتوقيت القاهرة</time> · موعد مقترح بانتظار تأكيد الدخول، وتوريد الناقص وقرار الجودة بشأن التالف.</dd>
+    </dl>
+    <p><a href="../en/ledger-dashboard.html#delivery-installation-report" lang="en" hreflang="en">Installation report in English</a></p>
+  </section>
   <section id="delivery-closing-note" aria-labelledby="delivery-closing-note-title" tabindex="-1">
     <p><strong>الحالة الراهنة في سجل الجودة</strong></p>
     <dl>
