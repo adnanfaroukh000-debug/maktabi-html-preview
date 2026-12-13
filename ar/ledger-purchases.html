@@ -8,6 +8,7 @@
 <li><a href="#purchase-request">احتياج المشروع</a></li>
 <li><a href="#offer-comparison">الأسعار ومواعيد التوريد</a></li>
 <li><a href="#purchase-orders">سجل الأوامر</a></li>
+<li><a href="#partial-delivery">متابعة التوريد الجزئي</a></li>
 <li><a href="#supplier-returns">سجل المرتجعات</a></li>
 <li><a href="#invoice-match">ملف فاتورة المورد</a></li>
 </ul>
@@ -23,27 +24,29 @@
 </article>
 <article id="offer-comparison">
 <h2 id="offer-comparison-title">مقارنة عروض نفس البند</h2>
-<p><bdi dir="ltr">PR-DEMO-104</bdi> · العرضان لشراء ١٠ ألواح بالمواصفة نفسها. المطلوب خلال ٣ أيام. الأسعار قبل الضريبة.</p>
+<p><bdi dir="ltr">PR-DEMO-104</bdi> · عرضان تجريبيان لنفس المواصفة والكمية، ١٠ ألواح بلوط بسُمك ١٨ مم. موعد احتياج المشروع <time datetime="2026-12-17">١٧ ديسمبر ٢٠٢٦</time>. الأسعار قبل الضريبة.</p>
+<p><a href="../en/ledger-purchases.html#offer-comparison" lang="en" hreflang="en">English comparison</a></p>
 <p class="info">لو بعض الأعمدة خارج العرض، مرّر داخل الجدول أفقيًا لعرضها. بلوحة المفاتيح، استخدم Tab للوصول إلى الجدول ثم الأسهم.</p>
-<div class="list" role="region" aria-labelledby="offer-comparison-title" tabindex="0"><table aria-labelledby="offer-comparison-title"><thead><tr><th scope="col">العرض</th><th scope="col">المورد</th><th scope="col">سعر اللوح</th><th scope="col">مدة التوريد</th><th scope="col">شروط السداد</th><th scope="col">الإجمالي</th></tr></thead><tbody>
-<tr><th scope="row"><bdi dir="ltr">QT-DEMO-A</bdi></th><td>مورد الألواح أ</td><td>٥٠٠ ج.م</td><td>يومان</td><td>بعد ٣٠ يومًا</td><td>٥٬٠٠٠ ج.م</td></tr>
-<tr><th scope="row"><bdi dir="ltr">QT-DEMO-B</bdi></th><td>مورد الألواح ب</td><td>٤٧٠ ج.م</td><td>٥ أيام</td><td>عند التسليم</td><td>٤٬٧٠٠ ج.م</td></tr>
+<div class="list" role="region" aria-labelledby="offer-comparison-title" tabindex="0"><table aria-labelledby="offer-comparison-title"><thead><tr><th scope="col">العرض</th><th scope="col">المورد</th><th scope="col">سعر اللوح</th><th scope="col">موعد التوريد</th><th scope="col">نسبة المرتجعات</th><th scope="col">شروط السداد</th><th scope="col">الإجمالي</th></tr></thead><tbody>
+<tr><th scope="row"><bdi dir="ltr">QT-DEMO-A</bdi></th><td>مورد الألواح أ</td><td>٥٠٠ ج.م</td><td><time datetime="2026-12-16">١٦ ديسمبر ٢٠٢٦</time></td><td>٢٪ (١ من ٥٠)</td><td>بعد ٣٠ يومًا</td><td>٥٬٠٠٠ ج.م</td></tr>
+<tr><th scope="row"><bdi dir="ltr">QT-DEMO-B</bdi></th><td>مورد الألواح ب</td><td>٤٧٠ ج.م</td><td><time datetime="2026-12-19">١٩ ديسمبر ٢٠٢٦</time></td><td>٦٪ (٣ من ٥٠)</td><td>عند التسليم</td><td>٤٬٧٠٠ ج.م</td></tr>
 </tbody></table></div>
-<p>اختير العرض أ في المثال لأنه يلبّي موعد المشروع. العرض الأقل سعرًا يصل بعد الموعد بيومين.</p>
+<p>نسبة المرتجعات هي عدد الألواح المرتجعة مقسومًا على عدد الألواح المستلمة سابقًا لنفس المواصفة. هذه أرقام تجريبية من سجل منفصل عن العرضين.</p>
+<p>العرض أ أعلى سعرًا لكنه يوافق موعد الاحتياج ونسبة مرتجعاته أقل. العرض ب أقل سعرًا وموعده بعد الاحتياج بيومين.</p>
 <p>الأمر التدريبي بقيمة ٥٬٠٠٠ ج.م، فوق حد الاعتماد التوضيحي ٤٬٠٠٠ ج.م. مرجع القرار في المثال <bdi dir="ltr">APR-DEMO-104</bdi>.</p>
-<p><a href="#purchase-orders">متابعة أوامر الشراء</a></p>
+<p><a href="#partial-delivery">متابعة التوريد الجزئي</a></p>
 <p><a href="ledger-materials.html">عروض الخامات المسجّلة</a></p>
 <p><a href="ledger-suppliers.html">فتح سجل الموردين بالدفتر</a></p>
 </article>
 <article><h2>إنشاء أمر شراء</h2><form class="fields"><label>رقم المرجع<input maxlength="180" name="ref" required="" value="" disabled=""></label><label>المشروع<select name="project" required="" disabled=""><option value="">اختر</option><option value="f1443771-2a4d-4c2e-b90d-3523df106c9a">Demo workshop project</option></select></label><label>عرض المورد<select name="offer" required="" disabled=""><option value="">اختر</option><option value="b30de3c4-58f9-4d88-84c9-e13711503709">Oak · Demo supplier · 5.00 ج.م / board</option></select></label><label>الكمية<input maxlength="180" name="qty" required="" value="" disabled=""></label><label>موعد التوريد المتفق عليه<input type="date" maxlength="180" name="promised" value="" disabled=""></label><label>سبب اختيار العرض للأمر فوق الحد<input maxlength="180" name="reason" value="" disabled=""></label><label>موعد قرار المالك<input type="date" maxlength="180" name="due" value="" disabled=""></label><button type="submit" disabled="">إنشاء أمر شراء</button></form></article>
 <article id="purchase-orders">
 <h2 id="purchase-orders-title">متابعة أوامر الشراء</h2>
-<div class="list" role="region" aria-labelledby="purchase-orders-title" tabindex="0"><table aria-labelledby="purchase-orders-title"><thead><tr><th scope="col">أمر الشراء</th><th scope="col">المشروع</th><th scope="col">الخامة</th><th scope="col">المطلوب</th><th scope="col">الوحدة</th><th scope="col">السجل المرتبط</th></tr></thead><tbody>
-<tr id="purchase-order-demo-po"><th scope="row"><bdi dir="ltr">DEMO-PO</bdi></th><td>مشروع الورشة التجريبي</td><td>بلوط</td><td>١٠</td><td>لوح</td><td><a href="ledger-warehouse.html#warehouse-receiving">سند الاستلام لأمر الشراء في المخزن</a></td></tr>
-<tr><th scope="row"><bdi dir="ltr">PO-DEMO-104</bdi></th><td>تجهيز معرض الأثاث التجريبي</td><td>بلوط</td><td>١٠</td><td>لوح</td><td><a href="#purchase-request"><bdi dir="ltr">PR-DEMO-104</bdi></a> · <a href="#offer-comparison"><bdi dir="ltr">QT-DEMO-A</bdi></a> · مثال تدريبي</td></tr>
+<p>الكميات بالألواح. أمر الورشة <bdi dir="ltr">DEMO-PO</bdi> مستلم بالكامل. التوريد الجزئي يخص أمر المعرض التدريبي <bdi dir="ltr">PO-DEMO-104</bdi> المرتبط بالعرض أ. لا يوجد سند مخزن لهذا المثال في المعاينة؛ سند <bdi dir="ltr">DEMO-REC</bdi> يخص أمر الورشة.</p>
+<div class="list" role="region" aria-labelledby="purchase-orders-title" tabindex="0"><table aria-labelledby="purchase-orders-title"><thead><tr><th scope="col">أمر الشراء</th><th scope="col">المطلوب</th><th scope="col">المستلم</th><th scope="col">المتبقي</th><th scope="col">موعد المتبقي</th><th scope="col">المشروع</th><th scope="col">الخامة</th><th scope="col">السجل المرتبط</th></tr></thead><tbody>
+<tr id="purchase-order-demo-po"><th scope="row"><bdi dir="ltr">DEMO-PO</bdi></th><td>١٠</td><td>١٠</td><td>٠</td><td>لا توجد دفعة متبقية</td><td>مشروع الورشة التجريبي</td><td>بلوط</td><td><a href="ledger-warehouse.html#warehouse-receiving">سند الاستلام في المخزن</a></td></tr>
+<tr id="partial-delivery"><th scope="row"><bdi dir="ltr">PO-DEMO-104</bdi><br>توريد جزئي<br><a href="../en/ledger-purchases.html#partial-delivery" lang="en" hreflang="en">English delivery status</a></th><td>١٠</td><td>٦</td><td>٤</td><td><time datetime="2026-12-18">١٨ ديسمبر ٢٠٢٦</time></td><td>تجهيز معرض الأثاث التجريبي</td><td>بلوط</td><td><a href="#purchase-request"><bdi dir="ltr">PR-DEMO-104</bdi></a> · <a href="#offer-comparison"><bdi dir="ltr">QT-DEMO-A</bdi></a></td></tr>
 </tbody></table></div>
 <p>المشتريات تتابع المتبقي وأي استبدال مع المورد. يُحسب المتبقي للتوريد بعد الاستلام الجزئي بخصم الصافي المقبول من المطلوب، والصافي المقبول يساوي المستلم ناقص المرتجع.</p>
-<p><a href="ledger-warehouse.html#warehouse-receiving">فتح قسم الاستلام في المخزن</a></p>
 <p><a href="#supplier-returns">مرتجعات المورد</a></p>
 <p><a href="ledger-employee-warehouse.html">عينة مهام أمين المخزن</a></p>
 <p><a href="#invoice-match">إحالة فاتورة المورد</a></p>

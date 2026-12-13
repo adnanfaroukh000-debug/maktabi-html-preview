@@ -8,6 +8,7 @@
 <li><a href="#purchase-request">Project requirements</a></li>
 <li><a href="#offer-comparison">Prices and lead times</a></li>
 <li><a href="#purchase-orders">Order register</a></li>
+<li><a href="#partial-delivery">Track partial delivery</a></li>
 <li><a href="#supplier-returns">Return register</a></li>
 <li><a href="#invoice-match">Supplier invoice entry</a></li>
 </ul>
@@ -23,27 +24,29 @@
 </article>
 <article id="offer-comparison">
 <h2 id="offer-comparison-title">Compare quotes for the same line</h2>
-<p><bdi dir="ltr">PR-DEMO-104</bdi> · Both quotes cover 10 boards of the same specification. Delivery is needed within 3 days. Prices exclude tax.</p>
+<p><bdi dir="ltr">PR-DEMO-104</bdi> · Two sample quotes cover the same specification and quantity, 10 oak boards, 18 mm thick. The project needs them by <time datetime="2026-12-17">17 December 2026</time>. Prices exclude tax.</p>
+<p><a href="../ar/ledger-purchases.html#offer-comparison" lang="ar" hreflang="ar">المقارنة بالعربية</a></p>
 <p class="info">If some columns are off-screen, scroll within the table to see them. With a keyboard, Tab to the table and use the arrow keys.</p>
-<div class="list" role="region" aria-labelledby="offer-comparison-title" tabindex="0"><table aria-labelledby="offer-comparison-title"><thead><tr><th scope="col">Quote</th><th scope="col">Supplier</th><th scope="col">Price per board</th><th scope="col">Lead time</th><th scope="col">Payment terms</th><th scope="col">Total</th></tr></thead><tbody>
-<tr><th scope="row"><bdi dir="ltr">QT-DEMO-A</bdi></th><td>Board supplier A</td><td>EGP 500</td><td>2 days</td><td>Net 30 days</td><td>EGP 5,000</td></tr>
-<tr><th scope="row"><bdi dir="ltr">QT-DEMO-B</bdi></th><td>Board supplier B</td><td>EGP 470</td><td>5 days</td><td>On delivery</td><td>EGP 4,700</td></tr>
+<div class="list" role="region" aria-labelledby="offer-comparison-title" tabindex="0"><table aria-labelledby="offer-comparison-title"><thead><tr><th scope="col">Quote</th><th scope="col">Supplier</th><th scope="col">Price per board</th><th scope="col">Delivery date</th><th scope="col">Return rate</th><th scope="col">Payment terms</th><th scope="col">Total</th></tr></thead><tbody>
+<tr><th scope="row"><bdi dir="ltr">QT-DEMO-A</bdi></th><td>Board supplier A</td><td>EGP 500</td><td><time datetime="2026-12-16">16 December 2026</time></td><td>2% (1 of 50)</td><td>Net 30 days</td><td>EGP 5,000</td></tr>
+<tr><th scope="row"><bdi dir="ltr">QT-DEMO-B</bdi></th><td>Board supplier B</td><td>EGP 470</td><td><time datetime="2026-12-19">19 December 2026</time></td><td>6% (3 of 50)</td><td>On delivery</td><td>EGP 4,700</td></tr>
 </tbody></table></div>
-<p>The example selects quote A because it meets the project deadline. The lower-priced quote arrives two days late.</p>
+<p>Return rate is boards returned divided by boards previously received for the same specification. This sample history is separate from the two quotes.</p>
+<p>Quote A costs more, meets the project deadline, and has a lower return rate. Quote B costs less and arrives two days after the deadline.</p>
 <p>The EGP 5,000 training order exceeds the illustrative EGP 4,000 approval threshold. The example decision reference is <bdi dir="ltr">APR-DEMO-104</bdi>.</p>
-<p><a href="#purchase-orders">Track purchase orders</a></p>
+<p><a href="#partial-delivery">Track partial delivery</a></p>
 <p><a href="ledger-materials.html">Recorded material quotes</a></p>
 <p><a href="ledger-suppliers.html">Open supplier ledger</a></p>
 </article>
 <article><h2>Create purchase order</h2><form class="fields"><label>Reference<input maxlength="180" name="ref" required="" value="" disabled=""></label><label>Project<select name="project" required="" disabled=""><option value="">Choose</option><option value="f1443771-2a4d-4c2e-b90d-3523df106c9a">Demo workshop project</option></select></label><label>Supplier offer<select name="offer" required="" disabled=""><option value="">Choose</option><option value="b30de3c4-58f9-4d88-84c9-e13711503709">Oak · Demo supplier · 5.00 EGP / board</option></select></label><label>Quantity<input maxlength="180" name="qty" required="" value="" disabled=""></label><label>Promised delivery date<input type="date" maxlength="180" name="promised" value="" disabled=""></label><label>Offer selection reason for above-limit orders<input maxlength="180" name="reason" value="" disabled=""></label><label>Decision due date<input type="date" maxlength="180" name="due" value="" disabled=""></label><button type="submit" disabled="">Create purchase order</button></form></article>
 <article id="purchase-orders">
 <h2 id="purchase-orders-title">Track purchase orders</h2>
-<div class="list" role="region" aria-labelledby="purchase-orders-title" tabindex="0"><table aria-labelledby="purchase-orders-title"><thead><tr><th scope="col">Purchase order</th><th scope="col">Project</th><th scope="col">Material</th><th scope="col">Ordered</th><th scope="col">Unit</th><th scope="col">Related record</th></tr></thead><tbody>
-<tr id="purchase-order-demo-po"><th scope="row"><bdi dir="ltr">DEMO-PO</bdi></th><td>Demo workshop project</td><td>Oak</td><td>10</td><td>board</td><td><a href="ledger-warehouse.html#warehouse-receiving">Warehouse receipt for this order</a></td></tr>
-<tr><th scope="row"><bdi dir="ltr">PO-DEMO-104</bdi></th><td>Demo furniture showroom fit-out</td><td>Oak</td><td>10</td><td>board</td><td><a href="#purchase-request"><bdi dir="ltr">PR-DEMO-104</bdi></a> · <a href="#offer-comparison"><bdi dir="ltr">QT-DEMO-A</bdi></a> · Training example</td></tr>
+<p>Quantities are in boards. Workshop order <bdi dir="ltr">DEMO-PO</bdi> was received in full. The partial delivery belongs to showroom training order <bdi dir="ltr">PO-DEMO-104</bdi>, which uses quote A. This example has no warehouse receipt in the preview. Receipt <bdi dir="ltr">DEMO-REC</bdi> belongs to the workshop order.</p>
+<div class="list" role="region" aria-labelledby="purchase-orders-title" tabindex="0"><table aria-labelledby="purchase-orders-title"><thead><tr><th scope="col">Purchase order</th><th scope="col">Ordered</th><th scope="col">Received</th><th scope="col">Outstanding</th><th scope="col">Balance due date</th><th scope="col">Project</th><th scope="col">Material</th><th scope="col">Related record</th></tr></thead><tbody>
+<tr id="purchase-order-demo-po"><th scope="row"><bdi dir="ltr">DEMO-PO</bdi></th><td>10</td><td>10</td><td>0</td><td>No balance due</td><td>Demo workshop project</td><td>Oak</td><td><a href="ledger-warehouse.html#warehouse-receiving">Warehouse receipt</a></td></tr>
+<tr id="partial-delivery"><th scope="row"><bdi dir="ltr">PO-DEMO-104</bdi><br>Partial delivery<br><a href="../ar/ledger-purchases.html#partial-delivery" lang="ar" hreflang="ar">حالة التوريد بالعربية</a></th><td>10</td><td>6</td><td>4</td><td><time datetime="2026-12-18">18 December 2026</time></td><td>Demo furniture showroom fit-out</td><td>Oak</td><td><a href="#purchase-request"><bdi dir="ltr">PR-DEMO-104</bdi></a> · <a href="#offer-comparison"><bdi dir="ltr">QT-DEMO-A</bdi></a></td></tr>
 </tbody></table></div>
 <p>Purchasing follows up on the balance and any replacement with the supplier. After a partial receipt, subtract returns from total received to get net accepted, then subtract net accepted from the ordered quantity to get the balance due.</p>
-<p><a href="ledger-warehouse.html#warehouse-receiving">Open Warehouse receiving</a></p>
 <p><a href="#supplier-returns">Supplier returns</a></p>
 <p><a href="ledger-employee-warehouse.html">Sample warehouse tasks</a></p>
 <p><a href="#invoice-match">Supplier invoice handoff</a></p>
