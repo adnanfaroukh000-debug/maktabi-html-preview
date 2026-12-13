@@ -24,6 +24,7 @@
 <h2>Material balances and reservations by project</h2>
 <p>Oak boards · <a href="ledger-materials.html#lot-demo-rec"><bdi dir="ltr">DEMO-LOT-01</bdi></a></p>
 <p class="info">Each project's balance is its share of the sample lot. The shares add up to the lot balance before stocktake approval. Available = balance − reserved. The sample has no scheduled reorder date.</p>
+<p><a href="#reservation-so-101">Ready-made panel reservation for <bdi dir="ltr">SO-101</bdi></a></p>
 <div class="list" role="region" aria-label="Oak board balance by project" tabindex="0">
 <table>
 <thead><tr><th scope="col">Project</th><th scope="col">Balance</th><th scope="col">Reserved</th><th scope="col">Available</th></tr></thead>
@@ -36,6 +37,19 @@
 </div>
 <form class="fields"><label>Project<select name="project" required="" disabled=""><option value="">Choose</option><option value="f1443771-2a4d-4c2e-b90d-3523df106c9a">Demo workshop project</option></select></label><label>Material<select name="material" required="" disabled=""><option value="">Choose</option><option value="445203ba-a4d8-4121-ac2b-b554041c38e3">Oak</option></select></label><label>Reserved units<input maxlength="180" name="qty" required="" value="" disabled=""></label><button type="submit" disabled="">Set project reservation</button></form>
 <p><a href="../ar/ledger-warehouse.html#warehouse-reservation" lang="ar" hreflang="ar">اعرض هذا القسم بالعربية</a></p>
+<article id="reservation-so-101">
+<h3>Ready-made panel reservation · <bdi dir="ltr">SO-101</bdi></h3>
+<dl>
+  <dt>Item</dt><dd>Ready-made panels</dd>
+  <dt>Requested quantity</dt><dd>2</dd>
+  <dt>Reserved quantity</dt><dd>0</dd>
+  <dt>Still to reserve</dt><dd>2</dd>
+  <dt>Availability</dt><dd>Availability check pending</dd>
+</dl>
+<p class="info">This sample status follows the sales order. Ready-made panels are tracked separately, and these quantities leave raw material balances unchanged.</p>
+<p><a href="selling.html#so-101">Return to sales order <bdi dir="ltr">SO-101</bdi></a></p>
+<p><a href="../ar/ledger-warehouse.html#reservation-so-101" lang="ar" hreflang="ar">اعرض هذا الحجز بالعربية</a></p>
+</article>
 </article>
 <article id="warehouse-offcuts">
 <h2>Reusable cutting offcuts register</h2>
