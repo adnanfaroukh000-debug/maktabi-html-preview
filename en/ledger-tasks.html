@@ -4,7 +4,8 @@
 <div class="workspace"><details class="mobile-nav"><summary>Ledger sections · Project tasks</summary><nav aria-label="Ledger sections"><a href="ledger-dashboard.html">Owner dashboard</a><a aria-current="page" href="ledger-tasks.html">Project tasks</a><a href="ledger-products.html">Products and finish samples</a><a href="ledger-administration.html">Price changes</a><a href="ledger-office.html">Owner ledger</a><a href="ledger-today.html">Current daybook</a><a href="ledger-bookings.html">Customer bookings</a><a href="ledger-suppliers.html">Suppliers</a><a href="ledger-customers.html">Customers</a><a href="ledger-projects.html">Projects</a><a href="ledger-materials.html">Materials</a><a href="ledger-purchases.html">Purchases</a><a href="ledger-warehouse.html">Warehouse</a><a href="ledger-factory.html">Production</a><a href="ledger-selling.html">Sales</a><a href="ledger-treasury.html">Cashbook</a><a href="ledger-messages.html">Team messages</a><a href="ledger-staff.html">Hiring and payroll</a></nav></details><nav aria-label="Ledger sections"><a href="ledger-dashboard.html">Owner dashboard</a><a aria-current="page" href="ledger-tasks.html">Project tasks</a><a href="ledger-products.html">Products and finish samples</a><a href="ledger-administration.html">Price changes</a><a href="ledger-office.html">Owner ledger</a><a href="ledger-today.html">Current daybook</a><a href="ledger-bookings.html">Customer bookings</a><a href="ledger-suppliers.html">Suppliers</a><a href="ledger-customers.html">Customers</a><a href="ledger-projects.html">Projects</a><a href="ledger-materials.html">Materials</a><a href="ledger-purchases.html">Purchases</a><a href="ledger-warehouse.html">Warehouse</a><a href="ledger-factory.html">Production</a><a href="ledger-selling.html">Sales</a><a href="ledger-treasury.html">Cashbook</a><a href="ledger-messages.html">Team messages</a><a href="ledger-staff.html">Hiring and payroll</a></nav><main>
   <h1>Project tasks</h1>
   <p class="info">Sample assignments. Assigning work and submitting results require the live system.</p>
-<article id="assignment">
+<p><a href="#task-register">View the assignment and labour hours register</a></p>
+  <article id="assignment">
 <h2>Assign project task</h2>
 <form class="fields">
 <label>Project<select name="project" required="" disabled="">
@@ -59,10 +60,27 @@
 </form>
 </article>
   <h2 id="task-register">Assignment register</h2>
+  <p class="info">Sample entries for 6–7 December 2026, Cairo time. The supervisor matches skills and available time before assigning work. Sample stage cost is actual labour hours per person multiplied by their hourly rate. Values are for illustration.</p>
+  <p><a href="../ar/ledger-tasks.html#task-register" lang="ar" hreflang="ar">سجل التكليفات بالعربية</a></p>
   <div class="list" tabindex="0" role="region" aria-labelledby="task-register">
     <table>
       <thead><tr><th scope="col">Task</th><th scope="col">Assignment</th><th scope="col">Result handoff</th></tr></thead>
       <tbody>
+        <tr id="cutting-assignment">
+          <td><strong>Cutting</strong><br><a href="ledger-factory.html#cut-list"><bdi>MFG-DEMO-02</bdi> · Cut list</a></td>
+          <td>Cutting technician · Reading drawings and operating the saw.<br>6 December, 08:00–11:00 · 3 hours available.</td>
+          <td><b>Sample actual:</b> 3 labour hours × EGP 90 = <strong>EGP 270</strong>.<br>Hand off to Joinery.</td>
+        </tr>
+        <tr id="finishing-assignment">
+          <td><strong>Finishing</strong><br><a href="ledger-factory.html#production-stages"><bdi>MFG-DEMO-02</bdi> · Production stages</a></td>
+          <td>Finishing technician · Sanding and water-based varnish.<br>6 December, 13:00–16:00 · 3 hours available.</td>
+          <td><b>Sample actual:</b> 2.5 labour hours × EGP 80 = <strong>EGP 200</strong>.<br>Hand off to Quality.</td>
+        </tr>
+        <tr id="installation-assignment">
+          <td><strong>Site installation</strong><br><a href="ledger-dashboard.html#delivery-dispatch"><bdi>DEMO-JOB</bdi> · Delivery and installation follow-up</a></td>
+          <td>Installation technician and assistant · On-site fitting and measuring.<br>7 December, 09:00–11:00 · 2 hours available per person.</td>
+          <td><b>Proposed:</b> 4 labour hours for the crew. Starts after site access is confirmed and cleared pieces are delivered. Actual hours and cost are unrecorded in this sample.</td>
+        </tr>
         <tr id="dispatch-task">
           <td><strong>Follow up on delivery of the remaining chairs</strong><br>Work order <a href="ledger-factory.html"><bdi>DEMO-JOB</bdi></a><br>Item: chair. Remaining on the order: 4 of 10 chairs.</td>
           <td>Factory technician<br>Due: <time datetime="2026-12-06">6 December 2026</time><br>Demo workshop project</td>
