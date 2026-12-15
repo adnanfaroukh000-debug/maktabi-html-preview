@@ -102,13 +102,15 @@
   inset-block: 0;
   inset-inline-start: 0;
   inline-size: min(18rem, 82vw);
+  block-size: 100vh;
+  block-size: 100dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--sidebar);
   color: var(--sidebar-foreground);
 }
 .static-drawer[open] > summary { color: var(--sidebar-foreground); }
-.static-drawer-panel > div { padding-block-start: 3.2rem; }
+.static-drawer-panel > div { padding-block-start: 3.2rem; padding-block-end: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
 .static-drawer-panel :focus-visible { outline-color: var(--sidebar-ring); }
 .static-drawer-trigger, .static-drawer-popover { display: none; }
 .static-statement-table { max-inline-size: 100%; }
