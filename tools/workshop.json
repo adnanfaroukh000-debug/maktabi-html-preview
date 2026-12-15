@@ -1,0 +1,11 @@
+{
+  "project": "ledger-project-f1443771-2a4d-4c2e-b90d-3523df106c9a.html",
+  "asOf": "2026-12-15",
+  "sales": [6000,6000],
+  "costs": [
+    ["الخامات","Materials",1800,1950],
+    ["التصنيع","Manufacturing",1200,1350],
+    ["النقل","Transport",350,450],
+    ["التركيب","Installation",450,550]
+  ]
+}
