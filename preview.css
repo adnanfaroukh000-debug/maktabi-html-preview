@@ -180,3 +180,16 @@
 @media print {
   .static-reference-bar, .static-drawer, .static-drawer-trigger, .static-drawer-popover:popover-open { display: none; }
 }
+@media screen and (prefers-reduced-motion:no-preference) {
+  main { animation: maktabi-page-in 420ms cubic-bezier(.22,.7,.25,1); }
+  main :target { animation: maktabi-section-in 560ms ease-out; }
+  main details[open] > :not(summary) { animation: maktabi-page-in 360ms ease-out; }
+  @keyframes maktabi-page-in {
+    from {opacity:.32; translate:0 12px}
+    to {opacity:1; translate:0 0}
+  }
+  @keyframes maktabi-section-in {
+    from {opacity:.5; translate:0 8px}
+    to {opacity:1; translate:0 0}
+  }
+}

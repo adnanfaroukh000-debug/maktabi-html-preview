@@ -39,3 +39,14 @@
 .owner-menu input::placeholder {color:#70626a;font-size:.85rem}
 .owner-menu [role=status]:not(:empty){padding:.25rem .5rem .65rem;color:#6a2440;font-size:.87rem}
 .owner-menu [hidden]{display:none}
+@media screen and (prefers-reduced-motion:no-preference){
+  .owner-menu summary::after {transition:transform 320ms ease}
+  .owner-menu :is(summary,a) {transition:background-color 180ms ease,color 180ms ease}
+  .owner-menu details[open] a {animation:owner-link-in 360ms ease-out}
+  @keyframes owner-link-in {from{opacity:.25;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+}
+@media screen and (min-width:1024px) and (prefers-reduced-motion:no-preference){
+  aside:has(.owner-menu){transition:width 380ms ease,opacity 280ms ease,visibility 0s;overflow-x:clip}
+  aside:has(.owner-menu)>div{width:16rem}
+  aside.owner-hidden:has(.owner-menu){display:block;width:0;visibility:hidden;opacity:0;border:0;transition-delay:0s,0s,380ms}
+}

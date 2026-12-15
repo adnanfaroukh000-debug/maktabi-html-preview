@@ -59,3 +59,9 @@
 .oc-cut .cut-sizes{margin:.6rem 0;padding:.45rem;background:#faf5f7;border-radius:8px}
 .oc-cut .cut-sizes p{margin:.12rem 0}
 .oc-cut .cut-sizes bdi{white-space:nowrap}
+#sh500-stock .oc-job{margin-block:.85rem;padding:.85rem;border:1px solid #dfd6db;border-inline-start:4px solid #841e41;border-radius:10px}
+#sh500-stock .oc-job[data-stage=repair]{border-inline-start-color:#a25010;background:#fff8ed}
+#sh500-stock .oc-job:is([data-stage=passed],[data-stage=closed]){border-inline-start-color:#136645;background:#f3faf6}
+#sh500-stock .oc-job label{display:grid;flex:1 1 10rem;min-width:0;gap:.3rem;font-size:.9rem;font-weight:600}
+#sh500-stock .oc-job select{width:100%;min-height:44px;font-size:1rem;border:1px solid #aa939c;border-radius:.5rem;background:white;color:#392433;padding:.45rem}
+#sh500-stock .oc-job .oc-controls{align-items:end;gap:.65rem}

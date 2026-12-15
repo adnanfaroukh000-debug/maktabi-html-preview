@@ -124,17 +124,37 @@ const showroom = (() => {
     cut:['reserved','issued'],trim:['issued','issued'],
     issue:['reserved','issued'],restore:['issued','available']
   }
+  // Issued stock stays charged once, independently of the production stage.
+  const workflow={
+    start:['issued','working'],submit:['working','inspection'],
+    approve:['inspection','passed'],reject:['inspection','repair'],
+    resubmit:['repair','inspection'],close:['passed','closed']
+  }
+  const checks=['dimensions','edges','finish']
   function replay(entries,end=asOf){
     if(!Array.isArray(entries))throw Error('invalid')
     const pieces=batches.filter(b=>b.date<=end).flatMap(b=>b.pieces.map(p=>({...p,received:b.date,status:'available',job:null})))
     const history=[]
     for(const [i,entry] of entries.entries()){
       const {action,id,job,at}=entry
-      if(!Object.hasOwn(transitions,action)||!Number.isSafeInteger(at)||at<=0||at>8640000000000000)throw Error('invalid')
+      if(typeof action!=="string"||(!Object.hasOwn(transitions,action)&&!Object.hasOwn(workflow,action))||!Number.isSafeInteger(at)||at<=0||at>8640000000000000)throw Error('invalid')
       if(end<asOf)continue
       const p=pieces.find(x=>x.id===id)
       const order=service.find(x=>x.id===job)
       if(!p||!order)throw Error('invalid')
+      if(Object.hasOwn(workflow,action)){
+        const [from,to]=workflow[action]
+        if(p.status!=='issued'||p.job!==job||(p.stage||'issued')!==from)throw Error('stage')
+        const result=entry.result
+        if(action==='approve'||action==='reject'){
+          if(typeof result!=='string'||!/^[01]{3}$/.test(result)||(action==='approve')!==(result==='111'))throw Error('inspection')
+          p.result=result
+        }else if(result!==undefined)throw Error('unexpected result')
+        p.stage=to
+        history.push({action,id,job,at,from,to,result,amount:0,ref:'OC-'+String(i+1).padStart(3,'0')})
+        continue
+      }
+      if(p.stage||entry.result!==undefined)throw Error('already in production')
       const [from,to]=transitions[action]
       const cutting=action==='cut'||action==='trim'
       if(p.status!==from||p.cut)throw Error('state')
@@ -170,7 +190,7 @@ const showroom = (() => {
   let journal=[]
   function loadJournal(entries){
     replay(entries)
-    journal=entries.map(({action,id,job,at,kerf,layout,discard})=>({action,id,job,at,kerf,layout,discard:discard?.slice()}))
+    journal=entries.map(({action,id,job,at,result,kerf,layout,discard})=>({action,id,job,at,result,kerf,layout,discard:discard?.slice()}))
   }
   const stockAt=(end=asOf)=>replay(journal,end)
   const purchased=sum(batches.map(b=>b.used/rates.area-b.opening))
@@ -275,7 +295,8 @@ const showroom = (() => {
     const qty=rows=>sum(rows.map(r=>r[3]))
     const count=(value,rows,rule)=>({value,rows,rule,op:true})
     const active=type=>{
-      const rows=by(type)
+      const closed=type==='work'?stockAt(end).issued.filter(p=>p.stage==='closed').map(p=>p.job):[]
+      const rows=by(type).map(r=>closed.includes(r[1])?[...r.slice(0,6),asOf]:r)
       return count(qty(rows.filter(r=>!r[6]||r[6]>end)),rows,'active')
     }
     const plan=qty(by('plan')),passed=qty(by('pass')),shipped=qty(by('ship'))
@@ -348,6 +369,6 @@ const showroom = (() => {
       full:start<=batches[0].date&&end>=admin.date,
       margin:sales?profit/sales*100:null,markup:actual&&sales?profit/actual*100:null}
   }
-  return {cutPlan,service,replay,loadJournal,stockAt,fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
+  return {workflow,checks,cutPlan,service,replay,loadJournal,stockAt,fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
 })()
 if(typeof module!=='undefined')module.exports=showroom

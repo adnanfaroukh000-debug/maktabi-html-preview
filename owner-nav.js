@@ -24,6 +24,35 @@
       file.startsWith('price-list-')?'price-list':file
     return entries.find(r=>r.route===fallback)
   }
+  // Keep the native disclosure and keyboard behavior when animation is disabled.
+  function animateGroup(section,summary){
+    let animation=null, expanding=false
+    const stop=()=>{
+      if(!animation)return
+      animation.cancel()
+      animation=null
+      section.style.removeProperty('overflow')
+    }
+    summary.addEventListener('click',event=>{
+      if(!section.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+      event.preventDefault()
+      const height=section.getBoundingClientRect().height
+      expanding=animation?!expanding:!section.open
+      stop()
+      section.open=expanding
+      const target=section.getBoundingClientRect().height
+      section.open=true
+      section.style.overflow='hidden'
+      animation=section.animate([{height:height+'px'},{height:target+'px'}],{
+        duration:expanding?440:320,easing:'cubic-bezier(.22,.7,.25,1)'
+      })
+      animation.onfinish=()=>{
+        section.open=expanding
+        stop()
+      }
+    })
+    section.finishMotion=stop
+  }
   function render(nav){
     nav.className='owner-menu'
     nav.setAttribute('aria-label',t('أقسام مكتبي','Maktabi sections'))
@@ -32,6 +61,7 @@
       const section=el('details')
       const summary=el('summary',group.name)
       section.append(summary)
+      animateGroup(section,summary)
       for(const item of group.entries){
         const a=el('a',item.label)
         a.href=href(item.route)
@@ -54,6 +84,7 @@
       nav.querySelectorAll('[aria-current]').forEach(a=>a.removeAttribute('aria-current'))
       for(const section of nav.querySelectorAll('details')){
         const link=[...section.querySelectorAll('a')].find(a=>a.dataset.route===item?.route)
+        section.finishMotion()
         section.open=!!link
         if(link)link.setAttribute('aria-current',item.route.includes('#')?'location':'page')
       }
@@ -141,6 +172,7 @@
           if(!link.hidden)hits++
         }
         count+=hits
+        section.finishMotion()
         section.hidden=!hits
         if(query)section.open=!!hits
         else if(previous)section.open=previous[i]

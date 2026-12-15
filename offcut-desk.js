@@ -11,16 +11,26 @@
     try{d.loadJournal(read());failed=false}catch{failed=true}
   }
   sync()
+  const quality=page==='production.html',factory=page==='ledger-factory.html'
+  const criteria={dimensions:t('المقاس','Dimensions'),edges:t('الحواف','Edges'),finish:t('التشطيب','Finish')}
+  const defects=result=>d.checks.filter((k,i)=>result[i]==='0').map(k=>criteria[k]).join(t('، ',', '))
   const states={
+    working:t('قيد التشغيل','In production'),inspection:t('بانتظار الفحص','Awaiting inspection'),
+    repair:t('يحتاج إصلاحًا','Repair required'),passed:t('اجتاز الفحص','Passed inspection'),closed:t('مغلق','Closed'),
     available:t('متاح','Available'),reserved:t('محجوز','Reserved'),issued:t('مصروف','Issued')
   }
   const actions={
+    inspect:t('تسجيل الفحص','Record inspection'),
+    start:t('بدء التشغيل','Start production'),submit:t('إرسال للجودة','Send for inspection'),
+    approve:t('اعتماد الفحص','Approve inspection'),reject:t('إرجاع للإصلاح','Return for repair'),
+    resubmit:t('تم الإصلاح · إعادة للفحص','Repair complete · Resubmit'),close:t('إقفال أمر المتابعة','Close follow-up order'),
     reserve:t('حجز','Reserve'),release:t('فك الحجز','Release'),
     cut:t('قص وصرف جزئي','Cut & issue'),trim:t('تسجيل ناتج القص','Record cut'),issue:t('صرف كامل','Issue whole'),restore:t('رد سليم للمخزن','Return intact')
   }
   const links=[
     ['ledger-warehouse.html',t('المخزن','Warehouse')],
     ['ledger-factory.html',t('أوامر التشغيل','Work orders')],
+    ['production.html',t('فحص الجودة','Quality inspection')],
     ['owner-dashboard.html',t('تكلفة المشروع','Project costing')]
   ]
   const title=t('حركة بواقي المعرض','Showroom offcut movements')
@@ -130,7 +140,7 @@
         const target=d.service.find(o=>o.id===p.job)
         const canCut=target&&!p.cut&&(p.length>target.length||p.width>target.width)
         if(p.status==='reserved')controls=(canCut?button('cut',p):'')+button('issue',p)+button('release',p)
-        else if(p.status==='issued'&&!p.cut)controls=(canCut?button('trim',p):'')+button('restore',p)
+        else if(p.status==='issued')controls=(p.stage||p.cut)?'':(canCut?button('trim',p):'')+button('restore',p)
         else if(!taken&&candidate)controls=button('reserve',p)
         else if(!candidate)controls='<small>'+t('المقاس أصغر من المطلوب','Too small for selection')+'</small>'
       }
@@ -140,13 +150,13 @@
         <small>${t('المصدر','Source')} <bdi>${p.order}</bdi> · ${t('رف','Rack')} <bdi>${p.bin}</bdi> · ${money(p.value)}</small>
         ${p.parent?'<small>'+t('من القطعة ','From ')+p.parent+' · '+p.ref+'</small>':''}
         ${p.cut?cutSummary(p.cut):''}</div>
-        <span class="oc-status">${p.cut?t("تم القص","Cut"):states[p.status]}${p.job?' · <bdi>'+p.job+'</bdi>':''}${best?' · '+t('أفضل مقاس','Best fit'):''}</span>
+        <span class="oc-status">${p.stage?states[p.stage]:p.cut?t("تم القص","Cut"):states[p.status]}${p.job?' · <bdi>'+p.job+'</bdi>':''}${best?' · '+t('أفضل مقاس','Best fit'):''}</span>
         <div class="oc-controls">${controls}</div></li>`
     }
     const history=s.history.slice().reverse().map(e=>{
       const time=new Date(e.at).toLocaleString(ar?'ar-EG':'en-GB',{dateStyle:'short',timeStyle:'medium',timeZone:'Africa/Cairo'})
       return `<li><strong><bdi>${e.ref}</bdi> · ${actions[e.action]} · <bdi>${e.id}</bdi> · <bdi>${e.job}</bdi></strong>
-        <small>${states[e.from]} ${t('←','→')} ${states[e.to]} · ${t('أثر التكلفة','Cost impact')} ${money(e.amount)}</small>
+        <small>${states[e.from]} ${t('←','→')} ${states[e.to]}${e.action==="reject"?" · "+defects(e.result):""} · ${t('أثر التكلفة','Cost impact')} ${money(e.amount)}</small>
         ${e.cut?cutSummary(e.cut)+'<small>'+t('سُمك القص','Kerf')+' '+e.cut.kerf+' mm · '+(e.cut.layout==='length'?t('الطول أولًا','Length first'):t('العرض أولًا','Width first'))+'</small>':''}
         <small>${t('متصفح محلي · توقيت القاهرة','Local preview · Cairo time')} · ${time}</small></li>`
     }).join('')
@@ -159,10 +169,33 @@
     const orders=d.service.map(job=>{
       const piece=s.pieces.find(p=>p.job===job.id)
       return `<button type="button" data-ticket="${job.id}" aria-pressed="${job.id===selected}">
-        <strong><bdi>${job.id}</bdi> · ${t(job.ar,job.en)}</strong><span><bdi dir="ltr">${job.length} × ${job.width}</bdi> ${t('مم','mm')} · ${piece?states[piece.status]+' '+piece.id:t('يحتاج قطعة','Needs one piece')}</span>
+        <strong><bdi>${job.id}</bdi> · ${t(job.ar,job.en)}</strong><span><bdi dir="ltr">${job.length} × ${job.width}</bdi> ${t('مم','mm')} · ${piece?states[piece.stage||piece.status]+' '+piece.id:t('يحتاج قطعة','Needs one piece')}</span>
         <span>${t('تكلفة الخامة','Material cost')} · ${money(piece?.status==='issued'?(piece.cut?.charged??piece.value):0)}</span></button>`
     }).join('')
     const warning=t('تعذرت قراءة الحركات المحلية. أوقفنا التعديل حتى تتوفر بيانات سليمة.','Cannot read local movements. Changes are disabled until valid data is available.')
+    const panels=s.issued.map(p=>{
+      const job=d.service.find(o=>o.id===p.job)
+      const stage=p.stage||'issued'
+      const next={issued:'start',working:'submit',repair:'resubmit',passed:'close'}[stage]
+      const destination=stage==='inspection'?'production.html':'ledger-factory.html'
+      let controls=''
+      if(editable&&stage!=='closed'){
+        if(page!==destination)controls='<a href="'+destination+'#sh500-stock">'+(next?t('متابعة التشغيل','Continue in production'):t('فتح الفحص','Inspect piece'))+'</a>'
+        else if(factory)controls=button(next,p)
+        else controls=d.checks.map(key=>`<label>${criteria[key]}<select data-check="${key}" required><option value="">${t('اختر النتيجة','Select result')}</option><option value="1">${t('مطابق','Pass')}</option><option value="0">${t('غير مطابق','Fail')}</option></select></label>`).join('')+button('inspect',p)
+      }
+      const reason=p.result?.includes('0')?'<p>'+t('سبب الرفض السابق · ','Last rejection · ')+defects(p.result)+'</p>':''
+      return `<section class="oc-job" data-stage="${stage}" data-order="${job.id}">
+        <h4><bdi>${job.id}</bdi> · ${t(job.ar,job.en)} · ${states[stage]}</h4>
+        <p><bdi>${p.id}</bdi> · ${t('المقاس المطلوب','Target size')} <bdi dir="ltr">${job.length} × ${job.width}</bdi> ${t('مم','mm')}</p>
+        ${reason}<div class="oc-controls">${controls}</div></section>`
+    }).join('')
+    if(quality)return `<div id="sh500-stock" class="oc-desk" tabindex="-1" data-revision="${s.revision}">
+      <div class="oc-top"><h3>${t('فحص أوامر متابعة المعرض','Showroom follow-up inspections')} · SH-500</h3><div>${access}</div></div>
+      <p>${t('محاكاة محلية يوم 15 ديسمبر 2026. أي بند غير مطابق يعيد القطعة للإصلاح دون تكلفة إضافية في المثال.','Local demo on 15 Dec 2026. Any failed check sends the piece for repair at no extra cost in this example.')}</p>
+      ${failed?'<p class="oc-error">'+warning+'</p>':panels||'<p>'+t('لا توجد قطع مصروفة للمتابعة. ابدأ بحجز قطعة وصرفها من المخزن.','No follow-up pieces issued. Reserve and issue a piece in the warehouse first.')+'</p>'}
+      <p class="oc-note" role="status">${message}</p>
+      <details class="oc-log"><summary>${t('سجل الحركات','Movement log')} · ${s.history.length}</summary><ol>${history}</ol></details></div>`
     return `<div id="sh500-stock" class="oc-desk" tabindex="-1" data-revision="${s.revision}">
       <div class="oc-top"><h3>${title} · SH-500</h3><div>${access}</div></div>
       <p>${t('تجربة محلية في هذا المتصفح فقط. تاريخ الحركة في المثال 15 ديسمبر 2026.','Local to this browser only. Demo posting date 15 Dec 2026.')}</p>
@@ -173,6 +206,7 @@
       <div class="oc-tickets">${orders}</div>
       <p>${t('قطعة MDF واحدة بسمك 18 مم لكل أمر، دون تدوير. الحجز لا يغيّر التكلفة. احجز قطعة أكبر من المقاس المطلوب لإتاحة القص الجزئي. يُحمّل الأمر بالجزء المستخدم والهالك فقط.','One 18 mm MDF piece per order, no rotation. Reservation has no cost. Reserve a larger piece to enable partial issue. Cutting charges only the used part and scrap.')}</p>`:
         '<p>'+t('عرض تاريخي فقط. اختر فترة تنتهي في 15 ديسمبر لتنفيذ حركة.','Historical view. Select a period ending 15 December to make a movement.')+'</p>'}
+      ${current?panels:""}
       <p class="oc-note" role="status">${current?message:''}</p>
       ${editable?preview:''}<ul class="oc-rows">${display.map(row).join('')}</ul>
       <div class="oc-stats oc-finance">${stat(t('تكلفة المشروع حتى التاريخ','Project cost to date'),money(totals.actual))}${stat(t('صافي الربح حتى التاريخ','Profit to date'),money(totals.profit))}</div>
@@ -182,7 +216,7 @@
     </div>`
   }
   function mount(){
-    const target=document.querySelector('#warehouse-offcuts h2,#work-orders-title')
+    const target=document.querySelector(quality?'#quality-inspection-title':'#warehouse-offcuts h2,#work-orders-title')
     if(!target)return
     const existing=document.getElementById('sh500-stock')
     if(existing)existing.outerHTML=view(d.asOf)
@@ -228,7 +262,7 @@
   document.addEventListener('click',e=>{
     const btn=e.target.closest('#sh500-stock button')
     if(!btn||busy)return
-    const {ticket,move,id,job}=btn.dataset
+    let {ticket,move,id,job}=btn.dataset
     if(ticket){
       selected=ticket;message=''
       refresh()
@@ -239,11 +273,22 @@
     const rev=Number(btn.closest('.oc-desk').dataset.revision)
     const p=d.stockAt().pieces.find(p=>p.id===id)
     if(move==='cut'||move==='trim'){openCut(p,move,rev);return}
+    let result
+    if(move==='inspect'){
+      const fields=[...btn.closest('.oc-job').querySelectorAll('select')]
+      const missing=fields.find(field=>!field.value)
+      if(missing){missing.focus();missing.reportValidity();return}
+      result=fields.map(field=>field.value).join('')
+      move=result==='111'?'approve':'reject'
+      if(!confirm(job+' · '+id+' · '+actions[move]+(move==='reject'?' · '+defects(result):'')))return
+    }
+    if(move==='start'&&!confirm(job+' · '+id+'\n'+t('بعد بدء التشغيل لا يمكن رد القطعة للمخزن كقطعة سليمة.','Starting production prevents an intact return to stock.')))return
+    if(move==='close'&&!confirm(actions.close+' · '+job+' · '+id))return
     if(move==='issue'||move==='restore'){
       const sign=move==='issue'?'+':'−'
       if(!confirm(actions[move]+' · '+id+' · '+job+'\n'+t('تغيّر تكلفة المشروع ','Project cost change ')+sign+p.value+' '+t('ج.م','EGP')))return
     }
-    post({action:move,id,job,at:Date.now()},rev)
+    post({action:move,id,job,at:Date.now(),result},rev)
   })
   function reload(){
     const previous=JSON.stringify(d.stockAt().history)
