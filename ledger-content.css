@@ -1,0 +1,61 @@
+.ledger-body h2 { font-size: 1.05rem; }
+.ledger-body article, .ledger-body details, .ledger-body .list, .ledger-body .search {
+  margin-block: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+.ledger-body article, .ledger-body details, .ledger-body .search { padding: clamp(.85rem, 2vw, 1.4rem); }
+.ledger-body article h2 { margin-block-end: .85rem; }
+
+.ledger-body form.fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(12rem,100%),1fr)); gap: .85rem; align-items: end; }
+
+.ledger-body label { display: grid; min-width: 0; gap: .35rem; font-size: .875rem; font-weight: 600; }
+.ledger-body input, .ledger-body select, .ledger-body button { font-family: inherit; border-radius: .5rem; }
+.ledger-body input, .ledger-body select, .ledger-body button { min-width: 0; max-width: 100%; min-height: 2.6rem; padding: .45rem .75rem; }
+.ledger-body input, .ledger-body select { width: 100%; border: 1px solid var(--input); background: var(--card); color: var(--foreground); font-size: 1rem; }
+.ledger-body input[readonly] { background: var(--muted); }
+.ledger-body button { border: 1px solid transparent; background: var(--primary); color: var(--primary-foreground); cursor: pointer; font-weight: 600; }
+.ledger-body button:hover { background: var(--accent-foreground); color: var(--primary-foreground); }
+.ledger-body a { color: var(--primary); }
+.ledger-body .search button { border: 1px solid var(--border); background: var(--card); color: var(--foreground); text-decoration: none; }
+.ledger-body .search button:hover { background: var(--accent); color: var(--accent-foreground); }
+.ledger-body :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.ledger-body .list { overflow-x: auto; }
+.ledger-body table { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.ledger-body th, .ledger-body td { text-align: start; padding: .65rem .9rem; }
+.ledger-body th { color: var(--muted-foreground); background: var(--muted); font-weight: 600; white-space: nowrap; }
+.ledger-body tbody tr + tr { border-top: 1px solid var(--border); }
+.ledger-body tbody tr:hover { background: var(--background); }
+.ledger-body .empty { text-align: center; color: var(--muted-foreground); padding-block: 1rem; }
+.ledger-body .balance { background: var(--gradient-banner); border-inline-start: .25rem solid var(--primary); border-radius: .6rem; padding: .8rem 1rem; display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.ledger-body .balance bdi { color: var(--primary); font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+.ledger-body [role="alert"] { padding: .75rem; border-inline-start: .2rem solid var(--primary); background: var(--primary-soft); }
+.ledger-body .info { color: var(--muted-foreground); }
+.ledger-body summary { cursor: pointer; font-weight: 600; }
+.ledger-body dl { display: grid; grid-template-columns: auto 1fr; gap: .2rem 1rem; }
+.ledger-body dd { margin: 0; }
+@media (min-width: 36rem) { .ledger-body form.search { grid-template-columns: minmax(0, 1fr) auto; } }
+
+.ledger-body .office-desks { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr)); gap:.75rem; }
+.ledger-body .office-desks .office-desk { margin:0; border-block-end:.25rem solid var(--primary); }
+.ledger-body .office-task summary { font-weight:700; }
+.ledger-body .office-task > p { margin-block:.75rem; }
+
+.ledger-body { min-width: 0; overflow-wrap: anywhere; }
+.ledger-body :is(h2,h3) { font-weight: 700; }
+.ledger-body a { text-decoration: underline; text-underline-offset: .18em; }
+.ledger-body > section { border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); padding: 1rem; margin-block: 1rem; }
+.ledger-body > section h2 { margin-block-end: .6rem; }
+.ledger-body :is(ul,ol) { padding-inline-start: 1.2rem; }
+.ledger-body ul { list-style: disc; }
+.ledger-body ol { list-style: decimal; }
+.ledger-body summary { display: list-item; }
+.ledger-body [id] { scroll-margin-block-start: 10rem; }
+.ledger-body .info { font-size: .875rem; }
+@media print {
+  .ledger-body .search { display: none; }
+  .ledger-body .list { overflow: visible; }
+}
