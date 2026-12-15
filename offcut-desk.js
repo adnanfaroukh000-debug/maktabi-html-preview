@@ -16,7 +16,7 @@
   }
   const actions={
     reserve:t('حجز','Reserve'),release:t('فك الحجز','Release'),
-    issue:t('صرف للأمر','Issue to order'),restore:t('رد سليم للمخزن','Return intact')
+    cut:t('قص وصرف جزئي','Cut & issue'),trim:t('تسجيل ناتج القص','Record cut'),issue:t('صرف كامل','Issue whole'),restore:t('رد سليم للمخزن','Return intact')
   }
   const links=[
     ['ledger-warehouse.html',t('المخزن','Warehouse')],
@@ -24,6 +24,96 @@
     ['owner-dashboard.html',t('تكلفة المشروع','Project costing')]
   ]
   const title=t('حركة بواقي المعرض','Showroom offcut movements')
+  const mm=(l,w)=>'<bdi dir="ltr">'+l+' × '+w+'</bdi> '+t('مم','mm')
+  const area=mm2=>'<bdi dir="ltr">'+(mm2/1e6).toLocaleString('en-US',{maximumFractionDigits:6})+'</bdi> '+t('م²','m²')
+  function cutSummary(plan){
+    const ids=plan.parts.filter(part=>part.keep).map(part=>part.id)
+    return '<small>'+t('الجزء المستخدم','Used part')+' '+money(plan.usedCost)+' · '+t('الهالك','Scrap')+' '+area(plan.scrap)+' · '+money(plan.wasteCost)+'</small>'+
+      '<small>'+t('بواقي للمخزن','Returned stock')+' <bdi>'+ids.join(' · ')+'</bdi> '+money(plan.returned)+'</small>'
+  }
+  function openCut(p,action,revision){
+    const job=d.service.find(o=>o.id===p.job)
+    if(!job||p.cut)return
+    const dialog=document.createElement('dialog')
+    dialog.className='oc-cut'
+    dialog.setAttribute('aria-labelledby','cut-title')
+    dialog.innerHTML=`<form novalidate>
+      <div class="cut-top"><h2 id="cut-title">${actions[action]} · <bdi>${p.id}</bdi></h2><button type="button" data-cancel aria-label="${t('إغلاق','Close')}">×</button></div>
+      <div class="cut-sizes"><p>${t('المصدر','Source')} · ${mm(p.length,p.width)} · ${money(p.value)}</p>
+      <p><bdi>${job.id}</bdi> · ${t('المطلوب','Required')} · ${mm(job.length,job.width)}</p></div>
+      <div class="cut-inputs"><label>${t('ترتيب القص','Cut sequence')}
+        <select name="layout"><option value="length">${t('الطول أولًا','Length first')}</option><option value="width">${t('العرض أولًا','Width first')}</option></select></label>
+        <label>${t('عرض مسار القص (مم)','Kerf (mm)')}<input name="kerf" inputmode="numeric" value="3" maxlength="2"></label></div>
+      <div class="cut-preview"></div>
+      <div class="cut-bottom"><button type="submit">${t('تأكيد القص وتسجيل الحركة','Confirm cut and record')}</button>
+        <button type="button" data-cancel>${t('إلغاء','Cancel')}</button></div>
+    </form>`
+    document.body.append(dialog)
+    const form=dialog.querySelector('form')
+    const output=dialog.querySelector('.cut-preview')
+    const submit=dialog.querySelector('[type=submit]')
+    const discarded=new Set()
+    let entry
+    function draw(){
+      const raw=form.elements.kerf.value.trim().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632)
+      const kerf=Number(raw)
+      const layout=form.elements.layout.value
+      entry=null
+      submit.disabled=true
+      if(!/^\d+$/.test(raw)||kerf>10){
+        output.innerHTML='<p role="alert">'+t('أدخل عددًا صحيحًا من 0 إلى 10 مم.','Enter a whole number from 0 to 10 mm.')+'</p>'
+        return
+      }
+      const discard=[...discarded]
+      const plan=d.cutPlan(p,job,{kerf,layout,discard})
+      const amount=action==='cut'?plan.charged:-plan.returned
+      const project=d.costing(d.first,d.asOf)
+      const rect=(x,y,l,w,color,label)=>`<rect x="${x}" y="${y}" width="${l}" height="${w}" fill="${color}" stroke="white" stroke-width="2"/>
+        <text x="${x+l/2}" y="${y+w/2}" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="${Math.min(l/Math.max(1,label.length),w*.6,p.length/18)}">${label}</text>`
+      output.innerHTML=`
+        <svg viewBox="0 0 ${p.length} ${p.width}" role="img" aria-label="${t('تقسيم القطعة حسب المقاسات','Scaled cutting layout')}">
+         <rect width="100%" height="100%" fill="#a34326"/>
+         ${rect(0,0,job.length,job.width,'#792042',job.id)}
+         ${plan.parts.map(part=>rect(part.x,part.y,part.length,part.width,part.keep?'#176b57':'#a34326',part.tag)).join('')}
+        </svg>
+        <p>${t('حدّد البواقي السليمة لإعادتها إلى الرف. غير المحدد يُسجّل هالكًا.','Select intact offcuts to return to the rack. Unchecked strips count as scrap.')}</p>
+        ${plan.parts.map(part=>`<label class="cut-strip"><input type="checkbox" data-strip="${part.tag}" ${part.keep?'checked':''}>
+          <span><bdi>${part.tag} · ${part.id}</bdi> · ${mm(part.length,part.width)}<small>${part.keep?t('للمخزن','Return')+' · '+p.bin:t('هالك','Scrap')} · ${money(part.value)}</small></span></label>`).join('')}
+        <div class="cut-totals" aria-live="polite">
+          <div>${t('الجزء المستخدم','Used part')}<b>${money(plan.usedCost)}</b></div>
+          <div>${t('فاقد مسار القص','Kerf loss')}<b>${area(plan.saw)}</b></div>
+          ${plan.scrap>plan.saw?'<div>'+t('بواقي مستبعدة','Discarded strips')+'<b>'+area(plan.scrap-plan.saw)+'</b></div>':''}
+          <div>${t('إجمالي الهالك','Total scrap')} · ${area(plan.scrap)}<b data-scrap>${money(plan.wasteCost)}</b></div>
+          <div>${t('بواقي للمخزن','Returned stock')}<b data-credit>${money(plan.returned)}</b></div>
+          <div class="charge-line">${t('تكلفة الأمر بعد القص','Order cost after cut')}<b data-charge>${money(plan.charged)}</b></div>
+          <div>${t('تكلفة المشروع بعد القص','Project cost after cut')}<b>${money(project.actual+amount)}</b></div>
+          <div>${t('الربح بعد القص','Profit after cut')}<b>${money(project.profit-amount)}</b></div>
+        </div>
+        <p>${t('تُستهلك القطعة الأصلية عند التأكيد ولا يمكن ردها كاملة.','Confirmation consumes the source piece. It cannot be returned intact.')}</p>`
+      entry={action,id:p.id,job:job.id,kerf,layout,discard}
+      submit.disabled=false
+    }
+    form.oninput=e=>{
+      const tag=e.target.dataset.strip
+      if(tag){
+        if(e.target.checked)discarded.delete(tag)
+        else discarded.add(tag)
+      }else discarded.clear()
+      draw()
+      if(tag)form.querySelector('[data-strip="'+tag+'"]')?.focus({preventScroll:true})
+    }
+    form.onsubmit=e=>{
+      e.preventDefault()
+      if(!entry||busy||submit.disabled)return
+      submit.disabled=true
+      dialog.close()
+      post({...entry,at:Date.now()},revision)
+    }
+    dialog.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>dialog.close())
+    dialog.onclose=()=>dialog.remove()
+    draw()
+    dialog.showModal()
+  }
   function view(end){
     const s=d.stockAt(end)
     const current=end===d.asOf
@@ -37,35 +127,40 @@
       const candidate=options.find(x=>x.id===p.id)
       let controls=''
       if(editable){
-        if(p.status==='reserved')controls=button('issue',p)+button('release',p)
-        else if(p.status==='issued')controls=button('restore',p)
+        const target=d.service.find(o=>o.id===p.job)
+        const canCut=target&&!p.cut&&(p.length>target.length||p.width>target.width)
+        if(p.status==='reserved')controls=(canCut?button('cut',p):'')+button('issue',p)+button('release',p)
+        else if(p.status==='issued'&&!p.cut)controls=(canCut?button('trim',p):'')+button('restore',p)
         else if(!taken&&candidate)controls=button('reserve',p)
         else if(!candidate)controls='<small>'+t('المقاس أصغر من المطلوب','Too small for selection')+'</small>'
       }
       const best=editable&&!taken&&options[0]?.id===p.id
       return `<li class="oc-row ${p.status}" ${p.status==='issued'?'':'data-piece="'+p.id+'"'} data-stock-id="${p.id}">
         <div><strong><bdi>${p.id}</bdi> · <bdi dir="ltr">${p.length} × ${p.width}</bdi> ${t('مم','mm')}</strong>
-        <small>${t('المصدر','Source')} <bdi>${p.order}</bdi> · ${t('رف','Rack')} <bdi>${p.bin}</bdi> · ${money(p.value)}</small></div>
-        <span class="oc-status">${states[p.status]}${p.job?' · <bdi>'+p.job+'</bdi>':''}${best?' · '+t('أفضل مقاس','Best fit'):''}</span>
+        <small>${t('المصدر','Source')} <bdi>${p.order}</bdi> · ${t('رف','Rack')} <bdi>${p.bin}</bdi> · ${money(p.value)}</small>
+        ${p.parent?'<small>'+t('من القطعة ','From ')+p.parent+' · '+p.ref+'</small>':''}
+        ${p.cut?cutSummary(p.cut):''}</div>
+        <span class="oc-status">${p.cut?t("تم القص","Cut"):states[p.status]}${p.job?' · <bdi>'+p.job+'</bdi>':''}${best?' · '+t('أفضل مقاس','Best fit'):''}</span>
         <div class="oc-controls">${controls}</div></li>`
     }
     const history=s.history.slice().reverse().map(e=>{
       const time=new Date(e.at).toLocaleString(ar?'ar-EG':'en-GB',{dateStyle:'short',timeStyle:'medium',timeZone:'Africa/Cairo'})
       return `<li><strong><bdi>${e.ref}</bdi> · ${actions[e.action]} · <bdi>${e.id}</bdi> · <bdi>${e.job}</bdi></strong>
         <small>${states[e.from]} ${t('←','→')} ${states[e.to]} · ${t('أثر التكلفة','Cost impact')} ${money(e.amount)}</small>
+        ${e.cut?cutSummary(e.cut)+'<small>'+t('سُمك القص','Kerf')+' '+e.cut.kerf+' mm · '+(e.cut.layout==='length'?t('الطول أولًا','Length first'):t('العرض أولًا','Width first'))+'</small>':''}
         <small>${t('متصفح محلي · توقيت القاهرة','Local preview · Cairo time')} · ${time}</small></li>`
     }).join('')
     const totals=d.costing(d.first,end)
     const access=links.filter(([f])=>page!==f).map(([f,label])=>'<a href="'+f+'#sh500-stock">'+label+'</a>').join('')
     const nextPiece=taken||options[0]
     const preview=nextPiece&&nextPiece.status!=='issued'?
-      '<p class="oc-preview">'+t('عند صرف ','Issuing ')+nextPiece.id+t(' تصبح تكلفة المشروع ',' brings project cost to ')+money(totals.actual+nextPiece.value)+t(' والربح ',' and profit to ')+money(totals.profit-nextPiece.value)+'</p>':''
+      '<p class="oc-preview">'+t('عند الصرف الكامل للقطعة ','Issuing the whole piece ')+nextPiece.id+t(' تصبح تكلفة المشروع ',' brings project cost to ')+money(totals.actual+nextPiece.value)+t(' والربح ',' and profit to ')+money(totals.profit-nextPiece.value)+'</p>':''
     const display=[...s.pieces].sort((a,b)=>Number(b.id===nextPiece?.id)-Number(a.id===nextPiece?.id))
     const orders=d.service.map(job=>{
       const piece=s.pieces.find(p=>p.job===job.id)
       return `<button type="button" data-ticket="${job.id}" aria-pressed="${job.id===selected}">
         <strong><bdi>${job.id}</bdi> · ${t(job.ar,job.en)}</strong><span><bdi dir="ltr">${job.length} × ${job.width}</bdi> ${t('مم','mm')} · ${piece?states[piece.status]+' '+piece.id:t('يحتاج قطعة','Needs one piece')}</span>
-        <span>${t('تكلفة الخامة','Material cost')} · ${money(piece?.status==='issued'?piece.value:0)}</span></button>`
+        <span>${t('تكلفة الخامة','Material cost')} · ${money(piece?.status==='issued'?(piece.cut?.charged??piece.value):0)}</span></button>`
     }).join('')
     const warning=t('تعذرت قراءة الحركات المحلية. أوقفنا التعديل حتى تتوفر بيانات سليمة.','Cannot read local movements. Changes are disabled until valid data is available.')
     return `<div id="sh500-stock" class="oc-desk" tabindex="-1" data-revision="${s.revision}">
@@ -76,11 +171,12 @@
       <p>${t('قيمة المخزون','Stock value')} ${money(s.stockValue)} · ${t('محمّل على الأوامر','Charged to orders')} ${money(s.charged)}</p>
       ${current?`<h4>${t('اختر أمر متابعة بعد التسليم','Choose a follow-up order')}</h4>
       <div class="oc-tickets">${orders}</div>
-      <p>${t('قطعة MDF واحدة بسمك 18 مم لكل أمر، دون تدوير. الحجز لا يغيّر التكلفة. الصرف يحمّل قيمة القطعة كاملة، والرد السليم يعكسها.','One 18 mm MDF piece per order, no rotation. Reservation has no cost. Issue charges the entire piece. An intact return reverses it.')}</p>`:
+      <p>${t('قطعة MDF واحدة بسمك 18 مم لكل أمر، دون تدوير. الحجز لا يغيّر التكلفة. احجز قطعة أكبر من المقاس المطلوب لإتاحة القص الجزئي. يُحمّل الأمر بالجزء المستخدم والهالك فقط.','One 18 mm MDF piece per order, no rotation. Reservation has no cost. Reserve a larger piece to enable partial issue. Cutting charges only the used part and scrap.')}</p>`:
         '<p>'+t('عرض تاريخي فقط. اختر فترة تنتهي في 15 ديسمبر لتنفيذ حركة.','Historical view. Select a period ending 15 December to make a movement.')+'</p>'}
       <p class="oc-note" role="status">${current?message:''}</p>
       ${editable?preview:''}<ul class="oc-rows">${display.map(row).join('')}</ul>
       <div class="oc-stats oc-finance">${stat(t('تكلفة المشروع حتى التاريخ','Project cost to date'),money(totals.actual))}${stat(t('صافي الربح حتى التاريخ','Profit to date'),money(totals.profit))}</div>
+      ${s.history.some(e=>e.cut)?'<p class="oc-preview">'+t('إجمالي هالك القص الإضافي','Additional cutting waste')+' · '+area(Math.round(s.scrap*1e6))+' · '+money(s.scrapCost)+'</p>':''}
       <details class="oc-log"><summary>${t('سجل الحركات','Movement log')} · ${s.history.length}</summary>
         <ol>${history||'<li>'+t('لا توجد حركات حجز أو صرف.','No reservations or issues.')+'</li>'}</ol></details>
     </div>`
@@ -142,6 +238,7 @@
     if(!move)return
     const rev=Number(btn.closest('.oc-desk').dataset.revision)
     const p=d.stockAt().pieces.find(p=>p.id===id)
+    if(move==='cut'||move==='trim'){openCut(p,move,rev);return}
     if(move==='issue'||move==='restore'){
       const sign=move==='issue'?'+':'−'
       if(!confirm(actions[move]+' · '+id+' · '+job+'\n'+t('تغيّر تكلفة المشروع ','Project cost change ')+sign+p.value+' '+t('ج.م','EGP')))return
@@ -152,7 +249,12 @@
     const previous=JSON.stringify(d.stockAt().history)
     const wasFailed=failed
     sync()
-    if(wasFailed!==failed||previous!==JSON.stringify(d.stockAt().history)){message='';refresh()}
+    if(wasFailed!==failed||previous!==JSON.stringify(d.stockAt().history)){
+      const preview=document.querySelector('dialog.oc-cut[open]')
+      if(preview)preview.close()
+      message=preview?t('تغيّر الرصيد. أُغلقت معاينة القص، راجع الحالة الجديدة.','Stock changed. Cut preview closed. Review the new balance.'):''
+      refresh()
+    }
   }
   window.addEventListener('storage',e=>{if(e.key===key||e.key===null)reload()})
   window.addEventListener('pageshow',reload)

@@ -35,7 +35,7 @@ function ownerCosts(d,start,end,t,date){
   function driver([key,v]){
     const ref=key==='issued'?c.movements.map(m=>eq(m.ref+' · '+m.job+' · '+m.id+' · '+n(m.amount))).join('<br>'):key==='admin'?'OH-01':c.jobs.filter(b=>key!=='remake'||b.remakes).map(b=>'<a href="#sheet-'+b.id+'">'+b.id+'</a>').join(' · ')
     const units={
-      issued:t('الصرف ناقص الرد السليم','Issues minus intact returns'),
+      issued:t('الصرف ناقص المرتجعات السليمة وبواقي القص','Issues less intact returns and recovered strips'),
       energy:t('الاستهلاك × التعريفة','Consumption × tariff'),
       depreciation:t('إهلاك الدفعات المسلّمة','Depreciation by delivered batch'),
       recovery:t('المساحة المستردة × تكلفة المتر','Returned area × rate per m²'),
@@ -128,6 +128,23 @@ function ownerCosts(d,start,end,t,date){
     ${window.offcutDesk?window.offcutDesk.view(end):'<ul class="rc-stock">'+rows+'</ul>'}
     </div>`
   }
+  function recut(){
+    if(!c.inventory.history.some(e=>e.cut))return ''
+    const through=c.wasteToDate
+    const rows=c.cuts.map(e=>`<li><strong>${eq(e.ref+' · '+e.id+' · '+e.job)}</strong>
+      <p>${t('جزء مستخدم','Used')} ${num(e.cut.usedCost)} · ${t('هالك','Scrap')} ${num(e.cut.wasteCost)} · ${t('عاد للمخزن','Returned')} ${num(e.cut.returned)} ${money}</p>
+      <p>${e.cut.parts.filter(p=>p.keep).map(p=>eq(p.id+' · '+p.length+' × '+p.width+' mm')).join(' · ')}</p></li>`).join('')
+    return `<section class="cv-recut"><h4>${t('أثر قص البواقي على المشروع','Impact of recutting offcuts')}</h4>
+    <div class="cv-metrics">
+      ${metric('cut-scrap',t('هالك القص في الفترة','Recut scrap this period'),num(c.extraLoss))}
+      ${metric('cut-charge',t('صافي صرف المتابعة','Net follow-up issues'),num(c.issuedCost))}
+      ${metric('total-scrap',t('إجمالي الهالك حتى التاريخ','Total scrap to date'),num(through.cost))}
+      ${metric('total-rate',t('نسبة الهالك التراكمية','Cumulative scrap rate'),num(through.rate,'%'))}
+    </div>
+    <p>${t('المساحة المهدرة حتى نهاية الفترة ÷ مساحة الألواح الأصلية','Scrap area to date ÷ original board area')} · ${eq(through.area.toFixed(6)+' / '+through.input)} ${area} · ${t('النسبة قبل التقريب','Detailed rate')} ${eq(through.rate.toFixed(5)+'%')}</p>
+    <p>${t('تشمل تكلفة الصرف قيمة الجزء المستخدم وهالك القص. لا يضاف الهالك مرة ثانية، ولا يُحسب الباقي كلوح جديد.','Issue cost includes the used part and cutting loss. Scrap is counted once and returns are not new board purchases.')}</p>
+    <ul>${rows}</ul></section>`
+  }
   function production(){
     if(!c.jobs.length)return ''
     const cap=c.allowed/c.plannedArea*100
@@ -139,7 +156,7 @@ function ownerCosts(d,start,end,t,date){
       ${metric('excess',t('الزيادة قبل الفرز','Excess before sorting'),num(-c.drivers.waste||0))}
       ${metric('redo',t('تكلفة إعادة التصنيع','Remake cost'),num(c.remakeCost))}
     </div>
-    <p class="rc-yield">${t('المتبقي بعد القص − الصالح للمخزن = الهالك النهائي','Cutting residue − usable returns = final scrap')} · ${eq(n(c.waste)+' − '+n(c.recovered)+' = '+n(c.discard))} ${area} · ${num(c.discardRate,'%')} · ${num(c.discardCost)} ${money}</p>
+    <p class="rc-yield">${t('المتبقي بعد القص − الصالح للمخزن = هالك التصنيع الأولي','Cutting residue − usable returns = initial production scrap')} · ${eq(n(c.waste)+' − '+n(c.recovered)+' = '+n(c.discard))} ${area} · ${num(c.discardRate,'%')} · ${num(c.discardCost)} ${money}</p>
     <p>${t('المخطط','Plan')} · ${eq(n(c.allowed)+' / '+n(c.plannedArea))} ${area} (${num(cap,'%')})</p>
     <p>${t('قبل الفرز','Before sorting')} · ${eq(n(c.waste)+' / '+n(c.used))} ${area} (${num(c.rate,'%')})</p>
     <p>${t('الهالك ضمن الخامات، وإعادة التصنيع ضمن تكلفة المبيعات. فرق الربح يشمل الزيادة فقط، ولا تُضاف القيم مرتين.','Waste is included in materials and remakes in cost of sales. Only the excess affects the variance. Neither is added twice.')}</p>
@@ -220,7 +237,7 @@ function ownerCosts(d,start,end,t,date){
     <h3 id="cost-heading">${t('التكاليف وفرق الربحية','Costs & profit variance')} · SH-500</h3>
     <p>${date(start)} – ${date(end)} · ${money} · ${t('الموازنة والكميات والأسعار افتراضات تدريبية.','Budget, quantities and rates are training assumptions.')}</p>
     ${overview()}${scope()}
-    ${resources()}${production()}${rework()}${trace()}
+    ${resources()}${production()}${recut()}${rework()}${trace()}
     <a class="cv-jump" href="#owner-kpis">${t("العودة إلى فلاتر الفترة","Back to period filters")}</a>
   </section>`
 }

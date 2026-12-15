@@ -19,7 +19,7 @@ const key='maktabi.sh500.offcuts.v1'
   for(const lang of ['ar','en'])for(const width of small?[390,1440]:[320,390,768,1440]){
    const context=await browser.newContext({viewport:{width,height:780},reducedMotion:'reduce'})
    const p=await context.newPage()
-   p.setDefaultTimeout(8000)
+   p.setDefaultTimeout(process.env.SITE?35000:8000)
    p.on('pageerror',e=>errors.push(e.message))
    let confirm=true
    p.on('dialog',box=>confirm?box.accept():box.dismiss())
@@ -36,6 +36,12 @@ const key='maktabi.sh500.offcuts.v1'
      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),p.url())
    }
    const value=k=>p.locator('[data-cv="'+k+'"] strong').innerText()
+   if(process.env.CUT_TESTS){
+     await require('./check-cut-ui.cjs')({p,open,row,act,value,lang,width})
+     assert.deepEqual(errors,[])
+     await context.close()
+     continue
+   }
    await open('ledger-warehouse')
    await state('available',0)
    await p.locator('[data-ticket=WO-04]').click()
@@ -89,7 +95,7 @@ const key='maktabi.sh500.offcuts.v1'
    assert.equal(await p.locator('.oc-log li').count(),5)
    if(lang==='ar'&&width===390){
      const q=await context.newPage()
-     q.setDefaultTimeout(8000)
+     q.setDefaultTimeout(process.env.SITE?35000:8000)
      await q.goto(base+'en/ledger-warehouse.html#sh500-stock')
      await q.waitForSelector('[data-revision="5"]')
      await q.locator('[data-ticket=WO-04]').click()

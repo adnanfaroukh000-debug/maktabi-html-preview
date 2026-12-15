@@ -87,10 +87,41 @@ const showroom = (() => {
   // Follow-up work after delivery. Each ticket consumes at most one complete panel.
   const service=[
     {id:'WO-03',length:1000,width:800,ar:'ظهر وحدة عرض',en:'Display unit back'},
-    {id:'WO-04',length:1250,width:800,ar:'رف إضافي',en:'Additional shelf'}
+    {id:'WO-04',length:1250,width:800,ar:'رف إضافي',en:'Additional shelf'},
+    {id:'WO-05',length:400,width:600,ar:'فاصل داخلي',en:'Internal divider'}
   ]
+  const cents=v=>Math.round(v*100)
+  const cashSum=xs=>sum(xs.map(cents))/100
+  // Two guillotine layouts, measured in integer mm. Final trim may consume a strip narrower than the kerf.
+  function cutPlan(piece,job,{kerf=3,layout='length',discard=[]}={}){
+    if(!Number.isInteger(kerf)||kerf<0||kerf>10||!['length','width'].includes(layout)||
+      !Array.isArray(discard)||new Set(discard).size!==discard.length)throw Error('settings')
+    const {length:L,width:W}=piece,{length:l,width:w}=job
+    if(![L,W,l,w].every(n=>Number.isSafeInteger(n)&&n>0)||l>L||w>W||l===L&&w===W)throw Error('size')
+    const whole=L*W,used=l*w
+    const raw=[
+      ['A',l+kerf,0,L-l-kerf,layout==='length'?W:w],
+      ['B',0,w+kerf,layout==='length'?l:L,W-w-kerf]
+    ]
+    const valueFor=mm=>Math.round(mm*cents(piece.value)/whole)
+    const parts=raw.filter(a=>a[3]>0&&a[4]>0).map(([tag,x,y,length,width])=>{
+      const mm=length*width
+      return {tag,x,y,length,width,mm,id:piece.id+'-'+tag,area:mm/1e6,value:valueFor(mm)/100,keep:!discard.includes(tag)}
+    })
+    if(discard.some(tag=>!parts.some(p=>p.tag===tag)))throw Error('unknown strip')
+    const kept=parts.filter(p=>p.keep)
+    const returned=cashSum(kept.map(p=>p.value))
+    const charged=cashSum([piece.value,-returned])
+    const saw=whole-used-sum(parts.map(p=>p.mm))
+    const scrap=whole-used-sum(kept.map(p=>p.mm))
+    const wasteCost=cashSum([charged,-valueFor(used)/100])
+    if(wasteCost<0||saw<0)throw Error('invalid balance')
+    return {kerf,layout,parts,returned,charged,saw,used,scrap,wasteCost,
+      usedCost:valueFor(used)/100,keptArea:(whole-used-scrap)/1e6}
+  }
   const transitions={
     reserve:['available','reserved'],release:['reserved','available'],
+    cut:['reserved','issued'],trim:['issued','issued'],
     issue:['reserved','issued'],restore:['issued','available']
   }
   function replay(entries,end=asOf){
@@ -105,26 +136,41 @@ const showroom = (() => {
       const order=service.find(x=>x.id===job)
       if(!p||!order)throw Error('invalid')
       const [from,to]=transitions[action]
-      if(p.status!==from)throw Error('state')
+      const cutting=action==='cut'||action==='trim'
+      if(p.status!==from||p.cut)throw Error('state')
       if(action==='reserve'){
         if(pieces.some(x=>x.job===job))throw Error('assigned')
         if(!fit([p],order.length,order.width).length)throw Error('size')
       }else if(p.job!==job)throw Error('mismatch')
-      const amount=action==='issue'?p.value:action==='restore'?-p.value:0
+      let amount=action==='issue'?p.value:action==='restore'?-p.value:0
+      const ref='OC-'+String(i+1).padStart(3,'0')
+      if(cutting){
+        if(!Number.isInteger(entry.kerf)||!entry.layout||!Array.isArray(entry.discard))throw Error('invalid cut')
+        const plan=cutPlan(p,order,entry)
+        p.cut=plan
+        amount=action==='cut'?plan.charged:-plan.returned
+        for(const part of plan.parts.filter(part=>part.keep)){
+          if(pieces.some(x=>x.id===part.id))throw Error('duplicate')
+          pieces.push({id:part.id,parent:id,ref,order:job,received:asOf,bin:p.bin,
+            length:part.length,width:part.width,value:part.value,area:part.area,status:'available',job:null})
+        }
+      }
       p.status=to
       p.job=to==='available'?null:job
-      history.push({action,id,job,at,amount,from,to,ref:'OC-'+String(i+1).padStart(3,'0')})
+      history.push({action,id,job,at,amount,from,to,ref,cut:p.cut})
     }
     const group=status=>pieces.filter(p=>p.status===status)
     const available=group('available'),reserved=group('reserved'),issued=group('issued')
     const onHand=pieces.filter(p=>p.status!=='issued')
+    const cuts=issued.filter(p=>p.cut).map(p=>p.cut)
     return {pieces,available,reserved,issued,onHand,history,revision:history.length,
-      stockValue:sum(onHand.map(p=>p.value)),charged:sum(issued.map(p=>p.value))}
+      scrap:sum(cuts.map(c=>c.scrap))/1e6,scrapCost:cashSum(cuts.map(c=>c.wasteCost)),
+      stockValue:cashSum(onHand.map(p=>p.value)),charged:cashSum(issued.map(p=>p.cut?.charged??p.value))}
   }
   let journal=[]
   function loadJournal(entries){
     replay(entries)
-    journal=entries.map(({action,id,job,at})=>({action,id,job,at}))
+    journal=entries.map(({action,id,job,at,kerf,layout,discard})=>({action,id,job,at,kerf,layout,discard:discard?.slice()}))
   }
   const stockAt=(end=asOf)=>replay(journal,end)
   const purchased=sum(batches.map(b=>b.used/rates.area-b.opening))
@@ -166,16 +212,17 @@ const showroom = (() => {
   function finance(start,end){
     const issues=stockAt(end).history.filter(e=>e.amount).map(e=>{
       const subject=e.job+' · '+e.id
+      if(e.cut)return [asOf,e.ref,'cost',e.amount,(e.action==='cut'?'صرف جزئي ':'رد ناتج القص ')+subject,(e.action==='cut'?'Partial issue ':'Cut returns ')+subject]
       return [asOf,e.ref,'cost',e.amount,(e.amount>0?'صرف بواقي ':'رد بواقي ')+subject,(e.amount>0?'Offcut issue ':'Offcut return ')+subject]
     })
     const through=records.filter(r=>r[0]<=end).concat(issues)
     const period=through.filter(r=>r[0]>=start)
     const metric=(value,rows,rule)=>({value,rows,rule})
     const select=(rows,...kinds)=>rows.filter(r=>kinds.includes(r[2]))
-    const total=(rows,...kinds)=>sum(select(rows,...kinds).map(r=>r[3]))
+    const total=(rows,...kinds)=>cashSum(select(rows,...kinds).map(r=>r[3]))
     const flow=(...kinds)=>metric(total(period,...kinds),select(period,...kinds),'sum')
     const sales=flow('sale'),cost=flow('cost'),expense=flow('expense')
-    const gross=sales.value-cost.value,net=gross-expense.value
+    const gross=cashSum([sales.value,-cost.value]),net=cashSum([gross,-expense.value])
     const income=select(period,'sale','cost','expense')
     const cash=total(through,'cash')-total(through,'cashOut')
     const bank=total(through,'receipt')-total(through,'supplier','bankOut','expense')
@@ -258,7 +305,15 @@ const showroom = (() => {
     const profit=result.profit.value
     const inventory=stockAt(end)
     const movements=inPeriod(asOf)?inventory.history.filter(e=>e.amount):[]
-    const issuedCost=sum(movements.map(e=>e.amount))
+    const issuedCost=cashSum(movements.map(e=>e.amount))
+    const cuts=inPeriod(asOf)?inventory.history.filter(e=>e.cut):[]
+    const extraWaste=sum(cuts.map(e=>e.cut.scrap))/1e6
+    const extraLoss=cashSum(cuts.map(e=>e.cut.wasteCost))
+    const delivered=batches.filter(b=>b.date<=end)
+    const input=sum(delivered.map(b=>b.used))
+    const scrapArea=sum(delivered.map(b=>b.discard))+inventory.scrap
+    const wasteToDate={input,area:scrapArea,rate:input?scrapArea/input*100:null,
+      cost:cashSum([...delivered.map(b=>b.wasteCost-b.credit),inventory.scrapCost])}
     const drivers={
       ...(issuedCost?{issued:-issuedCost}:{}),
       recovery:total(b=>b.credit),
@@ -280,9 +335,9 @@ const showroom = (() => {
     const passed=events.find(e=>e[1]==='QC-04')
     const stock=inventory.onHand
     const credit=total(b=>b.credit),recovered=total(b=>b.recovered)
-    return {jobs,inventory,movements,issuedCost,stock,credit,recovered,discard:waste-recovered,discardCost:total(b=>b.wasteCost)-credit,
+    return {jobs,inventory,movements,wasteToDate,cuts,extraWaste,extraLoss,issuedCost,stock,credit,recovered,discard:waste-recovered,discardCost:total(b=>b.wasteCost)-credit,
       discardRate:used?100*(waste-recovered)/used:null,depreciation:total(b=>b.depreciation),kWh:total(b=>b.energy.kWh),energy:total(b=>b.energy.cost),planned,actual,sales,profit,drivers,plannedProfit:sales-planned,
-      delta:planned-actual,qty:total(b=>b.qty),used,waste,allowed:total(b=>b.plannedWaste),
+      delta:cashSum([planned,-actual]),qty:total(b=>b.qty),used,waste,allowed:total(b=>b.plannedWaste),
       wasteCost:total(b=>b.wasteCost),rate:used?100*waste/used:null,
       plannedArea:total(b=>b.plannedArea),remakes:total(b=>b.remakes),
       remakeCost:total(b=>b.actual[3]),hasAdmin:inPeriod(admin.date),
@@ -293,6 +348,6 @@ const showroom = (() => {
       full:start<=batches[0].date&&end>=admin.date,
       margin:sales?profit/sales*100:null,markup:actual&&sales?profit/actual*100:null}
   }
-  return {service,replay,loadJournal,stockAt,fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
+  return {cutPlan,service,replay,loadJournal,stockAt,fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
 })()
 if(typeof module!=='undefined')module.exports=showroom

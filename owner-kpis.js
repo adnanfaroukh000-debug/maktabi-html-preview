@@ -1,7 +1,7 @@
 ;(()=>{
  if(typeof showroom==='undefined')return
  const d=showroom,ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b
- const fmt=v=>v==null?'—':v.toLocaleString('en-US',{maximumFractionDigits:1})
+ const fmt=(v,precision=1)=>v==null?'—':v.toLocaleString('en-US',{maximumFractionDigits:precision})
  const date=iso=>new Date(iso).toLocaleDateString(t('ar-EG-u-nu-latn','en-GB'),{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
  const money=t('ج.م','EGP')
  const names={
@@ -78,7 +78,7 @@
  const $=q=>root.querySelector(q),form=$('form'),dialog=$('dialog')
  let mode='month',start,end,current,prior,compare
  const unit=k=>['margin','progress'].includes(k)?'%':''
- const value=(k,n)=>'<bdi dir="ltr">'+fmt(n)+(n==null?'':unit(k))+'</bdi>'
+ const value=(k,n)=>'<bdi dir="ltr">'+fmt(n,unit(k)?1:2)+(n==null?'':unit(k))+'</bdi>'
  function delta(k){
    const a=current[k].value,b=prior[k].value
    if(!compare||b==null||a==null)return t('لا توجد مقارنة','No comparison')
@@ -100,10 +100,10 @@
      liquid:['cashOut','supplier','expense','bankOut'],netCash:['cashOut','supplier','expense','bankOut']}
    const dated=rule==='sum'||['net','gross','margin','netCash'].includes(rule)
    const notes=[]
-   if(rows.some(r=>r[1].startsWith('OC-')))notes.push(t('صرف البواقي يحمّل أمر المتابعة بقيمة القطعة، وردها السليم يعكس التكلفة دون حركة نقدية.','Issues charge the follow-up order. Intact returns reverse the charge without a cash movement.'))
+   if(rows.some(r=>r[1].startsWith('OC-')))notes.push(t('صافي صرف البواقي يخصم قيمة الأجزاء العائدة للمخزن دون حركة نقدية.','Net issues exclude usable returns. These entries have no cash impact.'))
    if(rows.some(r=>r[2]==='cost'))notes.push(t('خامات المشروع تشمل 60,000 من المخزون الافتتاحي و180,000 من فاتورة SUP-01. تُسجّل التكلفة عند تسليم كل دفعة.','Project materials comprise 60,000 from opening stock and 180,000 from SUP-01. Costs are recognized on each delivery.'))
    if(rows.some(r=>r[1]==='INV-02'))notes.push(t('العقد الأصلي 500,000 وتعديل CO-01 المعتمد في 21 نوفمبر أضاف 30,000 للدفعة الثانية.','The 500,000 contract increased by 30,000 on the second invoice under CO-01, approved 21 November.'))
-   const lines=rows.map(([when,id,type,amount,a,b])=>`<li><div>${t(a,b)}<small>${date(when)} · <bdi>${id}</bdi></small></div><bdi dir="ltr">${fmt(minus[rule]?.includes(type)?-amount:amount)}</bdi></li>`).join('')
+   const lines=rows.map(([when,id,type,amount,a,b])=>`<li><div>${t(a,b)}<small>${date(when)} · <bdi>${id}</bdi></small></div><bdi dir="ltr">${fmt(minus[rule]?.includes(type)?-amount:amount,2)}</bdi></li>`).join('')
    $('.kp-detail').innerHTML=`<h2 id="kp-title">${label(k)}</h2><p>${dated?date(start)+' – ':t('حتى ','Through ')}${date(end)}</p>
    <strong>${value(k,n)} ${unit(k)?'':money}</strong>
    <p>${t(...rules[rule])}</p>
