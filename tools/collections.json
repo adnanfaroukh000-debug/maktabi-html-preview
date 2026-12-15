@@ -1,0 +1,33 @@
+{
+  "invoice": {
+    "ref": "DEMO-INV-1042",
+    "date": "2026-12-06",
+    "amount": 120000
+  },
+  "deposit": {
+    "ref": "DEMO-ADV-01",
+    "date": "2026-12-01",
+    "amount": 30000
+  },
+  "transfer": {
+    "ref": "DEMO-RC-18",
+    "date": "2026-12-08",
+    "amount": 45000
+  },
+  "cutoff": "2026-12-08",
+  "asOf": "2026-12-13",
+  "schedule": [
+    {
+      "due": "2026-12-08",
+      "amount": 45000
+    },
+    {
+      "due": "2026-12-10",
+      "amount": 20000
+    },
+    {
+      "due": "2026-12-20",
+      "amount": 25000
+    }
+  ]
+}

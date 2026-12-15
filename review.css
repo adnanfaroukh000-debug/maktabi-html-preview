@@ -13,3 +13,10 @@
 .review strong{color:#9b3624}
 @media(prefers-color-scheme:dark){.review a,.review strong{color:inherit}}
 @media print{.review-scroll{overflow:visible}}
+#collections, #customer-balance, #installments, #collections-report,
+#invoice-collection, #bank-receipt-demo-rc-18, #cash-voucher-demo-adv-01 {
+  scroll-margin-block-start: 7rem !important;
+}
+#collections p, .collection-snapshot { margin-block: .65rem; }
+#collections a { text-decoration: underline; text-underline-offset: .18em; }
+#installments:target, #customer-balance:target { outline: 2px solid var(--primary); outline-offset: 3px; }
