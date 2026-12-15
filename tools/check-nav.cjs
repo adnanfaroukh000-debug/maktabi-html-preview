@@ -1,0 +1,71 @@
+const {chromium,webkit}=require('playwright-core')
+const assert=require('node:assert/strict')
+const {pathToFileURL}=require('node:url')
+const path=require('node:path')
+const base=process.env.SITE||pathToFileURL(path.resolve('.')+path.sep).href
+;(async()=>{
+ const browser=process.env.WEBKIT?await webkit.launch():await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'})
+ try{
+ const p=await browser.newPage({reducedMotion:'reduce'})
+ p.setDefaultTimeout(3500)
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ for(const lang of ['ar','en'])for(const width of [320,390,768,1440]){
+   await p.setViewportSize({width,height:650})
+   const go=file=>p.goto(base+lang+'/'+file+'.html')
+   const menu=p.locator('.owner-menu:visible')
+   const open=async()=>{
+     if(width<1024)await p.locator('.static-drawer-trigger:visible').click()
+     await menu.waitFor()
+     assert.equal(await menu.locator('summary').count(),14)
+     assert.equal(await menu.locator('a').count(),61)
+   }
+   const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),p.url())
+   await go('owner-dashboard')
+   await open()
+   await menu.locator('summary').last().click()
+   await menu.locator('[data-route="ledger-administration"]').click()
+   await p.waitForURL('**/ledger-administration.html')
+   await fits()
+   await open()
+   await menu.locator('summary').first().click()
+   await menu.locator('[data-route="ledger-dashboard"]').click()
+   await p.waitForURL('**/ledger-dashboard.html')
+   await open()
+   await menu.locator('summary').nth(10).click()
+   await menu.locator('[data-route$="#delivery-dispatch"]').click()
+   await p.waitForSelector('#delivery-dispatch:target')
+   assert.equal(await p.locator('aside .owner-menu [aria-current]').getAttribute('data-route'),'ledger-dashboard#delivery-dispatch')
+   await fits()
+
+   assert.equal(await p.locator('.owner-path [aria-current]').innerText(),lang==='ar'?'تنسيق التسليم':'Dispatch')
+   await p.locator('.owner-path a').first().click()
+   await p.waitForURL('**/owner-dashboard.html')
+   if(width>=1024){
+     await p.locator('.owner-toggle').click()
+     assert.equal(await menu.count(),0)
+     await p.locator('.owner-toggle').click()
+     await menu.waitFor()
+   }
+
+   await open()
+   const search=menu.locator('input')
+   await search.fill('zzzzz')
+   assert.equal(await menu.locator('details:visible').count(),0)
+   assert.ok(await menu.locator('[role=status]').innerText())
+   await search.press('Escape')
+   assert.equal(await menu.locator('details:visible').count(),14)
+   await search.fill(lang==='ar'?'التَّحْصِيل':'collections')
+   assert.equal(await menu.locator('a:visible').count(),1)
+   await search.fill('PO-DEMO-١٠٤')
+   assert.equal(await menu.locator('a:visible').count(),1)
+   await search.press('Enter')
+   await p.waitForSelector('#partial-delivery:target')
+   await fits()
+   await go('accountant--selling')
+   assert.equal(await p.locator('.owner-menu').count(),0)
+   assert.deepEqual(errors,[])
+   console.log(lang,width,'passed')
+ }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
