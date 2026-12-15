@@ -146,3 +146,13 @@ main:has(#owner-kpis) .owner-path{margin-bottom:.4rem}
  .rc-panel dd{font-size:.85rem}
 }
 @media print{#owner-kpis .rc-fit:not([hidden]){display:none}}
+#owner-kpis .project-review{margin-block:1.25rem;border:1px solid var(--line);border-inline-start:4px solid var(--wine);padding:clamp(.85rem,2vw,1.4rem);background:white;border-radius:.75rem;overflow-wrap:anywhere}
+.project-review dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.6rem;margin-block:1rem}
+.project-review dl div{background:#faf4f6;padding:.7rem;border-radius:.5rem}
+.project-review dd,.project-review h4{font-weight:700;color:var(--wine)}
+.project-review :is(p,li,details){font-size:.9rem;line-height:1.75;margin-block:.5rem}
+.project-review details{border-top:1px solid var(--line);padding-block:.45rem}
+.project-review :is(summary,a){font-weight:650;color:var(--wine);min-height:2rem}
+.project-review a{text-decoration:underline;text-underline-offset:.18em}
+.project-review ol li{display:flex;gap:.5rem 1rem;flex-wrap:wrap;padding:.5rem;border-inline-start:2px solid var(--line)}
+.project-review time{min-width:7rem;color:var(--sub)}

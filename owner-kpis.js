@@ -151,6 +151,45 @@
    return `<div class="kp-actions" id="kp-actions"><h3>${t('قرارات ومتابعات','Decisions & follow-up')} · ${prompts.length}</h3>
    ${prompts.join('')||'<p>'+t('لا توجد متابعة عاجلة في هذا التاريخ.','No urgent follow-up at this date.')+'</p>'}</div>`
  }
+ function projectReview(){
+   if(end<d.events[0][0])return '<p id="project-review">'+t('لم يبدأ مشروع المعرض بعد.','The showroom project has not started yet.')+'</p>'
+   const c=d.costing(d.first,end),f=d.finance(d.first,end),o=d.operations(end)
+   const cash=n=>'<bdi>'+n.toLocaleString('en-US',{maximumFractionDigits:2})+'</bdi> '+money
+   const item=(label,n)=>'<div><dt>'+label+'</dt><dd>'+cash(n)+'</dd></div>'
+   const timeline=d.events.filter(e=>e[0]<=end).map(e=>{
+     const role={project:t('المبيعات','Sales'),approval:t('إدارة المشروع','Project management'),plan:t('المكتب الفني','Technical office'),purchase:t('المشتريات','Purchasing'),stock:t('المخزن','Warehouse'),shortage:t('المشتريات','Purchasing'),work:t('التصنيع','Production'),reject:t('الجودة','Quality'),pass:t('الجودة','Quality'),ship:t('التسليم','Delivery')}[e[2]]
+     const piece=c.inventory.issued.find(p=>p.job===e[1])
+     const done=piece?.stage==='closed'
+     return '<li><time datetime="'+e[0]+'">'+date(e[0])+'</time><div><bdi>'+e[1]+'</bdi> · '+role+'<br>'+e[ar?4:5]+(done?t(' · مغلق',' · Closed'):'')+'</div></li>'
+   }).join('')
+   const changes=c.approved?`<h4>CO-01 · ${t('إضافة وحدات عرض','Additional display units')} · ${date(d.change.approved)}</h4>
+     <p>${t('زيادة البيع','Additional sales')} ${cash(d.extra)} · ${t('تكلفة إضافية مقدرة','Added budget')} ${cash(c.changeCost)} · ${t('زيادة الربح المتوقع','Expected profit increase')} ${cash(c.changeProfit)}</p>
+     <p>${t('النسخة الثانية','Version 2')} · ${cash(d.original+d.extra)} − ${cash(c.budget)} = ${cash(d.original+d.extra-c.budget)}</p>
+     <p>${t('سُجّل الاعتماد دون مستندين منفصلين للعميل والإدارة. موعد التسليم المسجّل','Approval recorded without separate client and management documents. Recorded delivery date')} ${date(d.promised)}. ${t('لم يُوثّق تغيير في الموعد.','No deadline change is documented.')}</p>`:''
+   const note=(label,url,body)=>'<li><a href="'+url+'">'+label+'</a> · '+body+'</li>'
+   const decisions=[]
+   if(f.overdue.value>0)decisions.push(note('INV-02','#kp-actions',t('المحاسب يتابع تحصيل ','Accounts to collect ')+cash(f.overdue.value)+t(' المستحقة منذ ',' due ')+date(d.due)))
+   if(f.ap.value>0)decisions.push(note('SUP-01','#kp-actions',t('حجز سيولة للمورد ','Set aside funds for the supplier ')+cash(f.ap.value)+' · '+date(d.supplierDue)))
+   if(c.remakeCost)decisions.push(note('QC-02 / QC-04','#cost-review',t('إعادة التصنيع كلّفت ','Remakes cost ')+cash(c.remakeCost)+t('. افحص أول قطعة قبل استكمال الدفعة.','. Inspect the first piece before completing the batch.')))
+   if(o.shortage.value)decisions.push(note('PO-01','#kp-ops',t('تأكيد موعد توريد الألواح الناقصة قبل بدء التشغيل.','Confirm arrival of outstanding boards before starting work.')))
+   if(o.delay.value>0)decisions.push(note('INV-02','#kp-ops',t('تأخر التسليم بالأيام','Delivery delay in days')+' · '+o.delay.value+t('. راجع مهلة التوريد والفحص قبل تثبيت الموعد التالي.','. Review procurement and inspection lead times before committing to the next deadline.')))
+   const stock=c.inventory
+   return `<section id="project-review" class="project-review" tabindex="-1">
+     <h3>${t('الملخص التنفيذي','Executive summary')} · SH-500</h3>
+     <p>${t('من بداية المشروع حتى ','Project to date through ')}${date(end)} · ${t('محسوب من سجلات المحاكاة','Calculated from demo records')}</p>
+     <dl>${item(t('المبيعات','Sales'),c.sales)}${item(t('التكلفة شاملة الإدارة','Cost incl. administration'),c.actual)}${item(t('صافي الربح','Net profit'),c.profit)}${item(t('فرق الربح عن الموازنة المناظرة','Profit vs matched budget'),c.delta)}</dl>
+     <p>${t('المسلّم من أصل 20 قطعة','Delivered out of 20 pieces')} · ${o.shipped.value} · ${t('المحصّل','Collected')} ${cash(f.received.value)} · ${t('المدفوع','Paid')} ${cash(f.paid.value)}</p>
+     ${decisions.length?'<ul>'+decisions.join('')+'</ul>':''}
+     <details><summary>${t('العقد وسجل التعديل','Contract and change history')}</summary>
+       <p>${t('النسخة الأولى · البيع ناقص التكلفة المقدرة','Version 1 · sales less budget')} · ${cash(d.original)} − ${cash(c.originalCost)} = ${cash(c.originalProfit)}</p>${changes}</details>
+     <details><summary>${t('مسار المشروع ومسؤول كل مرحلة','Timeline and responsible teams')}</summary><ol>${timeline}</ol></details>
+     <details><summary>${t('الخامة والهالك وأوامر المتابعة','Material use, waste and follow-up orders')}</summary>
+       <p>${t('مساحة ألواح الدفعات المسلّمة بالمتر المربع','Delivered batches · board area in m²')} · ${fmt(c.used)} · ${t('هالك الدفعات','Batch waste')} ${cash(c.discardCost)}</p>
+       <p>${t('رصيد البواقي','Offcut balance')} ${cash(stock.stockValue)} · ${t('صافي الصرف','Net issues')} ${cash(stock.charged)} · ${t('منه هالك قص','including cut waste')} ${cash(stock.scrapCost)}</p>
+       <a href="#sh500-stock">${t('مراجعة حركات المخزن والتشغيل','Review stock and work orders')}</a></details>
+     <a href="#cost-review">${t('مصادر التكلفة وفروق الربح للفترة المختارة','Cost sources and profit variance for the selected period')}</a>
+   </section>`
+ }
  function projectNote(){
    if(end<'2026-11-15')return t('تسبق نهاية الفترة بدء التعاقد.','The period ends before the contract.')
    const changed=end>='2026-11-21'
@@ -193,7 +232,7 @@
    ${grid(['liquid','ar','ap','overdue'])}
    </div><details class="kp-more" ${expanded?"open":""}><summary>${t('تفاصيل الربح والسيولة والاستحقاقات','Profit, cash flow & deadlines')}</summary>
    ${grid(['gross','expense','received','paid','netCash','cash','bank','advance','expected','payable'])}</details>
-   ${projectNote()}
+   ${projectNote()}${projectReview()}
    <div class="kp-operations"><h3 id="kp-ops">${t("التشغيل في نهاية الفترة","Operations at period end")}</h3>
    ${grid(Object.keys(opsNames))}</div>
    ${charts()}${actions()}
@@ -295,7 +334,10 @@
    stock.textContent=t('حجز وصرف','Reserve & issue')
    heading.append(costs,resources,stock)
  }
- heading.append(ops,decision,link)
+ const brief=ops.cloneNode()
+ brief.href='#project-review'
+ brief.textContent=t('الملخص التنفيذي','Executive summary')
+ heading.append(brief,ops,decision,link)
  const separator=document.createElement('h2')
  separator.id='reference-cases'
  separator.textContent=t('أمثلة مستقلة لا تدخل في حسابات المعرض','Separate examples excluded from showroom totals')
