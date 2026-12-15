@@ -47,12 +47,15 @@
  })
  function operational(k){
    const m=current[k]
+   const plannedBoards=d.batches.reduce((n,b)=>n+b.plannedArea,0)/d.rates.area-(end<d.change.approved?d.change.boards:0)
+   const material=k==='progress'&&m.rows.some(row=>row[1]==='BOM-01')?
+     '<p>BOM-01 · '+t('احتياج تقديري حسب الموازنة السارية بالألواح','Planned boards under current budget')+' · '+plannedBoards+' × '+d.rates.area+' '+t('م²','m²')+' = '+plannedBoards*d.rates.area+' '+t('م²','m²')+'</p>':''
    const list=m.rows.map(([when,id,,qty,a,b,closed])=>{
      const status=closed&&closed<=end?' → '+date(closed):''
      return `<li><div>${t(a,b)}<small>${date(when)}${status} · <bdi>${id}</bdi></small></div><bdi>${qty}</bdi></li>`
    }).join('')
    $('.kp-detail').innerHTML=`<h2 id="kp-title">${label(k)}</h2><p>${date(end)}</p><strong>${value(k,m.value)}</strong>
-   <p>${t(...rules[m.rule])}</p>
+   <p>${t(...rules[m.rule])}</p>${material}
    ${['delay','late'].includes(k)?'<p>'+t('موعد التسليم · ','Agreed delivery · ')+date(d.promised)+'</p>':''}
    ${compare?'<p>'+t('نهاية الفترة السابقة · ','Previous closing · ')+value(k,prior[k].value)+'</p>':''}
    <ul>${list||'<li>'+t('لا توجد حركات حتى هذا التاريخ.','No events through this date.')+'</li>'}</ul>`
@@ -146,7 +149,8 @@
      'Due '+date(d.supplierDue)+'. Ask accounting to reserve the amount and check the bill before payment.')
    if(current.approval.value)add('approval','طلب العميل وحدات إضافية. راجع أثر السعر والتسليم مع مدير المشروع قبل اعتماد التنفيذ.','Extra units requested. Review price and delivery impact with the project lead before approval.')
    if(current.shortage.value)add('shortage','تأخر المورد يهدد بدء التشغيل. على المشتريات تأكيد موعد الباقي أو توفير بديل.','Late materials threaten production. Purchasing should expedite the balance or source a substitute.')
-   if(current.reject.value)add('reject','القطع المرفوضة تعطل التسليم. على مسؤول الجودة إعادة الفحص بعد التصنيع.','Rejected pieces block delivery. Quality should reinspect the remakes.')
+   if(current.reject.value&&end===d.asOf)add('reject','قطع المتابعة تحتاج إصلاحًا ثم إعادة الفحص. التسليم الأصلي لم يتغير.','Follow-up pieces require repair and reinspection. Original deliveries are unchanged.')
+   else if(current.reject.value)add('reject','القطع المرفوضة تعطل التسليم. على مسؤول الجودة إعادة الفحص بعد التصنيع.','Rejected pieces block delivery. Quality should reinspect the remakes.')
    if(current.late.value)add('late','تجاوز المشروع موعده. على مدير المشروع تنسيق موعد بديل مع العميل.','Delivery is late. The project manager should agree a new date with the customer.')
    return `<div class="kp-actions" id="kp-actions"><h3>${t('قرارات ومتابعات','Decisions & follow-up')} · ${prompts.length}</h3>
    ${prompts.join('')||'<p>'+t('لا توجد متابعة عاجلة في هذا التاريخ.','No urgent follow-up at this date.')+'</p>'}</div>`
@@ -156,23 +160,37 @@
    const c=d.costing(d.first,end),f=d.finance(d.first,end),o=d.operations(end)
    const cash=n=>'<bdi>'+n.toLocaleString('en-US',{maximumFractionDigits:2})+'</bdi> '+money
    const item=(label,n)=>'<div><dt>'+label+'</dt><dd>'+cash(n)+'</dd></div>'
+   const titles={
+     start:t('بدء التشغيل','Started'),submit:t('إرسال للفحص','Submitted for inspection'),
+     reject:t('رفض','Rejected'),resubmit:t('إعادة للفحص','Resubmitted'),approve:t('اعتماد الجودة','Passed inspection'),close:t('إقفال','Closed')
+   }
+   const inspectionLog=c.inventory.history.filter(e=>Object.hasOwn(titles,e.action)).map(e=>{
+     const criteria=[t('المقاس','Dimensions'),t('الحواف','Edges'),t('التشطيب','Finish')]
+     const reason=e.action==='reject'?' · '+criteria.filter((_,i)=>e.result[i]==='0').join(' / '):''
+     return '<li><time>'+date(d.asOf)+'</time><div><a href="#sh500-stock"><bdi>'+e.ref+' · '+e.job+' · '+e.id+'</bdi></a><br>'+titles[e.action]+reason+'</div></li>'
+   }).join('')
    const timeline=d.events.filter(e=>e[0]<=end).map(e=>{
      const role={project:t('المبيعات','Sales'),approval:t('إدارة المشروع','Project management'),plan:t('المكتب الفني','Technical office'),purchase:t('المشتريات','Purchasing'),stock:t('المخزن','Warehouse'),shortage:t('المشتريات','Purchasing'),work:t('التصنيع','Production'),reject:t('الجودة','Quality'),pass:t('الجودة','Quality'),ship:t('التسليم','Delivery')}[e[2]]
      const piece=c.inventory.issued.find(p=>p.job===e[1])
      const done=piece?.stage==='closed'
-     return '<li><time datetime="'+e[0]+'">'+date(e[0])+'</time><div><bdi>'+e[1]+'</bdi> · '+role+'<br>'+e[ar?4:5]+(done?t(' · مغلق',' · Closed'):'')+'</div></li>'
+     const ref='<bdi>'+e[1]+'</bdi>'
+     const batch=d.batches.find(b=>b.id===e[1])
+     const workLink=batch?(batch.date>=start&&batch.date<=end?'<a href="#sheet-'+batch.id+'">'+ref+'</a>':'<button type="button" class="review-ref" data-review-key="work">'+ref+'</button>'):'<a href="ledger-factory.html#sh500-stock">'+ref+'</a>'
+     const reference=e[2]==='plan'?'<button type="button" class="review-ref" data-review-key="progress">'+ref+'</button>':e[2]==='work'?workLink:ref
+     return '<li><time datetime="'+e[0]+'">'+date(e[0])+'</time><div>'+reference+' · '+role+'<br>'+e[ar?4:5]+(done?t(' · مغلق',' · Closed'):'')+'</div></li>'
    }).join('')
+   const pending=d.events.find(e=>e[1]==='CO-01')
    const changes=c.approved?`<h4>CO-01 · ${t('إضافة وحدات عرض','Additional display units')} · ${date(d.change.approved)}</h4>
      <p>${t('زيادة البيع','Additional sales')} ${cash(d.extra)} · ${t('تكلفة إضافية مقدرة','Added budget')} ${cash(c.changeCost)} · ${t('زيادة الربح المتوقع','Expected profit increase')} ${cash(c.changeProfit)}</p>
      <p>${t('النسخة الثانية','Version 2')} · ${cash(d.original+d.extra)} − ${cash(c.budget)} = ${cash(d.original+d.extra-c.budget)}</p>
-     <p>${t('سُجّل الاعتماد دون مستندين منفصلين للعميل والإدارة. موعد التسليم المسجّل','Approval recorded without separate client and management documents. Recorded delivery date')} ${date(d.promised)}. ${t('لم يُوثّق تغيير في الموعد.','No deadline change is documented.')}</p>`:''
-   const note=(label,url,body)=>'<li><a href="'+url+'">'+label+'</a> · '+body+'</li>'
+     <p>${t('سُجّل الاعتماد دون مستندين منفصلين للعميل والإدارة. موعد التسليم المسجّل','Approval recorded without separate client and management documents. Recorded delivery date')} ${date(d.promised)}. ${t('لم يُوثّق تغيير في الموعد.','No deadline change is documented.')}</p>`:pending&&pending[0]<=end?'<p>CO-01 · '+date(pending[0])+' · '+t('طلب إضافة وحدات عرض بانتظار الاعتماد. الموازنة الأصلية سارية.','Extra display units pending approval. The original budget remains in effect.')+'</p>':''
+   const note=(label,url,body)=>'<li>'+(url.startsWith('#')?'<a href="'+url+'">'+label+'</a>':'<button type="button" class="review-ref" data-review-key="'+url+'">'+label+'</button>')+' · '+body+'</li>'
    const decisions=[]
    if(f.overdue.value>0)decisions.push(note('INV-02','#kp-actions',t('المحاسب يتابع تحصيل ','Accounts to collect ')+cash(f.overdue.value)+t(' المستحقة منذ ',' due ')+date(d.due)))
-   if(f.ap.value>0)decisions.push(note('SUP-01','#kp-actions',t('حجز سيولة للمورد ','Set aside funds for the supplier ')+cash(f.ap.value)+' · '+date(d.supplierDue)))
+   if(f.ap.value>0)decisions.push(note('SUP-01','ap',t('حجز سيولة للمورد ','Set aside funds for the supplier ')+cash(f.ap.value)+' · '+date(d.supplierDue)))
    if(c.remakeCost)decisions.push(note('QC-02 / QC-04','#cost-review',t('إعادة التصنيع كلّفت ','Remakes cost ')+cash(c.remakeCost)+t('. افحص أول قطعة قبل استكمال الدفعة.','. Inspect the first piece before completing the batch.')))
-   if(o.shortage.value)decisions.push(note('PO-01','#kp-ops',t('تأكيد موعد توريد الألواح الناقصة قبل بدء التشغيل.','Confirm arrival of outstanding boards before starting work.')))
-   if(o.delay.value>0)decisions.push(note('INV-02','#kp-ops',t('تأخر التسليم بالأيام','Delivery delay in days')+' · '+o.delay.value+t('. راجع مهلة التوريد والفحص قبل تثبيت الموعد التالي.','. Review procurement and inspection lead times before committing to the next deadline.')))
+   if(o.shortage.value)decisions.push(note('PO-01','shortage',t('تأكيد موعد توريد الألواح الناقصة قبل بدء التشغيل.','Confirm arrival of outstanding boards before starting work.')))
+   if(o.delay.value>0)decisions.push(note('INV-02','delay',t('تأخر التسليم بالأيام','Delivery delay in days')+' · '+o.delay.value+t('. راجع مهلة التوريد والفحص قبل تثبيت الموعد التالي.','. Review procurement and inspection lead times before committing to the next deadline.')))
    const stock=c.inventory
    return `<section id="project-review" class="project-review" tabindex="-1">
      <h3>${t('الملخص التنفيذي','Executive summary')} · SH-500</h3>
@@ -182,7 +200,7 @@
      ${decisions.length?'<ul>'+decisions.join('')+'</ul>':''}
      <details><summary>${t('العقد وسجل التعديل','Contract and change history')}</summary>
        <p>${t('النسخة الأولى · البيع ناقص التكلفة المقدرة','Version 1 · sales less budget')} · ${cash(d.original)} − ${cash(c.originalCost)} = ${cash(c.originalProfit)}</p>${changes}</details>
-     <details><summary>${t('مسار المشروع ومسؤول كل مرحلة','Timeline and responsible teams')}</summary><ol>${timeline}</ol></details>
+     <details><summary>${t('مسار المشروع ومسؤول كل مرحلة','Timeline and responsible teams')}</summary><ol>${timeline}${inspectionLog}</ol></details>
      <details><summary>${t('الخامة والهالك وأوامر المتابعة','Material use, waste and follow-up orders')}</summary>
        <p>${t('مساحة ألواح الدفعات المسلّمة بالمتر المربع','Delivered batches · board area in m²')} · ${fmt(c.used)} · ${t('هالك الدفعات','Batch waste')} ${cash(c.discardCost)}</p>
        <p>${t('رصيد البواقي','Offcut balance')} ${cash(stock.stockValue)} · ${t('صافي الصرف','Net issues')} ${cash(stock.charged)} · ${t('منه هالك قص','including cut waste')} ${cash(stock.scrapCost)}</p>
@@ -288,7 +306,7 @@
    if(fit)offcutSearch(fit,true)
  })
  root.onclick=e=>{
-   const jump=e.target.closest('.cv-driver a')
+   const jump=e.target.closest('.cv-driver a, .project-review a[href^="#sheet-"]')
    if(jump){
      const sheet=$(jump.hash)
      if(sheet)sheet.open=true
@@ -296,7 +314,7 @@
    const btn=e.target.closest('button')
    if(!btn)return
    if(btn.dataset.mode)choose(btn.dataset.mode)
-   if(btn.dataset.key)details(btn.dataset.key)
+   if(btn.dataset.key||btn.dataset.reviewKey)details(btn.dataset.key||btn.dataset.reviewKey)
    if(btn.matches('.kp-close'))dialog.close()
  }
  window.addEventListener('offcut-update',()=>{

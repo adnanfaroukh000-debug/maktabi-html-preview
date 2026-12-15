@@ -145,6 +145,7 @@ const showroom = (() => {
       if(Object.hasOwn(workflow,action)){
         const [from,to]=workflow[action]
         if(p.status!=='issued'||p.job!==job||(p.stage||'issued')!==from)throw Error('stage')
+        if(action==='start'&&!p.cut&&(p.length!==order.length||p.width!==order.width))throw Error('record cut first')
         const result=entry.result
         if(action==='approve'||action==='reject'){
           if(typeof result!=='string'||!/^[01]{3}$/.test(result)||(action==='approve')!==(result==='111'))throw Error('inspection')
@@ -297,6 +298,11 @@ const showroom = (() => {
     const active=type=>{
       const closed=type==='work'?stockAt(end).issued.filter(p=>p.stage==='closed').map(p=>p.job):[]
       const rows=by(type).map(r=>closed.includes(r[1])?[...r.slice(0,6),asOf]:r)
+      if(type==='reject'){
+        for(const piece of stockAt(end).issued.filter(p=>p.stage==='repair')){
+          rows.push([asOf,piece.job+' · '+piece.id,'reject',1,'إصلاح قطعة متابعة','Follow-up piece for repair'])
+        }
+      }
       return count(qty(rows.filter(r=>!r[6]||r[6]>end)),rows,'active')
     }
     const plan=qty(by('plan')),passed=qty(by('pass')),shipped=qty(by('ship'))

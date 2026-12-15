@@ -180,8 +180,10 @@
       const destination=stage==='inspection'?'production.html':'ledger-factory.html'
       let controls=''
       if(editable&&stage!=='closed'){
-        if(page!==destination)controls='<a href="'+destination+'#sh500-stock">'+(next?t('متابعة التشغيل','Continue in production'):t('فتح الفحص','Inspect piece'))+'</a>'
-        else if(factory)controls=button(next,p)
+        if(stage==='issued'&&!p.cut&&(p.length!==job.length||p.width!==job.width)){
+          controls=quality?'<a href="ledger-factory.html#sh500-stock">'+t('تسجيل القص في التشغيل','Record cut in production')+'</a>':t('سجّل ناتج القص من صف القطعة قبل التشغيل.','Record the cut on the piece row before starting.')
+        }else if(page!==destination)controls='<a href="'+destination+'#sh500-stock">'+(next?stage==='passed'?t('إحالة لمدير الإنتاج للإقفال','Hand off to the production manager'):t('متابعة التشغيل','Continue in production'):t('فتح الفحص','Inspect piece'))+'</a>'
+        else if(factory)controls=(stage==='passed'?t('مسؤول الإقفال · مدير الإنتاج','Closed by the production manager'):t('مسؤول التنفيذ · الفني','Assigned to the technician'))+button(next,p)
         else controls=d.checks.map(key=>`<label>${criteria[key]}<select data-check="${key}" required><option value="">${t('اختر النتيجة','Select result')}</option><option value="1">${t('مطابق','Pass')}</option><option value="0">${t('غير مطابق','Fail')}</option></select></label>`).join('')+button('inspect',p)
       }
       const reason=p.result?.includes('0')?'<p>'+t('سبب الرفض السابق · ','Last rejection · ')+defects(p.result)+'</p>':''
