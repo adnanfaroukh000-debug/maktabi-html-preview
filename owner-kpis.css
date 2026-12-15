@@ -120,3 +120,29 @@ main:has(#owner-kpis) .owner-path{margin-bottom:.4rem}
 @media print{#cost-review details>*{display:block}#cost-review .cv-metrics,.cv-job,.cv-qa{break-inside:avoid}}
 .cv-driver a{color:var(--wine);text-decoration:underline;text-underline-offset:.18rem;font-weight:650}
 #cost-review .cv-job:target{background:#fcf4f7;outline:2px solid #af6581;outline-offset:3px}
+#cost-review .rc-panel{border-radius:12px;margin-top:1rem;padding:1rem;background:#faf7f8;border:1px solid var(--line);scroll-margin-top:10rem}
+#cost-review .rc-panel>h4{margin-top:0}
+.rc-panel .cv-metrics>div{background:white;border:1px solid var(--line)}
+.rc-panel .cv-metrics [data-cv=credit]{background:#ebf6f0;color:#176040}
+.rc-panel .cv-metrics [data-cv=net]{background:#7b1d40;color:white}
+.rc-panel summary{color:var(--wine)}
+.rc-panel dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;padding:.45rem 0;font-size:.93rem}
+.rc-panel dd{font-weight:650}
+.rc-machine{padding:.8rem;background:white;border-radius:8px;margin:.6rem 0}
+.rc-inventory{border-top:1px solid var(--line);margin-top:1rem}
+#owner-kpis .rc-fit:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.rc-fit label{font-size:.9rem}
+#owner-kpis .rc-fit input[type=text]{display:block;min-width:0;width:100%;margin-top:.3rem;font-size:1rem}
+.rc-rotate{grid-column:1/-1;display:flex;align-items:center;gap:.6rem}
+#owner-kpis .rc-rotate input{width:18px;height:18px;min-height:18px;accent-color:var(--wine);flex:none}
+#owner-kpis .rc-fit button[type=reset]{background:white;color:var(--wine);border:1px solid var(--line)}
+.rc-stock{display:grid;gap:.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
+.rc-stock li{border:1px solid var(--line);background:white;padding:.65rem;border-radius:8px;font-size:.89rem}
+.rc-stock .best-fit{border:2px solid #247453;background:#edf8f2}
+#owner-kpis :is(.rc-result:not(:empty),.rc-yield){padding:.8rem;border-radius:8px;background:#e9f4ef;color:#195639;font-weight:650}
+@container(max-width:520px){
+ #cost-review .rc-panel{padding:.7rem}
+ .rc-panel .cv-metrics>div{font-size:.82rem}
+ .rc-panel dd{font-size:.85rem}
+}
+@media print{#owner-kpis .rc-fit:not([hidden]){display:none}}

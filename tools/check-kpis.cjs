@@ -19,8 +19,8 @@ try{
    const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
    await root.waitFor()
    await fits()
-   assert.equal(await val('profit'),'130,000')
-   assert.equal(await val('margin'),'24.5%')
+   assert.equal(await val('profit'),'121,000')
+   assert.equal(await val('margin'),'22.8%')
    await get('profit').click()
    assert.ok((await root.locator('dialog').innerText()).includes('INV-02-4'))
    await p.keyboard.press('Escape')
@@ -37,7 +37,7 @@ try{
    const custom=async(a,b)=>{
      await root.locator('[name=start]').fill(a)
      await root.locator('[name=end]').fill(b)
-     await root.locator('form button').click()
+     await root.locator('.kp-dates button').click()
    }
    await custom('2026-12-12','2026-12-10')
    assert.ok(await root.locator('[role=alert]').innerText())

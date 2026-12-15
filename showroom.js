@@ -6,11 +6,54 @@ const showroom = (() => {
   // Fictional production sheets. A board is 3 m². Opening boards are issued first.
   const sum=values=>values.reduce((a,b)=>a+b,0)
   const rates={area:3,opening:3000,quote:2750,paid:3000,hour:100,remake:5000}
+  // Dedicated batch meter readings, kWh. Training tariff in EGP, not a live utility quote.
+  const power={tariff:3,paidOn:'2026-12-12',ref:'ELEC-01'}
+  function energyFor([start,end],tariff){
+    if(![start,end,tariff].every(Number.isFinite)||start<0||end<start||tariff<0)throw new RangeError('Invalid electricity reading or tariff')
+    const kWh=end-start
+    return {start,end,kWh,cost:kWh*tariff}
+  }
+  const machines=[
+    {id:'CNC-01',price:660000,residual:60000,life:10000,prior:2200},
+    {id:'SAW-02',price:330000,residual:30000,life:6000,prior:950}
+  ]
+  function depreciationFor(asset,hours,alreadyUsed=asset.prior){
+    const {price,residual,life}=asset
+    if(![price,residual,life,hours,alreadyUsed].every(Number.isFinite)||residual<0||price<residual||life<=0||hours<0||alreadyUsed<0)
+      throw new RangeError('Invalid equipment values')
+    const hourly=(price-residual)/life
+    const charged=Math.min(hours,Math.max(0,life-alreadyUsed))
+    return {...asset,hours,hourly,charged,cost:charged*hourly}
+  }
+  // Accepted, net usable rectangles of the same 18 mm board, measured in mm.
+  const returns=[
+    ['R01','WO-01',1500,1000,'A-01'],['R02','WO-01',1500,1000,'A-01'],
+    ['R03','WO-01',1250,800,'A-02'],['R04','WO-02',1500,800,'B-01'],
+    ['R05','WO-02',1000,800,'B-02']
+  ]
+  function offcutRegister(rows){
+    const ids=new Set()
+    return rows.map(([id,order,length,width,bin])=>{
+      if(ids.has(id)||![length,width].every(n=>Number.isSafeInteger(n)&&n>0))throw new RangeError('Duplicate or invalid offcut')
+      ids.add(id)
+      const area=length*width/1e6
+      return {id,order,length,width,bin,area,value:area*rates.paid/rates.area}
+    })
+  }
+  const offcuts=offcutRegister(returns)
+  function fit(stock,length,width,rotate=false){
+    if(![length,width].every(n=>Number.isSafeInteger(n)&&n>0&&n<=100000))throw new RangeError('Invalid dimensions')
+    return stock.flatMap(piece=>{
+      const straight=length<=piece.length&&width<=piece.width
+      if(!straight&&!(rotate&&width<=piece.length&&length<=piece.width))return []
+      return [{...piece,rotated:!straight,spare:(piece.length*piece.width-length*width)/1e6}]
+    }).sort((a,b)=>a.area-b.area||a.id.localeCompare(b.id))
+  }
   const orders=[
-    {id:'WO-01',invoice:'INV-01',date:'2026-12-05',qty:12,sale:300000,
+    {id:'WO-01',run:{'CNC-01':60,'SAW-02':40},meter:[10500,11700],invoice:'INV-01',date:'2026-12-05',qty:12,sale:300000,
       opening:20,good:120,plannedWaste:3,waste:10,plannedHours:580,hours:600,
       plannedFreight:20000,transport:9000,install:6000,remakes:0},
-    {id:'WO-02',invoice:'INV-02',date:'2026-12-10',qty:8,sale:original+extra-300000,
+    {id:'WO-02',run:{'CNC-01':40,'SAW-02':20},meter:[11700,12500],invoice:'INV-02',date:'2026-12-10',qty:8,sale:original+extra-300000,
       opening:0,good:99,plannedWaste:6,waste:11,plannedHours:480,hours:500,
       plannedFreight:20000,transport:8000,install:7000,remakes:2}
   ]
@@ -24,9 +67,19 @@ const showroom = (() => {
     const cost=order.opening*opening
     const planned=[cost+quotedBoards*quote,order.plannedHours*hour,order.plannedFreight,0]
     // Replacement work is outsourced and paid separately. No extra shop hours or material issues.
+    const energy=energyFor(order.meter,power.tariff)
+    const equipment=machines.map(asset=>{
+      const prior=asset.prior+sum(orders.filter(o=>o.date<order.date).map(o=>o.run[asset.id]))
+      return depreciationFor(asset,order.run[asset.id],prior)
+    })
+    const depreciation=sum(equipment.map(m=>m.cost))
+    const pieces=offcuts.filter(row=>row.order===order.id)
+    const recovered=sum(pieces.map(p=>p.area))
+    if(recovered>order.waste)throw new RangeError('Returned area exceeds cutting residue')
+    const credit=sum(pieces.map(p=>p.value))
     const actual=[cost+(used/area-order.opening)*paid,order.hours*hour,
-      order.transport+order.install,order.remakes*remake]
-    return {...order,planned,actual,plannedArea,used,quotedBoards,
+      order.transport+order.install,order.remakes*remake,energy.cost,depreciation,-credit]
+    return {...order,pieces,recovered,credit,discard:order.waste-recovered,equipment,depreciation,energy,planned,actual,plannedArea,used,quotedBoards,
       priceImpact:quotedBoards*(paid-quote),wasteImpact:(order.waste-order.plannedWaste)*paid/area,
       wasteCost:order.waste*paid/area,unitCost:sum(actual)/order.qty}
   }
@@ -46,14 +99,15 @@ const showroom = (() => {
     ['2026-12-09','QA-02','cashOut',costs[3],'إعادة تصنيع قطعتين','Two remakes'],
     ['2026-12-10','LOG-02','bankOut',costs[2],'النقل والتركيب','Transport and installation'],
     ['2026-12-11','RC-03','receipt',80000,'تحصيل المرحلة الثانية','Second delivery receipt'],
+    [power.paidOn,power.ref,'bankOut',costs[4],'سداد كهرباء التشغيل','Production electricity payment'],
     [admin.date,'OH-01','expense',admin.actual,'مصروفات الإدارة المدفوعة','Paid administration costs']
   ]
   for(const [date,id,value,parts] of deliveries){
     records.push([date,id,'sale',value,'فاتورة تسليم','Delivery invoice'])
     parts.forEach((v,i)=>{
       if(v)records.push([date,id+'-'+(i+1),'cost',v,
-        ['خامات شاملة الهالك','عمالة','نقل وتركيب','إعادة تصنيع'][i],
-        ['Materials incl. waste','Labour','Transport & installation','Remakes'][i]])
+        ['خامات شاملة الهالك','عمالة','نقل وتركيب','إعادة تصنيع','كهرباء التشغيل','إهلاك المعدات','رد بواقي سليمة للمخزن'][i],
+        ['Materials incl. waste','Labour','Transport & installation','Remakes','Production electricity','Equipment depreciation','Usable offcuts returned'][i]])
     })
   }
   records.sort((a,b)=>a[0].localeCompare(b[0]))
@@ -155,6 +209,9 @@ const showroom = (() => {
     const sales=result.sales.value
     const profit=result.profit.value
     const drivers={
+      recovery:total(b=>b.credit),
+      depreciation:-total(b=>b.depreciation),
+      energy:-total(b=>b.energy.cost),
       price:-total(b=>b.priceImpact),
       waste:-total(b=>b.wasteImpact),
       labour:total(b=>b.planned[1]-b.actual[1]),
@@ -169,7 +226,10 @@ const showroom = (() => {
     const paidRemake=records.find(r=>r[1]==='QA-02')
     const failed=events.find(e=>e[1]==='QC-02')
     const passed=events.find(e=>e[1]==='QC-04')
-    return {jobs,planned,actual,sales,profit,drivers,plannedProfit:sales-planned,
+    const stock=batches.filter(b=>b.date<=end).flatMap(b=>b.pieces)
+    const credit=total(b=>b.credit),recovered=total(b=>b.recovered)
+    return {jobs,stock,credit,recovered,discard:waste-recovered,discardCost:total(b=>b.wasteCost)-credit,
+      discardRate:used?100*(waste-recovered)/used:null,depreciation:total(b=>b.depreciation),kWh:total(b=>b.energy.kWh),energy:total(b=>b.energy.cost),planned,actual,sales,profit,drivers,plannedProfit:sales-planned,
       delta:planned-actual,qty:total(b=>b.qty),used,waste,allowed:total(b=>b.plannedWaste),
       wasteCost:total(b=>b.wasteCost),rate:used?100*waste/used:null,
       plannedArea:total(b=>b.plannedArea),remakes:total(b=>b.remakes),
@@ -181,6 +241,6 @@ const showroom = (() => {
       full:start<=batches[0].date&&end>=admin.date,
       margin:sales?profit/sales*100:null,markup:actual&&sales?profit/actual*100:null}
   }
-  return {costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
+  return {fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
 })()
 if(typeof module!=='undefined')module.exports=showroom

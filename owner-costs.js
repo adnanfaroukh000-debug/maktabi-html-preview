@@ -8,14 +8,20 @@ function ownerCosts(d,start,end,t,date){
   const money=t('ج.م','EGP')
   const total=fn=>c.jobs.reduce((s,b)=>s+fn(b),0)
   const names={
+    energy:t('كهرباء التشغيل','Electricity'),
+    depreciation:t('إهلاك المعدات','Equipment depreciation'),
+    recovery:t('بواقي عادت للمخزن','Returned offcuts'),
     price:t('زيادة سعر الشراء','Purchase price'),
-    waste:t('الهالك فوق المسموح','Excess waste'),
+    waste:t('فاقد القص الزائد قبل الفرز','Excess cutting residue'),
     labour:t('ساعات العمالة الإضافية','Extra labour hours'),
     logistics:t('وفر النقل والتركيب','Transport & installation savings'),
     remake:t('إعادة التصنيع','Remakes'),
     admin:t('مصروفات الإدارة','Administration')
   }
   const formulas={
+    energy:n(c.kWh)+' × '+n(d.power.tariff),
+    depreciation:c.jobs.map(b=>n(b.depreciation)).join(' + '),
+    recovery:n(c.recovered)+' × '+n(r.paid/r.area),
     price:n(total(b=>b.quotedBoards))+' × ('+n(r.paid)+' − '+n(r.quote)+')',
     waste:'('+n(c.waste)+' − '+n(c.allowed)+') × '+n(r.paid/r.area),
     labour:'('+n(total(b=>b.hours))+' − '+n(total(b=>b.plannedHours))+') × '+n(r.hour),
@@ -27,6 +33,9 @@ function ownerCosts(d,start,end,t,date){
   function driver([key,v]){
     const ref=key==='admin'?'OH-01':c.jobs.filter(b=>key!=='remake'||b.remakes).map(b=>'<a href="#sheet-'+b.id+'">'+b.id+'</a>').join(' · ')
     const units={
+      energy:t('الاستهلاك × التعريفة','Consumption × tariff'),
+      depreciation:t('إهلاك الدفعات المسلّمة','Depreciation by delivered batch'),
+      recovery:t('المساحة المستردة × تكلفة المتر','Returned area × rate per m²'),
       price:t('ألواح × فرق سعر اللوح','Boards × rate difference'),
       waste:t('مساحة زائدة × تكلفة المتر المربع','Excess m² × actual rate'),
       labour:t('ساعات زائدة × أجر الساعة','Extra hours × hourly rate'),
@@ -55,25 +64,86 @@ function ownerCosts(d,start,end,t,date){
   }
   const area=t('م²','m²')
   const line=(name,v)=>`<div><dt>${name}</dt><dd>${v}</dd></div>`
+  function resources(){
+    const paid=start<=d.power.paidOn&&end>=d.power.paidOn
+    const bill=d.records.find(row=>row[1]===d.power.ref)
+    const machineRows=d.machines.map(asset=>{
+      const readings=c.jobs.map(b=>b.equipment.find(m=>m.id===asset.id))
+      return {...asset,rate:readings[0]?.hourly,hours:readings.reduce((s,m)=>s+m.charged,0),cost:readings.reduce((s,m)=>s+m.cost,0)}
+    })
+    const electricity=c.jobs.map(b=>line(eq(b.id)+' · '+date(b.date),
+      eq('('+n(b.energy.end)+' − '+n(b.energy.start)+') × '+n(d.power.tariff)+' = '+n(b.energy.cost)))).join('')
+    const machines=machineRows.map(m=>`<div class="rc-machine"><strong>${eq(m.id)} · ${m.id==='CNC-01'?t('ماكينة تشكيل','CNC router'):t('منشار ألواح','Panel saw')}</strong>
+      <dl>${line(t('الإهلاك لكل ساعة','Depreciation per hour'),eq('('+n(m.price)+' − '+n(m.residual)+') ÷ '+n(m.life)+' = '+n(m.rate)))}
+      ${line(t('ساعات محمّلة × معدل الساعة','Charged hours × rate'),eq(n(m.hours)+' × '+n(m.rate)+' = '+n(m.cost)))}</dl></div>`).join('')
+    const before=c.actual-c.energy-c.depreciation+c.credit
+    return `<section id="resource-costs" class="rc-panel" tabindex="-1">
+      <h4>${t('الطاقة والإهلاك وبواقي الخامات','Energy, depreciation & offcuts')}</h4>
+      <p>${date(start)} – ${date(end)} · ${t('أسعار وقراءات تدريبية بالجنيه المصري','Sample readings and rates in EGP')}</p>
+      ${c.jobs.length?`
+      <div class="cv-metrics">
+        ${metric('energy',t('كهرباء التشغيل','Electricity'),num(c.energy))}
+        ${metric('dep',t('إهلاك المعدات','Depreciation'),num(c.depreciation))}
+        ${metric('credit',t('خصم البواقي','Offcut credit'),num(-c.credit))}
+        ${metric('net',t('صافي زيادة التكلفة','Net extra cost'),num(c.actual-before))}
+      </div>
+      <p>${t('التكلفة السابقة + الكهرباء + الإهلاك − قيمة المرتجع = التكلفة المحدّثة','Previous cost + electricity + depreciation − returns = revised cost')}</p>
+      <strong>${eq(n(before)+' + '+n(c.energy)+' + '+n(c.depreciation)+' − '+n(c.credit)+' = '+n(c.actual))}</strong>
+      <p>${t('الموازنة المعتمدة لم تتضمّن هذه البنود. يظهر أثرها كاملًا في فرق الربح.','The approved budget excluded these items. Their full impact is reflected in profit variance.')}</p>
+      <details class="rc-power"><summary>${t('قراءات عداد التشغيل','Production meter readings')} · ${num(c.kWh)} ${t('ك.و.س','kWh')}</summary>
+        <p>${t('القراءة النهائية ناقص الابتدائية، مضروبة في تعريفة الكيلوواط ساعة.','Closing less opening meter reading, multiplied by the rate per kWh.')}</p>
+        <dl>${electricity}</dl>
+        <p>${t('تُحمّل الكهرباء عند تسليم الدفعة. سداد الفاتورة يغيّر البنك فقط.','Electricity posts on delivery. Paying the bill only changes the bank balance.')}</p>
+      </details>
+      <details class="rc-assets"><summary>${t('ساعات الماكينات وحساب الإهلاك','Machine hours & depreciation')}</summary>
+        <p>${t('معدل الساعة = (ثمن المعدة − قيمتها المتبقية) ÷ ساعات عمرها الإنتاجي. الإهلاك غير نقدي ويتوقف عند استنفاد الساعات.','Hourly rate = (cost − residual value) ÷ productive lifetime hours. Depreciation is noncash and stops at the hour limit.')}</p>
+        ${machines}
+      </details>`:'<p>'+t('لا توجد دفعات مسلّمة لتحميل تكاليفها في الفترة.','No delivered batches to cost in this period.')+'</p>'}
+      ${paid?'<p class="rc-payment">'+eq(bill[1])+' · '+date(bill[0])+' · '+t('سداد من البنك','Bank payment')+' '+num(bill[3])+' '+money+'</p>':''}
+      ${inventory()}
+    </section>`
+  }
+  function inventory(){
+    const stock=c.stock
+    const amount=stock.reduce((s,p)=>s+p.value,0)
+    const rows=stock.map(p=>`<li data-piece="${p.id}"><div><strong>${eq(p.id)}</strong> · ${eq(p.order)} · ${t('رف','Rack')} ${eq(p.bin)}</div>
+      <span>${eq(p.length+' × '+p.width)} ${t('مم','mm')} · ${num(p.area)} ${area} · ${num(p.value)} ${money}</span></li>`).join('')
+    return `<div id="offcut-finder" class="rc-inventory" tabindex="-1"><h4>${t('بواقي صالحة في المخزن','Usable offcuts in stock')}</h4>
+      <a class="cv-jump" href="ledger-warehouse.html#warehouse-offcuts">${t("سجل بواقي المخزن · مثال منفصل","Warehouse offcut register · separate example")}</a>
+      <p>${t('الرصيد حتى','Stock through')} ${date(end)} · ${num(stock.length)} ${t('قطع','pieces')} · ${num(amount)} ${money}</p>
+      ${stock.length?`<p>${t('ألواح MDF بسُمك 18 مم. الفحص لقطعة واحدة من نفس الخامة. أدخل المقاس بالملليمتر شامل سماح القص.','18 mm MDF panels. Check one piece of the same material. Enter dimensions in mm including cutting allowance.')}</p>
+      <form class="rc-fit" novalidate>
+        <label>${t('الطول','Length')}<input type="text" inputmode="numeric" name="lengthMM" maxlength="6" required placeholder="1000"></label>
+        <label>${t('العرض','Width')}<input type="text" inputmode="numeric" name="widthMM" maxlength="6" required placeholder="800"></label>
+        <label class="rc-rotate"><input type="checkbox" name="rotate"> ${t('السماح بالتدوير 90° إذا سمح اتجاه العروق','Allow 90° rotation if grain permits')}</label>
+        <button type="submit">${t('ابحث عن بقايا مناسبة','Find a fit')}</button>
+        <button type="reset">${t('مسح','Clear')}</button>
+      </form>
+      <p role="status" class="rc-result"></p>
+      <ul class="rc-stock">${rows}</ul>
+      <p>${t('اقتراح للمعاينة فقط. لا تُحجز القطعة ولا يُعاد خصم قيمتها من المشروع.','Preview only. No reservation or second project credit is recorded.')}</p>`:'<p>'+t('لم يُسجَّل مرتجع صالح حتى هذا التاريخ.','No usable returns by this date.')+'</p>'}
+    </div>`
+  }
   function production(){
     if(!c.jobs.length)return ''
     const cap=c.allowed/c.plannedArea*100
     return `<div class="cv-floor">
-    <h4>${t('الهالك وإعادة التصنيع','Waste & remakes')}</h4>
+    <h4>${t('فرز بواقي القص وإعادة التصنيع','Cutting residue & remakes')}</h4>
     <div class="cv-metrics">
-      ${metric('wasteRate',t('نسبة الهالك','Waste rate'),num(c.rate,'%'))}
-      ${metric('scrap',t('قيمة الهالك كله','All waste'),num(c.wasteCost))}
-      ${metric('excess',t('تكلفة الهالك الزائد','Excess waste cost'),num(-c.drivers.waste||0))}
+      ${metric('wasteRate',t('الفاقد قبل الفرز','Pre-sort loss rate'),num(c.rate,'%'))}
+      ${metric('scrap',t('قيمة الفاقد قبل الفرز','Pre-sort loss'),num(c.wasteCost))}
+      ${metric('excess',t('الزيادة قبل الفرز','Excess before sorting'),num(-c.drivers.waste||0))}
       ${metric('redo',t('تكلفة إعادة التصنيع','Remake cost'),num(c.remakeCost))}
     </div>
+    <p class="rc-yield">${t('المتبقي بعد القص − الصالح للمخزن = الهالك النهائي','Cutting residue − usable returns = final scrap')} · ${eq(n(c.waste)+' − '+n(c.recovered)+' = '+n(c.discard))} ${area} · ${num(c.discardRate,'%')} · ${num(c.discardCost)} ${money}</p>
     <p>${t('المخطط','Plan')} · ${eq(n(c.allowed)+' / '+n(c.plannedArea))} ${area} (${num(cap,'%')})</p>
-    <p>${t('الفعلي','Actual')} · ${eq(n(c.waste)+' / '+n(c.used))} ${area} (${num(c.rate,'%')})</p>
+    <p>${t('قبل الفرز','Before sorting')} · ${eq(n(c.waste)+' / '+n(c.used))} ${area} (${num(c.rate,'%')})</p>
     <p>${t('الهالك ضمن الخامات، وإعادة التصنيع ضمن تكلفة المبيعات. فرق الربح يشمل الزيادة فقط، ولا تُضاف القيم مرتين.','Waste is included in materials and remakes in cost of sales. Only the excess affects the variance. Neither is added twice.')}</p>
     <details class="cv-method"><summary>${t('كيف فُصل أثر السعر عن الهالك؟','How are price and waste separated?')}</summary>
       <p>${t('المساحة المفيدة','Usable output')} ${num(c.used-c.waste)} ${area} · ${t('مساحة اللوح','Board area')} ${num(r.area)} ${area} · ${t('تكلفة المتر الفعلية','Actual cost per m²')} ${num(r.paid/r.area)} ${money}</p>
-      <p>${t('حُسب فرق السعر على الألواح المخطط شراؤها فقط. الهالك الزائد يُقيّم بسعر المتر الفعلي. لم تتغير تكلفة مخزون البداية.','Price change applies only to planned purchases. Extra waste uses the actual rate per square metre. Opening stock is unchanged.')}</p>
+      <p>${t('حُسب فرق السعر على الألواح المخطط شراؤها فقط. الفاقد الزائد قبل الفرز يُقيّم بسعر المتر الفعلي. لم تتغير تكلفة مخزون البداية.','Price change applies only to planned purchases. Extra residue before sorting uses the actual rate per square metre. Opening stock is unchanged.')}</p>
       <p>${t('فرق سعر اللوح','Board price change')} · ${eq(n(r.paid)+' − '+n(r.quote)+' = '+n(r.paid-r.quote))} ${money} · SUP-01</p>
-      <p>${t('الهالك الزائد','Extra waste')} · ${eq(n(c.waste-c.allowed)+' × '+n(r.paid/r.area)+' = '+n(-c.drivers.waste||0))} ${money}</p>
+      <p>${t('الزيادة قبل رد البواقي','Excess before returns')} · ${eq(n(c.waste-c.allowed)+' × '+n(r.paid/r.area)+' = '+n(-c.drivers.waste||0))} ${money}</p>
     </details></div>`
   }
   function job(b){
@@ -86,7 +156,10 @@ function ownerCosts(d,start,end,t,date){
       [t('الخامات','Materials'),materials],
       [t('ساعات العمل × الأجر','Hours × rate'),hours],
       [t('النقل + التركيب','Transport + installation'),pickup],
-      [t('إعادة التصنيع','Remakes'),eq(b.remakes+' × '+n(r.remake)+' = '+n(b.actual[3]))]
+      [t('إعادة التصنيع','Remakes'),eq(b.remakes+' × '+n(r.remake)+' = '+n(b.actual[3]))],
+      [names.energy,eq(n(b.energy.kWh)+' × '+n(d.power.tariff)+' = '+n(b.energy.cost))],
+      [names.depreciation,num(b.depreciation)],
+      [names.recovery,eq('−'+n(b.recovered)+' × '+n(r.paid/r.area)+' = '+n(-b.credit))]
     ]
     return `<details class="cv-job" id="sheet-${b.id}" data-order="${b.id}"><summary><bdi>${b.id}</bdi> · ${b.qty} ${t('قطعة','pieces')} · ${num(direct)} ${money}</summary>
       <p><bdi>${b.invoice}</bdi> · ${date(b.date)} · ${t('بدون مصروفات الإدارة','Excludes administration')}</p>
@@ -95,9 +168,11 @@ function ownerCosts(d,start,end,t,date){
       ${line(t('الخامات المقدّرة · ألواح مخزون + شراء','Planned materials · stock + purchases'),eq(b.opening+' × '+n(r.opening)+' + '+b.quotedBoards+' × '+n(r.quote)+' = '+n(b.planned[0])))}
       ${line(t('العمالة المقدّرة','Planned labour'),eq(b.plannedHours+' × '+n(r.hour)+' = '+n(b.planned[1])))}
       ${line(t('النقل والتركيب المقدّران','Planned logistics'),num(b.planned[2]))}
-      ${line(t('المساحة المفيدة + الهالك الفعلي','Usable area + actual waste'),eq(b.good+' + '+b.waste+' = '+b.used)+' '+area)}
+      ${line(t('المساحة المفيدة + الفاقد قبل الفرز','Useful area + cutting residue'),eq(b.good+' + '+b.waste+' = '+b.used)+' '+area)}
       ${line(t('الهالك المسموح','Waste allowance'),num(b.plannedWaste)+' '+area)}
       ${parts.map(([name,amount],i)=>line(name+' <small>'+eq(b.invoice+'-'+(i+1))+'</small>',amount)).filter((_,i)=>b.actual[i]).join('')}
+      ${b.equipment.map(m=>line(eq(m.id)+' · '+t('ساعة × معدل','hours × rate'),eq(m.charged+' × '+n(m.hourly)+' = '+n(m.cost)))).join('')}
+      ${line(t('مراجع المرتجعات','Return references'),eq(b.pieces.map(p=>p.id).join(' · ')))}
       ${line(t('متوسط تكلفة القطعة','Mean cost per piece'),eq(n(direct)+' ÷ '+b.qty+' = '+n(b.unitCost)))}
       ${line(t('مجمل ربح الدفعة','Batch gross profit'),eq(n(b.sale)+' − '+n(direct)+' = '+n(b.sale-direct)))}
       </dl>
@@ -140,8 +215,7 @@ function ownerCosts(d,start,end,t,date){
     <h3 id="cost-heading">${t('التكاليف وفرق الربحية','Costs & profit variance')} · SH-500</h3>
     <p>${date(start)} – ${date(end)} · ${money} · ${t('الموازنة والكميات والأسعار افتراضات تدريبية.','Budget, quantities and rates are training assumptions.')}</p>
     ${overview()}${scope()}
-    ${production()}${rework()}${trace()}
-    <p>${t("لا توجد قيود مستقلة للطاقة أو إهلاك المعدات أو بواقي قابلة للاسترداد في هذا المثال.","This demo has no separate entries for energy, equipment depreciation or reusable offcuts.")}</p>
+    ${resources()}${production()}${rework()}${trace()}
     <a class="cv-jump" href="#owner-kpis">${t("العودة إلى فلاتر الفترة","Back to period filters")}</a>
   </section>`
 }

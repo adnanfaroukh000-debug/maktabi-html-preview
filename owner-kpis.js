@@ -69,7 +69,7 @@
  <div class="kp-head"><div><h2>${title} <bdi>SH-500</bdi></h2>
  <p>${t('مثال مستقل بالجنيه · تحديث','Demo project in EGP · Updated')} ${date(d.asOf)}</p></div>
  <div class="kp-modes">${modes.map(([key,a,b])=>'<button type="button" data-mode="'+key+'">'+t(a,b)+'</button>').join('')}</div></div>
- <form hidden><label>${t('من','From')} <input type="date" name="start" required min="${d.first}" max="${d.asOf}"></label>
+ <form hidden class="kp-dates"><label>${t('من','From')} <input type="date" name="start" required min="${d.first}" max="${d.asOf}"></label>
  <label>${t('إلى','To')} <input type="date" name="end" required min="${d.first}" max="${d.asOf}"></label>
  <button>${t('تطبيق','Apply')}</button><span role="alert"></span></form>
  <p class="kp-period" role="status"></p>
@@ -102,7 +102,7 @@
    const notes=[]
    if(rows.some(r=>r[2]==='cost'))notes.push(t('خامات المشروع تشمل 60,000 من المخزون الافتتاحي و180,000 من فاتورة SUP-01. تُسجّل التكلفة عند تسليم كل دفعة.','Project materials comprise 60,000 from opening stock and 180,000 from SUP-01. Costs are recognized on each delivery.'))
    if(rows.some(r=>r[1]==='INV-02'))notes.push(t('العقد الأصلي 500,000 وتعديل CO-01 المعتمد في 21 نوفمبر أضاف 30,000 للدفعة الثانية.','The 500,000 contract increased by 30,000 on the second invoice under CO-01, approved 21 November.'))
-   const lines=rows.map(([when,id,type,amount,a,b])=>`<li><div>${t(a,b)}<small>${date(when)} · <bdi>${id}</bdi></small></div><bdi dir="ltr">${minus[rule]?.includes(type)?'−':''}${fmt(amount)}</bdi></li>`).join('')
+   const lines=rows.map(([when,id,type,amount,a,b])=>`<li><div>${t(a,b)}<small>${date(when)} · <bdi>${id}</bdi></small></div><bdi dir="ltr">${fmt(minus[rule]?.includes(type)?-amount:amount)}</bdi></li>`).join('')
    $('.kp-detail').innerHTML=`<h2 id="kp-title">${label(k)}</h2><p>${dated?date(start)+' – ':t('حتى ','Through ')}${date(end)}</p>
    <strong>${value(k,n)} ${unit(k)?'':money}</strong>
    <p>${t(...rules[rule])}</p>
@@ -212,6 +212,41 @@
    $('[role=alert]').textContent=a>b?t('تاريخ البداية بعد النهاية.','Start must precede end.'):''
    if(a<=b)render(a,b)
  }
+ function offcutSearch(form,reset=false){
+   const result=$('.rc-result')
+   const cards=[...root.querySelectorAll('[data-piece]')]
+   result.textContent=''
+   for(const card of cards)card.classList.remove('best-fit')
+   if(reset)return
+   const read=input=>{
+     const raw=input.value.trim().replace(/[٠-٩]/g,ch=>ch.charCodeAt(0)-1632)
+     return /^\d+$/.test(raw)?Number(raw):NaN
+   }
+   const fields=form.elements
+   const length=read(fields.lengthMM),width=read(fields.widthMM)
+   if(![length,width].every(v=>Number.isSafeInteger(v)&&v>0&&v<=100000)){
+     result.textContent=t('أدخل طولًا وعرضًا صحيحين من 1 إلى 100000 مم.','Enter whole dimensions from 1 to 100000 mm.')
+     return
+   }
+   const [best]=d.fit(d.costing(start,end).stock,length,width,fields.rotate.checked)
+   if(!best){
+     result.textContent=t('لا توجد قطعة مناسبة بهذه الأبعاد.','No matching offcut for these dimensions.')
+     return
+   }
+   cards.find(card=>card.dataset.piece===best.id).classList.add('best-fit')
+   result.textContent=t('أصغر قطعة مناسبة ','Smallest fit ')+best.id+' · '+best.bin+
+     (best.rotated?t(' · بتدوير 90°',' · rotate 90°'):t(' · دون تدوير',' · no rotation'))+
+     t(' · المساحة المتبقية ',' · spare area ')+Number(best.spare.toFixed(6))+t(' م²',' m²')
+ }
+ root.addEventListener('submit',event=>{
+   if(!event.target.matches('.rc-fit'))return
+   event.preventDefault()
+   offcutSearch(event.target)
+ })
+ for(const type of ['reset','input'])root.addEventListener(type,event=>{
+   const fit=event.target.closest('.rc-fit')
+   if(fit)offcutSearch(fit,true)
+ })
  root.onclick=e=>{
    const jump=e.target.closest('.cv-driver a')
    if(jump){
@@ -246,7 +281,12 @@
  const costs=ops.cloneNode()
  costs.href='#cost-review'
  costs.textContent=t('فرق الربحية','Profit variance')
- if(typeof ownerCosts==='function')heading.append(costs)
+ if(typeof ownerCosts==='function'){
+   const resources=ops.cloneNode()
+   resources.href='#resource-costs'
+   resources.textContent=t('الطاقة والبواقي','Energy & offcuts')
+   heading.append(costs,resources)
+ }
  heading.append(ops,decision,link)
  const separator=document.createElement('h2')
  separator.id='reference-cases'
