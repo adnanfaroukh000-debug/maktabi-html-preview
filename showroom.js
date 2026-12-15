@@ -1,0 +1,124 @@
+// Independent, fictional project ledger. Dates are Cairo calendar dates, amounts are whole EGP.
+const showroom = (() => {
+  const asOf='2026-12-15', first='2026-11-01'
+  const original=500000, extra=30000
+  const due='2026-12-12', supplierDue='2026-12-19'
+  // Each delivery recognizes its share of the costs, not the cash paid on that day.
+  const deliveries=[
+    ['2026-12-05','INV-01',300000,[130000,60000,15000,0],12],
+    ['2026-12-10','INV-02',original+extra-300000,[110000,50000,15000,10000],8]
+  ]
+  const sum=values=>values.reduce((a,b)=>a+b,0)
+  const costs=deliveries[0][3].map((_,i)=>sum(deliveries.map(row=>row[3][i])))
+  // date, reference, category, amount, Arabic, English
+  const records=[
+    [first,'OPEN-01','cash',20000,'رصيد الخزنة الافتتاحي','Opening cash'],
+    ['2026-11-16','RC-01','receipt',original/2,'مقدم العقد 50%','50% deposit'],
+    ['2026-11-22','SUP-01','bill',180000,'فاتورة توريد الخامات','Material bill'],
+    ['2026-11-24','PAY-01','supplier',70000,'دفعة للمورد','Supplier payment'],
+    ['2026-12-05','PAY-02','supplier',50000,'دفعة للمورد','Supplier payment'],
+    ['2026-12-06','RC-02','receipt',150000,'تحصيل المرحلة الأولى','First delivery receipt'],
+    ['2026-12-07','W-01','bankOut',costs[1],'أجور التصنيع','Production wages'],
+    ['2026-12-09','QA-02','cashOut',costs[3],'إعادة تصنيع قطعتين','Two remakes'],
+    ['2026-12-10','LOG-02','bankOut',costs[2],'النقل والتركيب','Transport and installation'],
+    ['2026-12-11','RC-03','receipt',80000,'تحصيل المرحلة الثانية','Second delivery receipt'],
+    ['2026-12-11','OH-01','expense',10000,'مصروفات الإدارة المدفوعة','Paid administration costs']
+  ]
+  for(const [date,id,value,parts] of deliveries){
+    records.push([date,id,'sale',value,'فاتورة تسليم','Delivery invoice'])
+    parts.forEach((v,i)=>{
+      if(v)records.push([date,id+'-'+(i+1),'cost',v,
+        ['خامات شاملة الهالك','عمالة','نقل وتركيب','إعادة تصنيع'][i],
+        ['Materials incl. waste','Labour','Transport & installation','Remakes'][i]])
+    })
+  }
+  records.sort((a,b)=>a[0].localeCompare(b[0]))
+  const shift=(date,n)=>new Date(Date.parse(date)+86400000*n).toISOString().slice(0,10)
+  const days=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000
+  function range(mode,end=asOf){
+    const start={day:end,week:shift(end,-6),month:end.slice(0,7)+'-01',year:end.slice(0,4)+'-01-01'}[mode]
+    return [start,end]
+  }
+  function previous(start,end){
+    return [shift(start,-1-days(start,end)),shift(start,-1)]
+  }
+  function finance(start,end){
+    const through=records.filter(r=>r[0]<=end)
+    const period=through.filter(r=>r[0]>=start)
+    const metric=(value,rows,rule)=>({value,rows,rule})
+    const select=(rows,...kinds)=>rows.filter(r=>kinds.includes(r[2]))
+    const total=(rows,...kinds)=>sum(select(rows,...kinds).map(r=>r[3]))
+    const flow=(...kinds)=>metric(total(period,...kinds),select(period,...kinds),'sum')
+    const sales=flow('sale'),cost=flow('cost'),expense=flow('expense')
+    const gross=sales.value-cost.value,net=gross-expense.value
+    const income=select(period,'sale','cost','expense')
+    const cash=total(through,'cash')-total(through,'cashOut')
+    const bank=total(through,'receipt')-total(through,'supplier','bankOut','expense')
+    const cashRows=select(through,'cash','cashOut')
+    const bankRows=select(through,'receipt','supplier','bankOut','expense')
+    const arRows=select(through,'sale','receipt'),apRows=select(through,'bill','supplier')
+    const balance=total(through,'sale')-total(through,'receipt')
+    const ar=Math.max(0,balance),ap=total(through,'bill')-total(through,'supplier')
+    const upcoming=date=>date>end&&date<=shift(end,7)
+    const completed=end>=deliveries.at(-1)[0]
+    const paid=flow('supplier','bankOut','cashOut','expense')
+    const received=flow('receipt')
+    return {
+      sales,cost,expense,
+      gross:metric(gross,select(period,'sale','cost'),'gross'),
+      profit:metric(net,income,'net'),
+      margin:metric(sales.value?net/sales.value*100:null,income,'margin'),
+      cash:metric(cash,cashRows,'cash'),bank:metric(bank,bankRows,'bank'),
+      liquid:metric(bank+cash,[...cashRows,...bankRows].sort((a,b)=>a[0].localeCompare(b[0])),'liquid'),
+      ar:metric(ar,arRows,'ar'),advance:metric(Math.max(0,-balance),arRows,'advance'),
+      ap:metric(ap,apRows,'ap'),
+      overdue:metric(completed&&end>due?ar:0,arRows,'overdue'),
+      expected:metric(completed&&upcoming(due)?ar:0,arRows,'expected'),
+      payable:metric(upcoming(supplierDue)?ap:0,apRows,'payable'),
+      received,paid,
+      netCash:metric(received.value-paid.value,select(period,'receipt','supplier','bankOut','cashOut','expense'),'netCash')
+    }
+  }
+  // A status is open from its recorded start up to (but not including) its resolution.
+  const events=[
+    ['2026-11-15','SH-500','project',1,'التعاقد على تجهيز المعرض','Showroom contract'],
+    ['2026-11-17','BOM-01','plan',20,'اعتماد الحصر والتصميم','Design and quantities approved'],
+    ['2026-11-18','PO-01','purchase',1,'طلب 60 لوحًا إضافيًا','Order for 60 additional boards','2026-11-25'],
+    ['2026-11-19','CO-01','approval',1,'طلب إضافة وحدات عرض','Extra display units requested','2026-11-21'],
+    ['2026-11-22','GR-01','stock',40,'استلام 40 لوحًا من 60','40 of 60 boards received'],
+    ['2026-11-23','PO-01','shortage',20,'نقص 20 لوحًا في موعد الاحتياج','20 boards missing on need date','2026-11-25'],
+    ['2026-11-25','GR-02','stock',20,'استلام باقي الألواح','Remaining boards received'],
+    ['2026-11-26','WO-01','work',1,'تشغيل الدفعة الأولى','First production batch','2026-12-04'],
+    ['2026-11-30','WO-02','work',1,'تشغيل الدفعة الثانية','Second production batch','2026-12-09'],
+    ['2026-12-04','QC-01','pass',12,'اعتماد الدفعة الأولى','First batch passed'],
+    ['2026-12-06','QC-02','reject',2,'رفض قطعتين وإعادتهما للتصنيع','Two pieces rejected for remake','2026-12-09'],
+    ['2026-12-06','QC-03','pass',6,'اعتماد ست قطع من الدفعة الثانية','Six pieces passed in batch two'],
+    ['2026-12-09','QC-04','pass',2,'قبول القطعتين بعد إعادة التصنيع','Both remakes passed'],
+    ...deliveries.map(([date,id,,,qty])=>[date,id,'ship',qty,'قطع تم تسليمها','Pieces delivered'])
+  ].sort((a,b)=>a[0].localeCompare(b[0]))
+  const promised='2026-12-07'
+  function operations(end){
+    const by=(...types)=>events.filter(e=>e[0]<=end&&types.includes(e[2]))
+    const qty=rows=>sum(rows.map(r=>r[3]))
+    const count=(value,rows,rule)=>({value,rows,rule,op:true})
+    const active=type=>{
+      const rows=by(type)
+      return count(qty(rows.filter(r=>!r[6]||r[6]>end)),rows,'active')
+    }
+    const plan=qty(by('plan')),passed=qty(by('pass')),shipped=qty(by('ship'))
+    const open=by('project').length&&(!plan||shipped<plan)?1:0
+    const delivery=by('project','plan','ship')
+    return {
+      open:count(open,delivery,'open'),
+      late:count(open&&end>promised?1:0,delivery,'late'),
+      ready:count(Number(open&&passed===plan&&plan>0),by('plan','pass','ship'),'ready'),
+      progress:count(plan?100*passed/plan:null,by('plan','pass'),'progress'),
+      work:active('work'),purchase:active('purchase'),shortage:active('shortage'),reject:active('reject'),
+      approval:active('approval'),shipped:count(shipped,by('ship'),'shipped'),
+      delay:count(open||!shipped?null:Math.max(0,days(promised,by('ship').at(-1)[0])),delivery,'delay'),
+      remade:count(qty(by('reject').filter(r=>r[6]<=end)),by('reject'),'remade')
+    }
+  }
+  return {operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
+})()
+if(typeof module!=='undefined')module.exports=showroom

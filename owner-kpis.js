@@ -1,0 +1,239 @@
+;(()=>{
+ if(typeof showroom==='undefined')return
+ const d=showroom,ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b
+ const fmt=v=>v==null?'—':v.toLocaleString('en-US',{maximumFractionDigits:1})
+ const date=iso=>new Date(iso).toLocaleDateString(t('ar-EG-u-nu-latn','en-GB'),{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+ const money=t('ج.م','EGP')
+ const names={
+  sales:['المبيعات المفوترة','Invoiced sales'],cost:['تكلفة المبيعات','Cost of sales'],expense:['مصروفات الإدارة','Operating expenses'],
+  gross:['مجمل الربح','Gross profit'],profit:['صافي الربح','Net profit'],margin:['هامش صافي الربح','Net margin'],
+  liquid:['السيولة المتاحة','Available funds'],ar:['مستحقات العملاء','Receivables'],ap:['مستحقات الموردين','Payables'],
+  overdue:['المتأخر على العميل','Overdue receivables'],expected:['تحصيل خلال 7 أيام','Due in next 7 days'],payable:['سداد خلال 7 أيام','Payable in next 7 days'],
+  cash:['الخزنة','Cash on hand'],bank:['البنك','Bank balance'],advance:['مقدم غير مخصّص','Unapplied advance'],
+  paid:['المدفوعات','Payments'],received:['المقبوضات','Receipts'],netCash:['صافي التدفق النقدي','Net cash flow']
+ }
+ const rules={
+  sum:['مجموع الحركات خلال الفترة','Sum of entries in the period'],
+  gross:['المبيعات − تكلفة المبيعات','Sales − cost of sales'],
+  net:['المبيعات − التكلفة − مصروفات الإدارة','Sales − costs − administration'],
+  margin:['صافي الربح ÷ المبيعات × 100. لا يُحسب دون مبيعات.','Net profit ÷ sales × 100. Undefined without sales.'],
+  liquid:['الخزنة + البنك. الرصيد الافتتاحي لا يُحسب تحصيلًا.','Cash + bank. Opening funds are excluded from receipts.'],
+  bank:['المقبوضات البنكية − المدفوعات البنكية','Bank receipts − bank payments'],
+  cash:['رصيد البداية − مصروفات الخزنة','Opening cash − cash payments'],
+  ar:['الفواتير − المقبوضات، بحد أدنى صفر','Invoices less receipts, minimum zero'],
+  advance:['المقبوضات الزائدة عن قيمة الفواتير','Receipts in excess of invoices'],
+  ap:['فاتورة المورد − المدفوع للمورد','Supplier bill − payments to supplier'],
+  expected:['الرصيد المستحق خلال الأيام السبعة التالية، باستثناء المتأخر','Balance due in the next seven days, excluding overdue amounts'],
+  payable:['رصيد المورد المستحق خلال الأيام السبعة التالية','Supplier balance due in the next seven days'],
+  overdue:['الرصيد غير المحصّل بعد موعد الدفعة النهائية','Outstanding amount after final payment deadline'],
+  netCash:['المقبوضات − المدفوعات دون رصيد البداية','Receipts − payments excluding opening balance']
+ }
+ const opsNames={
+  open:['مشاريع قيد التنفيذ','Active projects'],late:['مشاريع متأخرة حاليًا','Currently late'],ready:['جاهزة للتسليم','Ready to deliver'],
+  progress:['إنجاز الإنتاج','Production progress'],work:['أوامر تشغيل مفتوحة','Open work orders'],purchase:['أوامر شراء مفتوحة','Open purchase orders'],
+  shortage:['العجز بالألواح','Missing boards'],reject:['قطع مرفوضة قيد الإصلاح','Rejected pieces pending repair'],
+  approval:['موافقات مطلوبة','Pending approvals'],shipped:['قطع مسلّمة','Delivered pieces'],delay:['تأخير التسليم بالأيام','Delivery delay in days'],remade:['قطع أُعيد تصنيعها','Remade pieces']
+ }
+ Object.assign(names,opsNames)
+ Object.assign(rules,{
+  active:['المفتوح في نهاية الفترة فقط. يشير التاريخ الثاني إلى الإقفال.','Open at period end. The second date indicates resolution.'],
+  open:['المشروع مفتوح حتى اكتمال تسليم القطع المخططة.','Open until all planned pieces have been delivered.'],
+  late:['مشروع مفتوح بعد موعد التسليم المتفق عليه.','Open beyond the agreed delivery date.'],
+  ready:['اكتمل فحص جميع القطع ولم يكتمل تسليمها.','All planned pieces passed inspection but delivery is incomplete.'],
+  progress:['القطع المعتمدة ÷ الكمية المخططة × 100','Approved pieces ÷ planned pieces × 100'],
+  shipped:['مجموع قطع أذون التسليم حتى نهاية الفترة','Pieces on delivery notes through period end'],
+  delay:['تاريخ آخر تسليم − الموعد المتفق عليه، بعد اكتمال التسليم','Final handover minus agreed date, once delivered'],
+  remade:['القطع المرفوضة التي اكتملت إعادة تصنيعها','Rejected pieces for which remakes were completed']
+ })
+ function operational(k){
+   const m=current[k]
+   const list=m.rows.map(([when,id,,qty,a,b,closed])=>{
+     const status=closed&&closed<=end?' → '+date(closed):''
+     return `<li><div>${t(a,b)}<small>${date(when)}${status} · <bdi>${id}</bdi></small></div><bdi>${qty}</bdi></li>`
+   }).join('')
+   $('.kp-detail').innerHTML=`<h2 id="kp-title">${label(k)}</h2><p>${date(end)}</p><strong>${value(k,m.value)}</strong>
+   <p>${t(...rules[m.rule])}</p>
+   ${['delay','late'].includes(k)?'<p>'+t('موعد التسليم · ','Agreed delivery · ')+date(d.promised)+'</p>':''}
+   ${compare?'<p>'+t('نهاية الفترة السابقة · ','Previous closing · ')+value(k,prior[k].value)+'</p>':''}
+   <ul>${list||'<li>'+t('لا توجد حركات حتى هذا التاريخ.','No events through this date.')+'</li>'}</ul>`
+   dialog.showModal()
+ }
+ const host=document.querySelector('main > div > .space-y-6')
+ const heading=document.querySelector('main h1').parentElement
+ const root=document.createElement('section')
+ root.id='owner-kpis'
+ const label=k=>t(...names[k])
+ const title=t('تجهيز معرض دهانات','Paint showroom fit-out')
+ const modes=[['day','اليوم','Day'],['week','آخر 7 أيام','Last 7 days'],['month','الشهر','Month'],['year','السنة','Year'],['custom','فترة محددة','Custom']]
+ root.innerHTML=`
+ <div class="kp-head"><div><h2>${title} <bdi>SH-500</bdi></h2>
+ <p>${t('مثال مستقل بالجنيه · تحديث','Demo project in EGP · Updated')} ${date(d.asOf)}</p></div>
+ <div class="kp-modes">${modes.map(([key,a,b])=>'<button type="button" data-mode="'+key+'">'+t(a,b)+'</button>').join('')}</div></div>
+ <form hidden><label>${t('من','From')} <input type="date" name="start" required min="${d.first}" max="${d.asOf}"></label>
+ <label>${t('إلى','To')} <input type="date" name="end" required min="${d.first}" max="${d.asOf}"></label>
+ <button>${t('تطبيق','Apply')}</button><span role="alert"></span></form>
+ <p class="kp-period" role="status"></p>
+ <div class="kp-results"></div>
+ <dialog aria-labelledby="kp-title"><button class="kp-close" aria-label="${t('إغلاق','Close')}">×</button><div class="kp-detail"></div></dialog>`
+ const $=q=>root.querySelector(q),form=$('form'),dialog=$('dialog')
+ let mode='month',start,end,current,prior,compare
+ const unit=k=>['margin','progress'].includes(k)?'%':''
+ const value=(k,n)=>'<bdi dir="ltr">'+fmt(n)+(n==null?'':unit(k))+'</bdi>'
+ function delta(k){
+   const a=current[k].value,b=prior[k].value
+   if(!compare||b==null||a==null)return t('لا توجد مقارنة','No comparison')
+   if(a===b)return t('دون تغير','Unchanged')
+   if(b===0&&!unit(k))return t('السابق صفر','Previous zero')
+   const n=unit(k)?a-b:(a-b)/Math.abs(b)*100
+   return '<bdi dir="ltr">'+(n>0?'+':'')+fmt(n)+(unit(k)?t(' نقطة',' pp'):'%')+'</bdi>'
+ }
+ function card(k){
+   return `<button type="button" class="kp-card" data-key="${k}"><span>${label(k)}</span><strong>${value(k,current[k].value)}</strong><small>${delta(k)}</small></button>`
+ }
+ const grid=keys=>'<div class="kp-grid">'+keys.map(card).join('')+'</div>'
+ function details(k){
+   if(current[k].op)return operational(k)
+   const {rows,rule,value:n}=current[k]
+   const deadline=['expected','overdue','ar'].includes(k)&&end>=d.deliveries.at(-1)[0]?d.due:['ap','payable'].includes(k)&&rows.length?d.supplierDue:null
+   const minus={gross:['cost'],net:['cost','expense'],margin:['cost','expense'],ar:['receipt'],advance:['sale'],ap:['supplier'],
+     overdue:['receipt'],expected:['receipt'],payable:['supplier'],cash:['cashOut'],bank:['bankOut','expense','supplier'],
+     liquid:['cashOut','supplier','expense','bankOut'],netCash:['cashOut','supplier','expense','bankOut']}
+   const dated=rule==='sum'||['net','gross','margin','netCash'].includes(rule)
+   const notes=[]
+   if(rows.some(r=>r[2]==='cost'))notes.push(t('خامات المشروع تشمل 60,000 من المخزون الافتتاحي و180,000 من فاتورة SUP-01. تُسجّل التكلفة عند تسليم كل دفعة.','Project materials comprise 60,000 from opening stock and 180,000 from SUP-01. Costs are recognized on each delivery.'))
+   if(rows.some(r=>r[1]==='INV-02'))notes.push(t('العقد الأصلي 500,000 وتعديل CO-01 المعتمد في 21 نوفمبر أضاف 30,000 للدفعة الثانية.','The 500,000 contract increased by 30,000 on the second invoice under CO-01, approved 21 November.'))
+   const lines=rows.map(([when,id,type,amount,a,b])=>`<li><div>${t(a,b)}<small>${date(when)} · <bdi>${id}</bdi></small></div><bdi dir="ltr">${minus[rule]?.includes(type)?'−':''}${fmt(amount)}</bdi></li>`).join('')
+   $('.kp-detail').innerHTML=`<h2 id="kp-title">${label(k)}</h2><p>${dated?date(start)+' – ':t('حتى ','Through ')}${date(end)}</p>
+   <strong>${value(k,n)} ${unit(k)?'':money}</strong>
+   <p>${t(...rules[rule])}</p>
+   ${deadline?'<p>'+t('موعد الاستحقاق · ','Due date · ')+date(deadline)+'</p>':''}
+   ${compare?'<p>'+t('الفترة السابقة · ','Previous · ')+value(k,prior[k].value)+'</p>':''}
+   <ul>${lines||'<li>'+t('لا توجد حركات في هذه الفترة.','No entries in this period.')+'</li>'}</ul>${notes.map(note=>'<p>'+note+'</p>').join('')}`
+   dialog.showModal()
+ }
+ function charts(){
+   const sets=[
+     [t('المبيعات والتكلفة والربح','Sales, costs & profit'),['sales','cost','expense','profit']],
+     [t('الحركة النقدية','Cash flow'),['received','paid','netCash']]
+   ]
+   return '<div class="kp-charts">'+sets.map(([name,keys])=>{
+     const max=Math.max(1,...keys.map(k=>Math.abs(current[k].value)))
+     const bars=keys.map(k=>{
+       const n=current[k].value
+       return `<button data-key="${k}"><span>${label(k)}</span>${value(k,n)}<i><em style="width:${Math.abs(n)*100/max}%" class="${n<0?'negative':k}"></em></i></button>`
+     }).join('')
+     return '<section><h3>'+name+'</h3>'+bars+'</section>'
+   }).join('')+'</div>'
+ }
+ function actions(){
+   const prompts=[]
+   const add=(key,a,b)=>prompts.push(`<section><div><strong>${label(key)} · ${value(key,current[key].value)} ${current[key].op?'':money}</strong>
+     <p>${t(a,b)}</p></div><button data-key="${key}">${t('مراجعة المستندات','Review records')}</button></section>`)
+   if(current.overdue.value)add('overdue',
+     'تأخرت الدفعة النهائية '+d.days(d.due,end)+' أيام. على مسؤول التحصيل تأكيد موعد السداد قبل الاعتماد على المبلغ في دفعات المورد.',
+     'The final payment is '+d.days(d.due,end)+' days overdue. Collections should confirm a payment date before allocating funds to suppliers.')
+   if(current.payable.value)add('payable',
+     'يستحق السداد في '+date(d.supplierDue)+'. على المحاسب حجز المبلغ ومراجعة الفاتورة قبل الصرف.',
+     'Due '+date(d.supplierDue)+'. Ask accounting to reserve the amount and check the bill before payment.')
+   if(current.approval.value)add('approval','طلب العميل وحدات إضافية. راجع أثر السعر والتسليم مع مدير المشروع قبل اعتماد التنفيذ.','Extra units requested. Review price and delivery impact with the project lead before approval.')
+   if(current.shortage.value)add('shortage','تأخر المورد يهدد بدء التشغيل. على المشتريات تأكيد موعد الباقي أو توفير بديل.','Late materials threaten production. Purchasing should expedite the balance or source a substitute.')
+   if(current.reject.value)add('reject','القطع المرفوضة تعطل التسليم. على مسؤول الجودة إعادة الفحص بعد التصنيع.','Rejected pieces block delivery. Quality should reinspect the remakes.')
+   if(current.late.value)add('late','تجاوز المشروع موعده. على مدير المشروع تنسيق موعد بديل مع العميل.','Delivery is late. The project manager should agree a new date with the customer.')
+   return `<div class="kp-actions" id="kp-actions"><h3>${t('قرارات ومتابعات','Decisions & follow-up')} · ${prompts.length}</h3>
+   ${prompts.join('')||'<p>'+t('لا توجد متابعة عاجلة في هذا التاريخ.','No urgent follow-up at this date.')+'</p>'}</div>`
+ }
+ function projectNote(){
+   if(end<'2026-11-15')return t('تسبق نهاية الفترة بدء التعاقد.','The period ends before the contract.')
+   const changed=end>='2026-11-21'
+   const contract=d.original+(changed?d.extra:0)
+   const total=d.finance(d.first,end)
+   const progress=current.progress.value
+   return `<div class="kp-contract"><span>${t('العقد','Contract')} <bdi>${fmt(d.original)}</bdi>${changed?' + <bdi>'+fmt(d.extra)+'</bdi> (CO-01) = <bdi>'+fmt(contract)+'</bdi>':''}</span>
+     <span>${t('إجمالي المحصّل منذ البداية','Total receipts to date')} <bdi>${fmt(total.received.value)}</bdi> · <bdi>${fmt(total.received.value*100/contract)}%</bdi></span></div>
+     ${progress===null?'':'<div class="kp-progress"><span>'+t('إنجاز الإنتاج','Production progress')+'</span><progress max="100" value="'+progress+'"></progress>'+value('progress',progress)+'</div>'}`
+ }
+ function configure(){
+   const options=document.createElement('details')
+   options.className='kp-options'
+   const groups=[['balances','الأرصدة','Balances'],['ops','التشغيل','Operations'],['graphs','الرسوم','Charts']]
+   options.innerHTML='<summary>'+t('تخصيص العرض','Customize view')+'</summary>'+groups.map(([id,a,b])=>'<label><input type="checkbox" value="'+id+'"> '+t(a,b)+'</label>').join('')
+   $('.kp-results').before(options)
+   for(const input of options.querySelectorAll('input')){
+     const id=input.value
+     input.checked=true
+     try{input.checked=localStorage.getItem('sh500-'+id)!=='off'}catch{}
+     const apply=()=>root.classList.toggle('hide-'+id,!input.checked)
+     apply()
+     input.onchange=()=>{
+       apply()
+       try{localStorage.setItem('sh500-'+id,input.checked?'on':'off')}catch{}
+     }
+   }
+ }
+ function render(a,b){
+   const expanded=$('.kp-more')?.open
+   start=a;end=b
+   const [p,q]=d.previous(a,b)
+   compare=p>=d.first
+   current={...d.finance(a,b),...d.operations(b)};prior={...d.finance(p,q),...d.operations(q)}
+   $('.kp-period').textContent=date(a)+' – '+date(b)+' · '+(compare?t('مقارنةً بـ ','Compared with ')+date(p)+' – '+date(q):t('لا تتوفر فترة سابقة كاملة','No complete comparison period'))
+   $('.kp-results').innerHTML=`
+   <h3>${t('نتائج الفترة','Period results')}</h3>
+   ${grid(['sales','cost','profit','margin'])}
+   <div class="kp-balances"><h3>${t('الأرصدة في نهاية الفترة','Closing balances')}</h3>
+   ${grid(['liquid','ar','ap','overdue'])}
+   </div><details class="kp-more" ${expanded?"open":""}><summary>${t('تفاصيل الربح والسيولة والاستحقاقات','Profit, cash flow & deadlines')}</summary>
+   ${grid(['gross','expense','received','paid','netCash','cash','bank','advance','expected','payable'])}</details>
+   ${projectNote()}
+   <div class="kp-operations"><h3 id="kp-ops">${t("التشغيل في نهاية الفترة","Operations at period end")}</h3>
+   ${grid(Object.keys(opsNames))}</div>
+   ${charts()}${actions()}`
+ }
+ function choose(key){
+   mode=key
+   for(const btn of root.querySelectorAll('[data-mode]'))btn.setAttribute('aria-pressed',String(btn.dataset.mode===key))
+   form.hidden=key!=='custom'
+   $('[role=alert]').textContent=''
+   if(form.hidden)render(...d.range(key))
+   else {form.elements.start.value=start<d.first?d.first:start;form.elements.end.value=end}
+ }
+ form.onsubmit=e=>{
+   e.preventDefault()
+   const a=form.elements.start.value,b=form.elements.end.value
+   $('[role=alert]').textContent=a>b?t('تاريخ البداية بعد النهاية.','Start must precede end.'):''
+   if(a<=b)render(a,b)
+ }
+ root.onclick=e=>{
+   const btn=e.target.closest('button')
+   if(!btn)return
+   if(btn.dataset.mode)choose(btn.dataset.mode)
+   if(btn.dataset.key)details(btn.dataset.key)
+   if(btn.matches('.kp-close'))dialog.close()
+ }
+ configure()
+ choose(mode)
+ heading.querySelector('p').textContent=t('اضغط على أي مؤشر لمراجعة مستنداته.','Select a metric to inspect its calculation and sample records.')
+ const link=document.createElement('a')
+ link.href='#reference-cases';link.className='font-semibold text-primary underline'
+ link.textContent=t('أمثلة الدفتر المستقلة','Separate ledger examples')
+ const shortcuts=heading.lastElementChild
+ shortcuts.classList.add('kp-shortcuts')
+ const ops=document.createElement('a')
+ ops.href='#kp-ops'
+ ops.textContent=t('التشغيل','Operations')
+ ops.className=link.className
+ ops.onclick=()=>{
+   const field=$('[value=ops]')
+   if(!field.checked)field.click()
+ }
+ const decision=ops.cloneNode()
+ decision.href='#kp-actions'
+ decision.textContent=t('المتابعات','Follow-up')
+ heading.append(ops,decision,link)
+ const separator=document.createElement('h2')
+ separator.id='reference-cases'
+ separator.textContent=t('أمثلة مستقلة لا تدخل في حسابات المعرض','Separate examples excluded from showroom totals')
+ const stale=[...host.children].find(el=>el.querySelector('h2')?.textContent.match(/متابعة اليوم في لقطة|follow-up in this sample/))
+ if(stale&&!stale.querySelector('a,button'))stale.remove()
+ host.prepend(root,separator,shortcuts)
+})()
