@@ -1,0 +1,10 @@
+const fs=require('node:fs')
+const model='<script defer src="../showroom.js"></script>'
+const desk='<link rel="stylesheet" href="../offcut-desk.css"><script defer src="../offcut-desk.js"></script>'
+for(const lang of ['ar','en'])for(const name of ['owner-dashboard','ledger-warehouse','ledger-factory']){
+ const file=lang+'/'+name+'.html'
+ let html=fs.readFileSync(file,'utf8')
+ if(!html.includes(model))html=html.replace('</head>',model+'</head>')
+ if(!html.includes(desk))html=html.replace(model,model+desk)
+ fs.writeFileSync(file,html)
+}

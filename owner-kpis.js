@@ -100,6 +100,7 @@
      liquid:['cashOut','supplier','expense','bankOut'],netCash:['cashOut','supplier','expense','bankOut']}
    const dated=rule==='sum'||['net','gross','margin','netCash'].includes(rule)
    const notes=[]
+   if(rows.some(r=>r[1].startsWith('OC-')))notes.push(t('صرف البواقي يحمّل أمر المتابعة بقيمة القطعة، وردها السليم يعكس التكلفة دون حركة نقدية.','Issues charge the follow-up order. Intact returns reverse the charge without a cash movement.'))
    if(rows.some(r=>r[2]==='cost'))notes.push(t('خامات المشروع تشمل 60,000 من المخزون الافتتاحي و180,000 من فاتورة SUP-01. تُسجّل التكلفة عند تسليم كل دفعة.','Project materials comprise 60,000 from opening stock and 180,000 from SUP-01. Costs are recognized on each delivery.'))
    if(rows.some(r=>r[1]==='INV-02'))notes.push(t('العقد الأصلي 500,000 وتعديل CO-01 المعتمد في 21 نوفمبر أضاف 30,000 للدفعة الثانية.','The 500,000 contract increased by 30,000 on the second invoice under CO-01, approved 21 November.'))
    const lines=rows.map(([when,id,type,amount,a,b])=>`<li><div>${t(a,b)}<small>${date(when)} · <bdi>${id}</bdi></small></div><bdi dir="ltr">${fmt(minus[rule]?.includes(type)?-amount:amount)}</bdi></li>`).join('')
@@ -228,7 +229,7 @@
      result.textContent=t('أدخل طولًا وعرضًا صحيحين من 1 إلى 100000 مم.','Enter whole dimensions from 1 to 100000 mm.')
      return
    }
-   const [best]=d.fit(d.costing(start,end).stock,length,width,fields.rotate.checked)
+   const [best]=d.fit(d.stockAt(end).available,length,width,fields.rotate.checked)
    if(!best){
      result.textContent=t('لا توجد قطعة مناسبة بهذه الأبعاد.','No matching offcut for these dimensions.')
      return
@@ -259,6 +260,10 @@
    if(btn.dataset.key)details(btn.dataset.key)
    if(btn.matches('.kp-close'))dialog.close()
  }
+ window.addEventListener('offcut-update',()=>{
+   if(dialog.open)dialog.close()
+   render(start,end)
+ })
  configure()
  choose(mode)
  heading.querySelector('p').textContent=t('اضغط على أي مؤشر لمراجعة مستنداته.','Select a metric to inspect its calculation and sample records.')
@@ -285,7 +290,10 @@
    const resources=ops.cloneNode()
    resources.href='#resource-costs'
    resources.textContent=t('الطاقة والبواقي','Energy & offcuts')
-   heading.append(costs,resources)
+   const stock=ops.cloneNode()
+   stock.href='#sh500-stock'
+   stock.textContent=t('حجز وصرف','Reserve & issue')
+   heading.append(costs,resources,stock)
  }
  heading.append(ops,decision,link)
  const separator=document.createElement('h2')

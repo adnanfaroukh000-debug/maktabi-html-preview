@@ -4,5 +4,5 @@ const tags=previous.replace('<script defer src="../owner-kpis.js">','<script def
 for(const lang of ['ar','en']){
  const file=lang+'/owner-dashboard.html'
  const h=fs.readFileSync(file,'utf8')
- if(!h.includes(tags))fs.writeFileSync(file,h.includes(previous)?h.replace(previous,tags):h.replace('</head>',tags+'</head>'))
+ if(!h.includes(tags)&&!h.includes('src="../offcut-desk.js"'))fs.writeFileSync(file,h.includes(previous)?h.replace(previous,tags):h.replace('</head>',tags+'</head>'))
 }

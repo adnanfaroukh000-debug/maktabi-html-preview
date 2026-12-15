@@ -84,6 +84,49 @@ const showroom = (() => {
       wasteCost:order.waste*paid/area,unitCost:sum(actual)/order.qty}
   }
   const batches=orders.map(sheet)
+  // Follow-up work after delivery. Each ticket consumes at most one complete panel.
+  const service=[
+    {id:'WO-03',length:1000,width:800,ar:'ظهر وحدة عرض',en:'Display unit back'},
+    {id:'WO-04',length:1250,width:800,ar:'رف إضافي',en:'Additional shelf'}
+  ]
+  const transitions={
+    reserve:['available','reserved'],release:['reserved','available'],
+    issue:['reserved','issued'],restore:['issued','available']
+  }
+  function replay(entries,end=asOf){
+    if(!Array.isArray(entries))throw Error('invalid')
+    const pieces=batches.filter(b=>b.date<=end).flatMap(b=>b.pieces.map(p=>({...p,received:b.date,status:'available',job:null})))
+    const history=[]
+    for(const [i,entry] of entries.entries()){
+      const {action,id,job,at}=entry
+      if(!Object.hasOwn(transitions,action)||!Number.isSafeInteger(at)||at<=0||at>8640000000000000)throw Error('invalid')
+      if(end<asOf)continue
+      const p=pieces.find(x=>x.id===id)
+      const order=service.find(x=>x.id===job)
+      if(!p||!order)throw Error('invalid')
+      const [from,to]=transitions[action]
+      if(p.status!==from)throw Error('state')
+      if(action==='reserve'){
+        if(pieces.some(x=>x.job===job))throw Error('assigned')
+        if(!fit([p],order.length,order.width).length)throw Error('size')
+      }else if(p.job!==job)throw Error('mismatch')
+      const amount=action==='issue'?p.value:action==='restore'?-p.value:0
+      p.status=to
+      p.job=to==='available'?null:job
+      history.push({action,id,job,at,amount,from,to,ref:'OC-'+String(i+1).padStart(3,'0')})
+    }
+    const group=status=>pieces.filter(p=>p.status===status)
+    const available=group('available'),reserved=group('reserved'),issued=group('issued')
+    const onHand=pieces.filter(p=>p.status!=='issued')
+    return {pieces,available,reserved,issued,onHand,history,revision:history.length,
+      stockValue:sum(onHand.map(p=>p.value)),charged:sum(issued.map(p=>p.value))}
+  }
+  let journal=[]
+  function loadJournal(entries){
+    replay(entries)
+    journal=entries.map(({action,id,job,at})=>({action,id,job,at}))
+  }
+  const stockAt=(end=asOf)=>replay(journal,end)
   const purchased=sum(batches.map(b=>b.used/rates.area-b.opening))
   const deliveries=batches.map(b=>[b.date,b.invoice,b.sale,b.actual,b.qty])
   const costs=deliveries[0][3].map((_,i)=>sum(deliveries.map(row=>row[3][i])))
@@ -121,7 +164,11 @@ const showroom = (() => {
     return [shift(start,-1-days(start,end)),shift(start,-1)]
   }
   function finance(start,end){
-    const through=records.filter(r=>r[0]<=end)
+    const issues=stockAt(end).history.filter(e=>e.amount).map(e=>{
+      const subject=e.job+' · '+e.id
+      return [asOf,e.ref,'cost',e.amount,(e.amount>0?'صرف بواقي ':'رد بواقي ')+subject,(e.amount>0?'Offcut issue ':'Offcut return ')+subject]
+    })
+    const through=records.filter(r=>r[0]<=end).concat(issues)
     const period=through.filter(r=>r[0]>=start)
     const metric=(value,rows,rule)=>({value,rows,rule})
     const select=(rows,...kinds)=>rows.filter(r=>kinds.includes(r[2]))
@@ -172,6 +219,7 @@ const showroom = (() => {
     ['2026-12-06','QC-02','reject',orders[1].remakes,'رفض قطعتين وإعادتهما للتصنيع','Two pieces rejected for remake','2026-12-09'],
     ['2026-12-06','QC-03','pass',6,'اعتماد ست قطع من الدفعة الثانية','Six pieces passed in batch two'],
     ['2026-12-09','QC-04','pass',orders[1].remakes,'قبول القطعتين بعد إعادة التصنيع','Both remakes passed'],
+    ...service.map(job=>[asOf,job.id,'work',1,job.ar,job.en]),
     ...deliveries.map(([date,id,,,qty])=>[date,id,'ship',qty,'قطع تم تسليمها','Pieces delivered'])
   ].sort((a,b)=>a[0].localeCompare(b[0]))
   const promised='2026-12-07'
@@ -208,7 +256,11 @@ const showroom = (() => {
     const actual=result.cost.value+result.expense.value
     const sales=result.sales.value
     const profit=result.profit.value
+    const inventory=stockAt(end)
+    const movements=inPeriod(asOf)?inventory.history.filter(e=>e.amount):[]
+    const issuedCost=sum(movements.map(e=>e.amount))
     const drivers={
+      ...(issuedCost?{issued:-issuedCost}:{}),
       recovery:total(b=>b.credit),
       depreciation:-total(b=>b.depreciation),
       energy:-total(b=>b.energy.cost),
@@ -226,9 +278,9 @@ const showroom = (() => {
     const paidRemake=records.find(r=>r[1]==='QA-02')
     const failed=events.find(e=>e[1]==='QC-02')
     const passed=events.find(e=>e[1]==='QC-04')
-    const stock=batches.filter(b=>b.date<=end).flatMap(b=>b.pieces)
+    const stock=inventory.onHand
     const credit=total(b=>b.credit),recovered=total(b=>b.recovered)
-    return {jobs,stock,credit,recovered,discard:waste-recovered,discardCost:total(b=>b.wasteCost)-credit,
+    return {jobs,inventory,movements,issuedCost,stock,credit,recovered,discard:waste-recovered,discardCost:total(b=>b.wasteCost)-credit,
       discardRate:used?100*(waste-recovered)/used:null,depreciation:total(b=>b.depreciation),kWh:total(b=>b.energy.kWh),energy:total(b=>b.energy.cost),planned,actual,sales,profit,drivers,plannedProfit:sales-planned,
       delta:planned-actual,qty:total(b=>b.qty),used,waste,allowed:total(b=>b.plannedWaste),
       wasteCost:total(b=>b.wasteCost),rate:used?100*waste/used:null,
@@ -241,6 +293,6 @@ const showroom = (() => {
       full:start<=batches[0].date&&end>=admin.date,
       margin:sales?profit/sales*100:null,markup:actual&&sales?profit/actual*100:null}
   }
-  return {fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
+  return {service,replay,loadJournal,stockAt,fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
 })()
 if(typeof module!=='undefined')module.exports=showroom
