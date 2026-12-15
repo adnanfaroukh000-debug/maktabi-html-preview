@@ -1,0 +1,18 @@
+{
+  "required": 14,
+  "reserved": 4,
+  "received": 6,
+  "need": "2026-12-17",
+  "expected": "2026-12-18",
+  "quotes": [
+    {
+      "price": 500,
+      "date": "2026-12-16"
+    },
+    {
+      "price": 470,
+      "date": "2026-12-19"
+    }
+  ],
+  "threshold": 4000
+}
