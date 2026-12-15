@@ -109,6 +109,14 @@
    ${deadline?'<p>'+t('موعد الاستحقاق · ','Due date · ')+date(deadline)+'</p>':''}
    ${compare?'<p>'+t('الفترة السابقة · ','Previous · ')+value(k,prior[k].value)+'</p>':''}
    <ul>${lines||'<li>'+t('لا توجد حركات في هذه الفترة.','No entries in this period.')+'</li>'}</ul>${notes.map(note=>'<p>'+note+'</p>').join('')}`
+   if(['cost','profit','gross','margin'].includes(k)&&$('#cost-review')){
+     const go=document.createElement('a')
+     go.href='#cost-review'
+     go.className='cv-jump'
+     go.textContent=t('تحليل تكلفة الفترة وفرق الربح','Review costs & profit variance')
+     go.onclick=()=>dialog.close()
+     $('.kp-detail').append(go)
+   }
    dialog.showModal()
  }
  function charts(){
@@ -187,7 +195,8 @@
    ${projectNote()}
    <div class="kp-operations"><h3 id="kp-ops">${t("التشغيل في نهاية الفترة","Operations at period end")}</h3>
    ${grid(Object.keys(opsNames))}</div>
-   ${charts()}${actions()}`
+   ${charts()}${actions()}
+   ${typeof ownerCosts==="function"?ownerCosts(d,a,b,t,date):""}`
  }
  function choose(key){
    mode=key
@@ -204,6 +213,11 @@
    if(a<=b)render(a,b)
  }
  root.onclick=e=>{
+   const jump=e.target.closest('.cv-driver a')
+   if(jump){
+     const sheet=$(jump.hash)
+     if(sheet)sheet.open=true
+   }
    const btn=e.target.closest('button')
    if(!btn)return
    if(btn.dataset.mode)choose(btn.dataset.mode)
@@ -229,6 +243,10 @@
  const decision=ops.cloneNode()
  decision.href='#kp-actions'
  decision.textContent=t('المتابعات','Follow-up')
+ const costs=ops.cloneNode()
+ costs.href='#cost-review'
+ costs.textContent=t('فرق الربحية','Profit variance')
+ if(typeof ownerCosts==='function')heading.append(costs)
  heading.append(ops,decision,link)
  const separator=document.createElement('h2')
  separator.id='reference-cases'

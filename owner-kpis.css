@@ -78,3 +78,45 @@ main:has(#owner-kpis) .owner-path{margin-bottom:.4rem}
  .kp-modes{width:100%;justify-content:space-between;gap:0}
  .kp-modes button{font-size:.85rem;padding:.35rem .35rem}
 }
+#cost-review{background:white;border:1px solid var(--line);border-radius:14px;padding:clamp(.85rem,2.2cqw,1.4rem);margin:1rem 0;scroll-margin-top:10rem;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#owner-kpis #cost-review h3{margin:0 0 .35rem}
+#cost-review p{margin:.45rem 0}
+#cost-review:target{border-color:#a56a80}
+.cv-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem;margin:1rem 0}
+.cv-metrics>div{padding:.7rem;border-radius:9px;background:#f8f5f6;font-size:.9rem}
+.cv-metrics strong{display:block;font-size:clamp(1.05rem,2.4cqw,1.4rem);margin-top:.3rem}
+.cv-metrics>div:last-child{background:#f7e9ef;color:var(--wine)}
+.cv-total,#cost-review summary{font-weight:650;min-height:44px;padding:.6rem 0}
+.cv-total{display:flex;justify-content:space-between;align-items:center;gap:.4rem;font-size:1.1rem;border-block:1px solid var(--line);margin-top:1rem}
+#cost-review .gain{color:#126c4b}
+#cost-review .loss{color:#a52c40}
+#cost-review details{border-bottom:1px solid var(--line)}
+.cv-driver summary{display:grid;grid-template-columns:minmax(11rem,1fr) 2fr 6rem;gap:1rem;align-items:center}
+.cv-driver summary::-webkit-details-marker{display:none}
+.cv-driver summary span::before{content:'+';display:inline-block;width:1.2rem;color:var(--wine)}
+.cv-driver[open] summary span::before{content:'−'}
+.cv-driver summary bdi{text-align:end;justify-self:end}
+.cv-driver i,.cv-driver em{display:block;height:.5rem;border-radius:5px;background:#f3edf0}
+.cv-driver em{background:#bc455a}
+.cv-driver .saving{background:#258364}
+#cost-review summary:hover,.cv-scope summary,.cv-jump{color:var(--wine)}
+.cv-jump{display:inline-block;margin-top:.85rem;font-weight:650;text-decoration:underline}
+@container (max-width:650px){
+ .cv-metrics{grid-template-columns:1fr 1fr;gap:.4rem}
+ .cv-metrics>div{padding:.5rem;font-size:.85rem}
+ .cv-driver summary{grid-template-columns:1fr auto;font-size:.9rem;gap:.4rem}
+ .cv-driver i{grid-row:2;grid-column:1/-1}
+ .cv-total{font-size:1rem}
+}
+#cost-review h4{font-size:1.03rem;font-weight:750;margin:1.2rem 0 .5rem}
+.cv-sheets dl>div{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.5rem 0;border-bottom:1px solid var(--line);font-size:.93rem}
+.cv-sheets dd{font-weight:650}
+.cv-sheets small{direction:ltr;text-align:start;width:max-content}
+.cv-job summary,.cv-method summary{color:var(--wine)}
+.cv-qa ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.5rem}
+.cv-qa li{padding:.7rem;border-inline-start:3px solid #398269;background:#f2f8f6;font-size:.89rem}
+.cv-qa li:first-child{background:#fff3ed;border-color:#b55b2c}
+.cv-qa li bdi{font-weight:700}
+@media print{#cost-review details>*{display:block}#cost-review .cv-metrics,.cv-job,.cv-qa{break-inside:avoid}}
+.cv-driver a{color:var(--wine);text-decoration:underline;text-underline-offset:.18rem;font-weight:650}
+#cost-review .cv-job:target{background:#fcf4f7;outline:2px solid #af6581;outline-offset:3px}
