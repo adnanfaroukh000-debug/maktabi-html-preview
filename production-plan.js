@@ -1,7 +1,7 @@
 // Finite capacity model for the three SH-500 follow-up tickets. Whole-hour slots.
 const productionPlan=(()=>{
- const key='maktabi.sh500.schedule.v1'
  const d=typeof showroom==='undefined'?require('./showroom.js'):showroom
+ const key=d.storageKey('maktabi.sh500.schedule.v1')
  const machines=d.machines.map(m=>m.id)
  const crew=[
   {id:'T1',ar:'أحمد',en:'Ahmed',skills:[machines[0]]},

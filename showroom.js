@@ -1,5 +1,21 @@
 // Independent, fictional project ledger. Dates are Cairo calendar dates, amounts are whole EGP.
 const showroom = (() => {
+  // A keeps the existing pilot journal. The selected workspace belongs to this tab.
+  const pilotKey='maktabi.pilot.workspace'
+  function activePilot(){
+    if(typeof window==='undefined')return 'A'
+    try{
+      const current=sessionStorage.getItem(pilotKey)
+      if(current===null||current==='A')return 'A'
+      if(current==='B')return 'B'
+    }catch{}
+    return null
+  }
+  const pilot=activePilot()
+  function storageKey(key){
+    if(!pilot)throw Error('Workspace unavailable')
+    return pilot==='A'?key:'maktabi.pilot.B.'+key
+  }
   const asOf='2026-12-15', first='2026-11-01'
   const original=500000, extra=30000
   const due='2026-12-12', supplierDue='2026-12-19'
@@ -464,6 +480,91 @@ const showroom = (() => {
       full:start<=batches[0].date&&end>=admin.date,
       margin:sales?profit/sales*100:null,markup:actual&&sales?profit/actual*100:null}
   }
-  return {forecast,latest,timeCost,workflow,checks,cutPlan,service,replay,loadJournal,stockAt,fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
+  return {pilot,pilotKey,activePilot,storageKey,forecast,latest,timeCost,workflow,checks,cutPlan,service,replay,loadJournal,stockAt,fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
 })()
 if(typeof module!=='undefined')module.exports=showroom
+
+// Each tab selects a local SH-500 practice ledger. Static examples stay independent.
+if(typeof window!=='undefined')(()=>{
+ const {pilot,pilotKey,activePilot,storageKey}=showroom
+ const ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b
+ const bar=document.createElement('details')
+ bar.className='pilot-context'
+ const main=document.querySelector('main')
+ const crumb=main.querySelector('.owner-path')
+ if(crumb)crumb.after(bar);else main.prepend(bar)
+ if(!pilot){
+  bar.open=true
+  bar.innerHTML='<summary>'+t('تعذر تحديد المصنع. الحركات متوقفة.','Workspace unavailable. Entries paused.')+'</summary><button>'+t('فتح المصنع أ','Open factory A')+'</button>'
+  bar.querySelector('button').onclick=()=>{try{sessionStorage.setItem(pilotKey,'A');location.reload()}catch{bar.querySelector('button').textContent=t('فعّل تخزين المتصفح','Enable browser storage')}}
+  return
+ }
+ const key=storageKey('maktabi.pilot.profile.v1')
+ const code=id=>ar?(id==='A'?'أ':'ب'):id
+ const initial=pilot==='A'?[t('الأفق للأثاث','Horizon Furniture'),t('عميل الأفق','Horizon customer'),t('مورد الأفق','Horizon supplier')]:
+  [t('النخيل للتجهيزات','Palm Interiors'),t('عميل النخيل','Palm customer'),t('مورد النخيل','Palm supplier')]
+ const fields=['company','customer','supplier']
+ const titles=[t('اسم المصنع','Factory name'),t('عميل المعرض','Showroom customer'),t('مورد الألواح','Board supplier')]
+ let raw,profile
+ function readProfile(){
+  try{
+   raw=localStorage.getItem(key)
+   const next=raw===null?initial:JSON.parse(raw)
+   profile=Array.isArray(next)&&next.length===3&&next.every(x=>typeof x==='string'&&x.trim()&&x.length<=48)?next:null
+  }catch{profile=null}
+ }
+ readProfile()
+ const caption=t('مصنع تجريبي ','Demo factory ')+code(pilot)
+ bar.innerHTML=`<summary><span class="pilot-mark">${code(pilot)}</span><strong dir="auto"></strong><span>${t('تبديل المصنع','Switch factory')}</span></summary>
+ <div class="pilot-body"><p>${t('لتجربة إدارة مصنع أثاث وتجهيزات. يبدأ المصنعان بنفس مثال المعرض. تُحفظ حركات كل مصنع محليًا على هذا الجهاز، والاختيار يخص علامة التبويب الحالية. استخدم أسماء وهمية فقط.','Furniture and fit-out pilot. Both factories start with the same showroom example. Each stores its changes locally on this device. Selection applies to this tab. Use fictional names only.')}</p>
+ <p>${t('الأسماء تخص تقرير المعرض فقط. أمثلة الورشة والتحصيل والجرد مستقلة. التبديل يعيد تحميل الصفحة ويفقد المدخلات غير المحفوظة.','Names apply to the showroom report only. Workshop, collection and count samples are separate. Switching reloads this page and discards unsaved fields.')}</p>
+ <button type="button" data-switch>${t('الانتقال إلى المصنع ','Switch to factory ')+code(pilot==='A'?'B':'A')}</button>
+ <form>${titles.map((label,i)=>'<label>'+label+'<input name="'+fields[i]+'" required maxlength="48" dir="auto" autocomplete="off"></label>').join('')}<button>${t('حفظ بيانات المصنع','Save factory details')}</button></form>
+ <p role="status"></p></div><div class="pilot-report"></div>`
+ const form=bar.querySelector('form'),status=bar.querySelector('[role=status]')
+ function paint(){
+  const initials=profile?.[0].split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('')
+  bar.querySelector('.pilot-mark').textContent=initials||code(pilot)
+  bar.querySelector('strong').textContent=caption+' · '+(profile?.[0]||'—')+' · SH-500'
+  bar.querySelector('.pilot-report').textContent=profile?titles.slice(1).map((title,i)=>title+' · '+profile[i+1]).join('   |   '):''
+  const report=document.querySelector('[data-pilot-report]')
+  if(report)report.textContent=showroom.reportIdentity()
+  form.hidden=!profile
+  if(profile)fields.forEach((f,i)=>form.elements[f].value=profile[i])
+  else{status.textContent=t('تعذرت قراءة الملف. لم يتم استبداله.','Profile unavailable. Stored data preserved.')}
+ }
+ showroom.reportIdentity=()=>bar.querySelector('strong').textContent+' · '+bar.querySelector('.pilot-report').textContent
+ paint()
+ bar.querySelector('[data-switch]').onclick=()=>{
+  if(!confirm(t('تبديل المصنع؟ ستفقد المدخلات غير المحفوظة.','Switch factory and discard unsaved inputs?')))return
+  try{sessionStorage.setItem(pilotKey,pilot==='A'?'B':'A');location.reload()}
+  catch{status.textContent=t('تعذر تبديل المصنع.','Could not switch factory.')}
+ }
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const names=fields.map(k=>form.elements[k].value.trim())
+  if(names.some(x=>!x)){status.textContent=t('أدخل الأسماء الثلاثة.','Enter all three names.');return}
+  try{
+   if(localStorage.getItem(key)!==raw||activePilot()!==pilot){
+    status.textContent=t('تغيرت البيانات. أعد تحميل الصفحة.','Details changed. Reload this page.')
+    return
+   }
+   const next=JSON.stringify(names)
+   localStorage.setItem(key,next)
+   raw=next;profile=names;paint()
+   status.textContent=t('حُفظت الأسماء على هذا الجهاز.','Names saved on this device.')
+  }catch{status.textContent=t('تعذر حفظ البيانات.','Could not save changes.')}
+ }
+ window.addEventListener('storage',e=>{
+  if(e.key!==key&&e.key!==null)return
+  if(form.matches(':focus-within')){
+   status.textContent=t('تغيّر الملف في نافذة أخرى. أعد التحميل.','Profile changed in another tab. Reload this page.')
+   return
+  }
+  readProfile()
+  paint()
+ })
+ window.addEventListener('pageshow',event=>{
+  if(event.persisted&&activePilot()!==pilot)location.reload()
+ })
+})()

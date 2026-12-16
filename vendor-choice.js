@@ -62,7 +62,7 @@ if(typeof window!=='undefined'){
  const cash=n=>`<bdi dir="ltr">${(n/100).toLocaleString('en-US',{maximumFractionDigits:2})}</bdi> ${t('ج.م','EGP')}`
  const safe=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
  const launch=document.querySelector('#supplier-choice')
- const snapshot=()=>JSON.stringify([maintenance.key,execution.key,p.key,'maktabi.sh500.offcuts.v1'].map(k=>localStorage.getItem(k)))
+ const snapshot=()=>JSON.stringify([maintenance.key,execution.key,p.key,d.storageKey('maktabi.sh500.offcuts.v1')].map(k=>localStorage.getItem(k)))
  window.vendorSnapshot=snapshot
  const demo=JSON.parse(launch.dataset.example)
  window.openVendorChoice=(req,item,choose)=>{

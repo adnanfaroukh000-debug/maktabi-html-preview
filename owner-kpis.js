@@ -210,7 +210,7 @@
    if(o.delay.value>0)decisions.push(note('INV-02','delay',t('تأخر التسليم بالأيام','Delivery delay in days')+' · '+o.delay.value+t('. راجع مهلة التوريد والفحص قبل تثبيت الموعد التالي.','. Review procurement and inspection lead times before committing to the next deadline.')))
    const stock=c.inventory
    return `<section id="project-review" class="project-review" tabindex="-1">
-     <h3>${t('الملخص التنفيذي','Executive summary')} · SH-500</h3>
+     <h3>${t('الملخص التنفيذي','Executive summary')} · SH-500</h3><p data-pilot-report dir="auto"></p>
      <p>${t('من بداية المشروع حتى ','Project to date through ')}${date(end)} · ${t('محسوب من سجلات المحاكاة','Calculated from demo records')}</p>
      <dl>${item(t('المبيعات','Sales'),c.sales)}${item(t('التكلفة شاملة الإدارة','Cost incl. administration'),c.actual)}${item(t('صافي الربح','Net profit'),c.profit)}${item(t('فرق الربح عن الموازنة المناظرة','Profit vs matched budget'),c.delta)}</dl>
      <p>${t('المسلّم من أصل 20 قطعة','Delivered out of 20 pieces')} · ${o.shipped.value} · ${t('المحصّل','Collected')} ${cash(f.received.value)} · ${t('المدفوع','Paid')} ${cash(f.paid.value)}</p>
@@ -245,12 +245,12 @@
    for(const input of options.querySelectorAll('input')){
      const id=input.value
      input.checked=true
-     try{input.checked=localStorage.getItem('sh500-'+id)!=='off'}catch{}
+     try{input.checked=localStorage.getItem(d.storageKey('sh500-'+id))!=='off'}catch{}
      const apply=()=>root.classList.toggle('hide-'+id,!input.checked)
      apply()
      input.onchange=()=>{
        apply()
-       try{localStorage.setItem('sh500-'+id,input.checked?'on':'off')}catch{}
+       try{localStorage.setItem(d.storageKey('sh500-'+id),input.checked?'on':'off')}catch{}
      }
    }
  }
@@ -274,6 +274,8 @@
    ${grid(Object.keys(opsNames))}</div>
    ${charts()}${actions()}
    ${typeof ownerCosts==="function"?ownerCosts(d,a,b,t,date):""}`
+   const identity=root.querySelector("[data-pilot-report]")
+   if(identity&&d.reportIdentity)identity.textContent=d.reportIdentity()
  }
  function choose(key){
    mode=key

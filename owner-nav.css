@@ -50,3 +50,24 @@
   aside:has(.owner-menu)>div{width:16rem}
   aside.owner-hidden:has(.owner-menu){display:block;width:0;visibility:hidden;opacity:0;border:0;transition-delay:0s,0s,380ms}
 }
+
+.pilot-context{margin:0 0 1rem;border:1px solid #e5d7de;border-radius:12px;background:#fff;color:#372f36;font-size:1rem;overflow-wrap:anywhere}
+.pilot-context summary{display:flex;align-items:center;gap:.6rem;padding:.55rem .85rem;cursor:pointer;list-style:none}
+.pilot-context summary::-webkit-details-marker{display:none}
+.pilot-mark{display:grid;place-items:center;flex:none;width:2rem;height:2rem;background:#801c42;border-radius:9px;color:white;font-weight:700}
+.pilot-context summary span:last-child{margin-inline-start:auto;font-size:.9rem;color:#781d40;text-decoration:underline}
+.pilot-context strong{min-width:0}
+.pilot-body,.pilot-report{padding:.6rem 1rem;line-height:1.65}
+.pilot-body p{max-width:85ch;margin-bottom:.65rem}
+.pilot-body form:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));align-items:end;gap:.75rem;margin-block:1rem}
+.pilot-context input,.pilot-context button{min-height:44px;border:1px solid #967986;border-radius:8px;padding:.45rem .7rem;font:inherit}
+.pilot-context input{display:block;width:100%;min-width:0;background:white;color:#332830}
+.pilot-context button{background:#801c42;color:white;font-weight:700;cursor:pointer}
+.pilot-context [data-switch]{background:white;color:#781d40}
+.pilot-context :focus-visible{outline:3px solid #245aa6;outline-offset:2px}
+.pilot-report{border-top:1px solid #e5d7de;font-size:.9rem}
+@media(max-width:520px){.pilot-context summary{display:grid;grid-template-columns:auto minmax(0,1fr)}.pilot-context summary span:last-child{grid-column:2;margin:0}}
+@media print{.pilot-context .pilot-body,.pilot-context summary span:last-child{display:none!important}.pilot-context .pilot-report{display:block!important}.pilot-context{break-inside:avoid}}
+
+.pilot-context{scroll-margin-block-start:9rem}
+[data-pilot-report]{overflow-wrap:anywhere;font-weight:600}

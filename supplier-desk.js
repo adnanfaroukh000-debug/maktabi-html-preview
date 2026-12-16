@@ -2,7 +2,7 @@
  const d=showroom,ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b
  const page=location.pathname.split('/').pop()
  const accountant=page==='ledger-suppliers.html',cashier=['treasury.html','ledger-treasury.html'].includes(page)
- const {key}=maintenance,lock='maktabi.sh500.offcuts.v1'
+ const {key}=maintenance,lock=d.storageKey('maktabi.sh500.offcuts.v1')
  const safe=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
  const cash=n=>`<bdi dir="ltr">${(n/100).toLocaleString('en-US',{maximumFractionDigits:2})}</bdi> ${t('ج.م','EGP')}`
  const today=d.asOf,limit=d.shift(today,13)

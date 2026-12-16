@@ -1,14 +1,14 @@
 /* Local or paired, append-only demo movements for the same five SH-500 returns in all three views. */
 ;(()=>{
   if(typeof showroom==='undefined')return
-  const d=showroom,key='maktabi.sh500.offcuts.v1'
+  const d=showroom,key=d.storageKey('maktabi.sh500.offcuts.v1')
   const ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b
   const money=v=>'<bdi dir="ltr">'+v.toLocaleString('en-US')+'</bdi> '+t('ج.م','EGP')
   const page=location.pathname.split('/').pop()
   const read=()=>JSON.parse(localStorage.getItem(key)??'[]')
   let failed=false,busy=false,selected=d.service[0].id,message=''
   const pairingKey='maktabi.sh500.sync.v1'
-  const endpoint=window.maktabiSyncEndpoint
+  const endpoint=d.pilot==='A'?window.maktabiSyncEndpoint:null
   let token='',remote=[],outage=false,polling=false,generation=0
   try{if(endpoint)token=sessionStorage.getItem(pairingKey)||''}catch{}
   let ready=!token

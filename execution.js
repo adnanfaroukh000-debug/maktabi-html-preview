@@ -2,7 +2,7 @@
 const execution=(()=>{
  const plan=typeof productionPlan==='undefined'?require('./production-plan.js'):productionPlan
  const d=typeof showroom==='undefined'?require('./showroom.js'):showroom
- const key='maktabi.sh500.time.v1'
+ const key=d.storageKey('maktabi.sh500.time.v1')
  const {dates,crew,machines}=plan
  const reasons=['run','breakdown','material','setup','quality','staff','other']
  function baseline(stock,job,config){

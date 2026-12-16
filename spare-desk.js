@@ -3,7 +3,7 @@
  const page=location.pathname.split('/').pop()
  const warehouse=page==='ledger-warehouse.html',buyer=page==='ledger-purchases.html'
  const title=t('قطع غيار الماكينات','Machine spares')
- const stockKey='maktabi.sh500.offcuts.v1'
+ const stockKey=showroom.storageKey('maktabi.sh500.offcuts.v1')
  const {key}=maintenance
  const safe=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
  const cash=v=>`<bdi dir="ltr">${(v/100).toLocaleString('en-US',{maximumFractionDigits:2})}</bdi> ${t('ج.م','EGP')}`

@@ -2,7 +2,7 @@
 const maintenance=(()=>{
  const plan=typeof productionPlan==='undefined'?require('./production-plan.js'):productionPlan
  const {dates,machines}=plan
- const key='maktabi.sh500.maintenance.v1'
+ const key=(typeof showroom==='undefined'?require('./showroom.js'):showroom).storageKey('maktabi.sh500.maintenance.v1')
  const types=['preventive','mechanical','electrical','other']
  const validTime=(n,end)=>{
   const date=dates[Math.floor(n/1440)],m=n%1440
