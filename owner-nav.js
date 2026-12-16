@@ -20,7 +20,13 @@
     const exact=entries.find(r=>r.route===file+location.hash)
     if(exact)return exact
     if(file==='ledger-statement-sample')return entries.find(r=>r.route===file+'#collections')
-    const fallback=file.startsWith('reports-piece-')?'price-list':
+    const fallback=file==='ledger-employee'?'ledger-tasks':
+      file==='ledger-employee-warehouse'?'ledger-warehouse':
+      file==='ledger-employee-factory'?'ledger-factory':
+      file==='ledger-label-sample'?'ledger-factory#work-orders':
+      file.startsWith('ledger-piece-')?'production':
+      file.startsWith('ledger-printdispatch-')?'ledger-dashboard#delivery-dispatch':
+      file.startsWith('reports-piece-')?'price-list':
       /^(reports-)?project-/.test(file)?'projects':
       file.startsWith('price-list-')?'price-list':file
     return entries.find(r=>r.route===fallback)

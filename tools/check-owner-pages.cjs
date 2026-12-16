@@ -18,6 +18,9 @@ const {pathToFileURL}=require('node:url')
       if(/http-equiv="refresh"/i.test(html))continue
       await p.goto(pathToFileURL(process.cwd()+'/'+file).href,{waitUntil:'domcontentloaded'})
       await p.evaluate(()=>document.fonts.ready)
+      if(!['auth.html','home.html','forgot-password.html','reset-password.html','demo.html'].includes(f)){
+        assert.ok(await p.locator('.static-drawer-trigger:visible').count(),file+' missing mobile navigation')
+      }
       const problems=await p.evaluate(()=>{
         const header=document.querySelector('header.sticky, body > header')
         const problems=[]
