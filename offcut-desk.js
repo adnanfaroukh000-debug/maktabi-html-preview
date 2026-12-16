@@ -52,7 +52,7 @@
     ready=true;outage=false;failed=false
   }
   function redraw(){
-    document.querySelector('dialog.oc-cut[open],dialog.sp-dialog[open]')?.close()
+    document.querySelector('dialog.oc-cut[open],dialog.sp-dialog[open],dialog.pp-box[open]')?.close()
     refresh()
   }
   async function poll(){
@@ -272,9 +272,20 @@
         <span>${t('تكلفة الخامة','Material cost')} · ${money(piece?.status==='issued'?(piece.cut?.charged??piece.value):0)}</span></button>`
     }).join('')
     const warning=t('تعذرت قراءة الحركات المحلية. أوقفنا التعديل حتى تتوفر بيانات سليمة.','Cannot read local movements. Changes are disabled until valid data is available.')
+    const scheduled=editable&&!token&&typeof productionPlan!=='undefined'?productionPlan.savedRows(s):null
     const panels=s.issued.map(p=>{
       const job=d.service.find(o=>o.id===p.job)
       const stage=p.stage||'issued'
+      let assignment=''
+      if(scheduled&&['issued','working','repair'].includes(stage)){
+        const r=scheduled.find(row=>row.id===job.id)
+        if(r){
+          const worker=productionPlan.crew.find(w=>w.id===r.worker)
+          const slot=r.slots[0]
+          const start=productionPlan.dates[Math.floor(slot/8)]+' '+String(8+slot%8).padStart(2,'0')+':00'
+          assignment='<p class="pp-assignment">'+t('بداية مخططة','Planned start')+' · '+t(worker.ar,worker.en)+' · '+r.machine+' · <bdi>'+start+'</bdi>'+(r.late?t(' · تأخير متوقع',' · Late'):'')+'</p>'
+        }else assignment='<p class="pp-assignment">'+t('غير مجدول · راجع الطاقة المتاحة','Unscheduled · Check capacity')+'</p>'
+      }
       const next={issued:'start',working:'submit',repair:'resubmit',passed:'close'}[stage]
       const destination=stage==='inspection'?'production.html':'ledger-factory.html'
       let controls=''
@@ -289,7 +300,7 @@
       return `<section class="oc-job" data-stage="${stage}" data-order="${job.id}">
         <h4><bdi>${job.id}</bdi> · ${t(job.ar,job.en)} · ${states[stage]}</h4>
         <p><bdi>${p.id}</bdi> · ${t('المقاس المطلوب','Target size')} <bdi dir="ltr">${job.length} × ${job.width}</bdi> ${t('مم','mm')}</p>
-        ${reason}<div class="oc-controls">${controls}</div></section>`
+        ${assignment}${reason}<div class="oc-controls">${controls}</div></section>`
     }).join('')
     if(quality)return `<div id="sh500-stock" class="oc-desk" tabindex="-1" data-revision="${s.revision}">
       ${pairing()}<div class="oc-top"><h3>${t('فحص أوامر متابعة المعرض','Showroom follow-up inspections')} · SH-500</h3><div>${access}</div></div>
@@ -303,6 +314,7 @@
       ${failed?'<p class="oc-error">'+warning+'</p>':''}
       <div class="oc-stats">${stat(t('فعلي','On hand'),s.onHand.length)}${stat(states.available,s.available.length)}${stat(states.reserved,s.reserved.length)}${stat(states.issued,s.issued.length)}</div>
       <p>${t('قيمة المخزون','Stock value')} ${money(s.stockValue)} · ${t('محمّل على الأوامر','Charged to orders')} ${money(s.charged)}</p>
+      ${editable&&window.openProductionPlan?'<button type="button" data-schedule>'+t('جدولة الإنتاج','Production schedule')+'</button>':''}
       ${editable&&window.openSheetPlanner?'<button type="button" data-plan>'+t('تخطيط قص عدة قطع','Plan multiple cuts')+'</button>':''}
       ${current?`<h4>${t('اختر أمر متابعة بعد التسليم','Choose a follow-up order')}</h4>
       <div class="oc-tickets">${orders}</div>
@@ -369,6 +381,10 @@
   document.addEventListener('click',e=>{
     const btn=e.target.closest('#sh500-stock button')
     if(!btn||busy)return
+    if(btn.hasAttribute('data-schedule')){
+      window.openProductionPlan(d.stockAt(),!!token)
+      return
+    }
     if(btn.hasAttribute('data-plan')){
       const snapshot=d.stockAt()
       window.openSheetPlanner(d,snapshot,!!token,entries=>post(entries,snapshot.revision))
@@ -409,13 +425,17 @@
     const wasFailed=failed
     sync()
     if(wasFailed!==failed||previous!==JSON.stringify(d.stockAt().history)){
-      const preview=document.querySelector('dialog.oc-cut[open],dialog.sp-dialog[open]')
+      const preview=document.querySelector('dialog.oc-cut[open],dialog.sp-dialog[open],dialog.pp-box[open]')
       if(preview)preview.close()
-      message=preview?t('تغيّر الرصيد. أُغلقت معاينة القص، راجع الحالة الجديدة.','Stock changed. Cut preview closed. Review the new balance.'):''
+      message=preview?t('تغيّر الرصيد. أُغلقت المعاينة، راجع الحالة الجديدة.','Stock changed. Preview closed. Review the new balance.'):''
       refresh()
     }
   }
-  window.addEventListener('storage',e=>{if(e.key===key||e.key===null)reload()})
+  window.addEventListener('production-plan-saved',()=>refresh())
+  window.addEventListener('storage',e=>{
+    if(e.key===key||e.key===null)reload()
+    if(typeof productionPlan!=='undefined'&&(e.key===productionPlan.key||e.key===null))refresh()
+  })
   window.addEventListener('pageshow',reload)
   window.offcutDesk={view}
   mount()
