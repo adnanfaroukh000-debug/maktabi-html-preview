@@ -36,6 +36,12 @@ const key='maktabi.sh500.offcuts.v1'
      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),p.url())
    }
    const value=k=>p.locator('[data-cv="'+k+'"] strong').innerText()
+   if(process.env.PLAN_TESTS){
+     await require('./check-plan-ui.cjs')({p,open,row,act,value,lang,width})
+     assert.deepEqual(errors,[])
+     await context.close()
+     continue
+   }
    if(process.env.CUT_TESTS){
      await require('./check-cut-ui.cjs')({p,open,row,act,value,lang,width})
      assert.deepEqual(errors,[])

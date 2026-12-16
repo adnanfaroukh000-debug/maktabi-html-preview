@@ -1,0 +1,48 @@
+#sh500-stock button[data-plan]{background:#176451;border-color:#176451;display:block;width:100%;margin:.85rem 0}
+.sp-dialog{width:min(94vw,58rem);max-height:92dvh;margin:auto;padding:0;background:#fff;color:#362831;border:0;border-radius:16px;font-size:.95rem;line-height:1.55;overscroll-behavior:contain;overflow:auto;container-type:inline-size}
+.sp-dialog::backdrop{background:#281722bb}
+.sp-dialog form{display:block;padding:0 clamp(.8rem,3vw,1.4rem) 1.3rem}
+.sp-dialog header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:1;padding:.65rem 0;border-bottom:1px solid #ebdfe5}
+.sp-dialog h2,.sp-dialog h3,.sp-dialog h4{font-weight:750;margin:0}
+.sp-dialog h2{font-size:1.28rem}
+.sp-dialog h3{font-size:1.08rem;margin:1rem 0 .6rem}
+.sp-dialog p{margin:.65rem 0;color:#62545b;font-size:.92rem}
+.sp-dialog :is(button,input,select){font:inherit;color:inherit;max-width:100%;min-width:0;border:1px solid #cdbdc4;border-radius:8px;background:white;min-height:44px;padding:.45rem .6rem}
+.sp-dialog button{font-weight:650;cursor:pointer}
+.sp-dialog button:hover{border-color:#7f2042}
+.sp-dialog button[data-close]{border:0;min-width:44px;font-size:1.4rem}
+.sp-dialog :focus-visible{outline:2px solid #2168a1;outline-offset:2px}
+.sp-dialog label{font-size:.9rem}
+.sp-dialog :is(.sp-fields,.sp-jobs,.sp-size,.sp-options,.sp-boards){display:grid;gap:.65rem;margin:.8rem 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.sp-dialog [hidden]{display:none}
+.sp-dialog :is(select,input:not([type=checkbox])){display:block;width:100%;margin-top:.25rem;font-size:1rem}
+.sp-dialog input[type=checkbox]{width:18px;height:18px;min-height:18px;flex:none;accent-color:#852044}
+.sp-jobs label{padding:.6rem;border-radius:8px;background:#f8f3f5;display:flex;gap:.6rem;align-items:center;cursor:pointer}
+.sp-custom>label{display:flex;align-items:center;gap:.55rem;margin:.85rem 0}
+.sp-dialog .sp-size{grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end}
+.sp-dialog :is(.sp-go,.sp-post){background:#811d40;color:white;border-color:#811d40;width:100%}
+.sp-dialog .sp-error{color:#9c1b2a}
+.sp-dialog :is(.sp-options,.sp-boards){grid-template-columns:repeat(2,minmax(0,1fr))}
+.sp-options button{text-align:start}
+.sp-options button span{display:block;font-size:.88rem;font-weight:500}
+.sp-options button[aria-pressed=true]{background:#f7ebf0;color:#751737;box-shadow:inset 0 0 0 1px #812341;border-color:#812341}
+.sp-dialog .sp-saving{background:#ecf6f1;color:#134f41;font-weight:630;padding:.7rem;border-radius:9px}
+.sp-legend{display:flex;gap:.45rem 1rem;flex-wrap:wrap}
+.sp-legend span::before{content:'';display:inline-block;background:#801d43;width:.7rem;height:.7rem;margin-inline-end:.3rem;border-radius:2px}
+.sp-legend span:nth-child(2)::before{background:#166751}
+.sp-legend span:last-child::before{background:#c86528}
+.sp-sheet{border:1px solid #e4d9df;border-radius:10px;padding:.65rem;font-size:.88rem;overflow-wrap:anywhere}
+.sp-sheet svg{display:block;width:100%;height:10rem;margin-block:.65rem;background:#faf7f9;direction:ltr}
+.sp-dialog ol{list-style:decimal;padding-inline-start:1.5rem;font-size:.9rem}
+.sp-dialog li{padding:.35rem 0}
+@container(max-width:570px){
+ .sp-dialog .sp-fields{grid-template-columns:1fr 1fr}
+ .sp-fields label:first-child{grid-column:1/-1}
+ .sp-dialog :is(.sp-jobs,.sp-boards){grid-template-columns:1fr}
+ .sp-jobs label{padding:.35rem .6rem}
+ .sp-jobs br{display:none}
+ .sp-jobs span bdi:last-child{margin-inline-start:.6rem}
+ .sp-options button{padding:.45rem;overflow-wrap:anywhere}
+ .sp-options button span{font-size:.81rem}
+ .sp-dialog h2{font-size:1.08rem}
+}

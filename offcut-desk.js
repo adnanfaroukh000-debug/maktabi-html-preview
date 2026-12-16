@@ -52,7 +52,7 @@
     ready=true;outage=false;failed=false
   }
   function redraw(){
-    document.querySelector('dialog.oc-cut[open]')?.close()
+    document.querySelector('dialog.oc-cut[open],dialog.sp-dialog[open]')?.close()
     refresh()
   }
   async function poll(){
@@ -303,6 +303,7 @@
       ${failed?'<p class="oc-error">'+warning+'</p>':''}
       <div class="oc-stats">${stat(t('فعلي','On hand'),s.onHand.length)}${stat(states.available,s.available.length)}${stat(states.reserved,s.reserved.length)}${stat(states.issued,s.issued.length)}</div>
       <p>${t('قيمة المخزون','Stock value')} ${money(s.stockValue)} · ${t('محمّل على الأوامر','Charged to orders')} ${money(s.charged)}</p>
+      ${editable&&window.openSheetPlanner?'<button type="button" data-plan>'+t('تخطيط قص عدة قطع','Plan multiple cuts')+'</button>':''}
       ${current?`<h4>${t('اختر أمر متابعة بعد التسليم','Choose a follow-up order')}</h4>
       <div class="oc-tickets">${orders}</div>
       <p>${t('قطعة MDF واحدة بسمك 18 مم لكل أمر، دون تدوير. الحجز لا يغيّر التكلفة. احجز قطعة أكبر من المقاس المطلوب لإتاحة القص الجزئي. يُحمّل الأمر بالجزء المستخدم والهالك فقط.','One 18 mm MDF piece per order, no rotation. Reservation has no cost. Reserve a larger piece to enable partial issue. Cutting charges only the used part and scrap.')}</p>`:
@@ -340,17 +341,21 @@
     }else if(box&&box.top<innerHeight&&box.bottom>0)window.scrollBy(0,next.getBoundingClientRect().top-box.top)
   }
   async function post(entry,revision){
+    const batch=Array.isArray(entry)
+    if(batch&&(token||!entry.length))return
     if(busy||failed||!ready||outage)return
     busy=true
     const save=()=>{
       const log=read()
       if(log.length!==revision)throw Error('stale')
-      const updated=[...log,entry]
+      const updated=log.concat(entry)
       const state=d.replay(updated)
       localStorage.setItem(key,JSON.stringify(updated))
       d.loadJournal(updated)
       const last=state.history.at(-1)
-      message=last.ref+' · '+actions[last.action]+' · '+last.id+' · '+last.job+' · '+t('أثر التكلفة ','Cost impact ')+money(last.amount)
+      message=batch?
+        t('نُفّذت خطة القص · ','Plan posted · ')+state.history[revision].ref+' – '+last.ref+' · '+t('أثر التكلفة ','Cost impact ')+money(state.history.slice(revision).reduce((v,e)=>v+e.amount,0)):
+        last.ref+' · '+actions[last.action]+' · '+last.id+' · '+last.job+' · '+t('أثر التكلفة ','Cost impact ')+money(last.amount)
     }
     try{
       if(token)await publish(entry,revision)
@@ -359,11 +364,16 @@
     }catch(error){
       sync()
       message=error.message==='stale'?t('تغيّر الرصيد. راجع الحالة الجديدة ثم أعد المحاولة.','Stock changed. Review the new balance and retry.'):t('لم تُحفظ الحركة. تحقق من حالة القطعة والتخزين المحلي.','Movement not saved. Check the piece and local storage.')
-    }finally{busy=false;refresh(entry.id)}
+    }finally{busy=false;refresh(batch?entry[0].id:entry.id)}
   }
   document.addEventListener('click',e=>{
     const btn=e.target.closest('#sh500-stock button')
     if(!btn||busy)return
+    if(btn.hasAttribute('data-plan')){
+      const snapshot=d.stockAt()
+      window.openSheetPlanner(d,snapshot,!!token,entries=>post(entries,snapshot.revision))
+      return
+    }
     if(btn.dataset.pair)return pair(btn.dataset.pair,btn)
     let {ticket,move,id,job}=btn.dataset
     if(ticket){
@@ -399,7 +409,7 @@
     const wasFailed=failed
     sync()
     if(wasFailed!==failed||previous!==JSON.stringify(d.stockAt().history)){
-      const preview=document.querySelector('dialog.oc-cut[open]')
+      const preview=document.querySelector('dialog.oc-cut[open],dialog.sp-dialog[open]')
       if(preview)preview.close()
       message=preview?t('تغيّر الرصيد. أُغلقت معاينة القص، راجع الحالة الجديدة.','Stock changed. Cut preview closed. Review the new balance.'):''
       refresh()
