@@ -34,6 +34,19 @@ for(const [file,id] of [['ledger-statement-sample','collections'],['ledger-purch
   if(id)await p.waitForSelector('#'+id+':target',{state:'attached'})
   await check()
   if(id==='collections'){
+    const mobile=width<1024
+    if(mobile)await p.locator('.static-drawer-trigger:visible').click()
+    const menu=p.locator('.owner-menu:visible')
+    await menu.waitFor()
+    assert.equal(await menu.locator('[aria-current]').getAttribute('data-route'),file+'#'+id)
+    if(mobile){
+      await p.keyboard.press('Escape')
+      await menu.waitFor({state:'hidden'})
+    }
+    await p.emulateMedia({media:'print'})
+    assert.equal(await p.locator('header:visible,aside:visible,.owner-path:visible').count(),0)
+    assert.ok(await p.locator('main table').isVisible())
+    await p.emulateMedia({media:'screen'})
     const entries=await p.locator('tbody tr').evaluateAll(rs=>rs.map(r=>Number(r.cells[3].innerText.replaceAll(',','').replace('−','-'))))
     assert.deepEqual(entries,[-30000,120000,-45000])
     const summary=await p.locator('#collections p').first().innerText()

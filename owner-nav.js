@@ -19,6 +19,7 @@
   function current(){
     const exact=entries.find(r=>r.route===file+location.hash)
     if(exact)return exact
+    if(file==='ledger-statement-sample')return entries.find(r=>r.route===file+'#collections')
     const fallback=file.startsWith('reports-piece-')?'price-list':
       /^(reports-)?project-/.test(file)?'projects':
       file.startsWith('price-list-')?'price-list':file

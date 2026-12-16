@@ -91,7 +91,7 @@ for(const lang of ['ar','en']){
       cells[3].querySelector('bdi').textContent=(i===1?'+':'−')+fmt(entry.amount)
       cells[4].querySelector('bdi').textContent=fmt(running).replace('-','−')
     })
-    const closing=$('main > h2 bdi')
+    const closing=$('main .ledger-body > h2 bdi')
     save(closing)
     closing.textContent=fmt(running)
   })
