@@ -144,7 +144,15 @@
     add(here)
   }
   breadcrumbs()
-  window.addEventListener('hashchange',breadcrumbs)
+  window.addEventListener('hashchange',()=>{
+    // WebKit scrolls before a wrapped breadcrumb changes height.
+    breadcrumbs()
+    const target=document.querySelector('main :target')
+    const bottom=document.querySelector('header.sticky')?.getBoundingClientRect().bottom
+    if(target && target.getBoundingClientRect().top<bottom && target.getClientRects().length){
+      target.scrollIntoView({block:'start',behavior:'instant'})
+    }
+  })
   for(const link of document.querySelectorAll('.static-reference-bar a')){
     if(link.getAttribute('href')==='ledger-office.html')link.textContent=t('مكتب الوكلاء','Agent office')
     if(link.getAttribute('href')==='owner-dashboard.html')link.textContent=t('لوحة المالك','Owner dashboard')

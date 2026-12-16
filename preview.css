@@ -242,3 +242,10 @@
     gap:.5rem .6rem;
   }
 }
+
+@media print {
+  main:has([data-print]) form, main [data-print], main [data-report] {display:none!important}
+  main:has([data-report]) tr {break-inside:avoid}
+  main:has([data-report]) thead {display:table-header-group}
+  main:has([data-report]) .report-table-wrap {overflow:visible}
+}

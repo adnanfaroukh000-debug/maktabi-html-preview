@@ -77,7 +77,7 @@
  <button>${t('تطبيق','Apply')}</button><span role="alert"></span></form>
  <p class="kp-period" role="status"></p>
  <div class="kp-results"></div>
- <dialog aria-labelledby="kp-title"><button class="kp-close" aria-label="${t('إغلاق','Close')}">×</button><div class="kp-detail"></div></dialog>`
+ <dialog aria-labelledby="kp-title"><button class="kp-close" aria-label="${t('إغلاق','Close')}">×</button><div class="kp-detail"><h2 id="kp-title">${t('تفاصيل المؤشر','Metric details')}</h2></div></dialog>`
  const $=q=>root.querySelector(q),form=$('form'),dialog=$('dialog')
  let mode='month',start,end,current,prior,compare
  const unit=k=>['margin','progress'].includes(k)?'%':''

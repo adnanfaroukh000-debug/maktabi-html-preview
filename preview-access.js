@@ -5,6 +5,29 @@
   const refs=header.querySelector(':scope > .static-reference-bar')
   const compact=matchMedia('(max-width:1023px)')
   const lang=refs?.querySelector('a[href^="../en/"],a[href^="../ar/"]')
+  const ar=document.documentElement.lang==='ar'
+  if(refs){
+    refs.setAttribute('role','navigation')
+    refs.setAttribute('aria-label',ar?'روابط المعاينة':'Preview links')
+  }
+  // Keep the selected section when switching languages, including after a second jump.
+  const language=header.querySelector('a[lang][href^="../"]')
+  if(language){
+    const original=language.getAttribute('href')
+    function translateSection(){
+      const target=document.querySelector('main:target, main :target')
+      language.setAttribute('href',target ? original.split('#')[0]+location.hash : original)
+    }
+    translateSection()
+    window.addEventListener('hashchange',translateSection)
+    window.addEventListener('load',translateSection,{once:true})
+  }
+  const print=document.querySelector('main button[data-print]')
+  if(print){
+    print.disabled=false
+    print.classList.add('print:hidden')
+    print.addEventListener('click',()=>window.print())
+  }
   function measure(){
     // When the public landing page wraps to two lines, let the full header scroll.
     const wrapped=header.firstElementChild?.matches('.mx-auto') && header.offsetHeight>80
@@ -34,6 +57,11 @@
 ;(() => {
   const panel = document.querySelector('#maktabi-sections[popover]')
   if (panel && typeof panel.hidePopover === 'function') {
+    // WebKit does not focus a tapped button. Give the native popover a return
+    // target before its default action so Escape also works after a tap.
+    for(const trigger of document.querySelectorAll('.static-drawer-trigger')){
+      trigger.addEventListener('click',()=>trigger.focus({preventScroll:true}))
+    }
     panel.addEventListener('keydown', event => {
       if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey) return
       // The search results and expanded sections may change between keystrokes.
