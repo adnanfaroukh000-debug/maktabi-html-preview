@@ -1,0 +1,114 @@
+;(()=>{
+ const ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b
+ const page=location.pathname.split('/').pop()
+ const warehouse=page==='ledger-warehouse.html',buyer=page==='ledger-purchases.html'
+ const title=t('قطع غيار الماكينات','Machine spares')
+ const stockKey='maktabi.sh500.offcuts.v1'
+ const {key}=maintenance
+ const safe=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+ const cash=v=>`<bdi dir="ltr">${(v/100).toLocaleString('en-US',{maximumFractionDigits:2})}</bdi> ${t('ج.م','EGP')}`
+ const names={reserve:t('حجز','Reserve'),release:t('فك الحجز','Release'),issue:t('صرف','Issue'),return:t('رد للمخزن','Return'),request:t('طلب شراء','Request purchase'),order:t('إصدار أمر شراء','Place demo order'),receive:t('استلام','Receive'),cancel:t('إلغاء المتبقي','Cancel remainder')}
+ const load=()=>maintenance.read([]).spares
+ function label(){
+  try{
+   const s=load(),low=s.items.filter(x=>s.balance(x).low).length
+   return title+' · '+(low?t('تحتاج مراجعة ','Low stock ')+low:t('الرصيد كافٍ','Stock OK'))
+  }catch{return title+' · '+t('تعذر قراءة الرصيد','Balance unavailable')}
+ }
+ const nav=`<nav class="spares-links"><a href="ledger-factory.html#sh500-stock">${t('الصيانة','Maintenance')}</a><a href="ledger-warehouse.html#sh500-stock">${t('المخزن','Warehouse')}</a><a href="ledger-purchases.html#spares">${t('المشتريات','Purchasing')}</a></nav>`
+ function open(){
+  const box=document.createElement('dialog')
+  box.className='pp-box spare-box'
+  box.setAttribute('aria-labelledby','spares-title')
+  document.body.append(box)
+  let source,log,locked=false
+  const $=q=>box.querySelector(q)
+  const form=(op,max,ref='',qty=1,price=0)=>max>0?`<form data-sp-op="${op}" data-ref="${ref}">
+   ${op==='order'?`<label>${t('المورد','Supplier')}<input name="vendor" required maxlength="80" dir="auto" pattern=".*\\S.*"></label>
+   <label>${t('سعر الوحدة بالجنيه','Unit price EGP')}<input name="price" type="number" min="0.01" max="1000000" step="0.01" required value="${price/100}"></label>`:''}
+   <label>${t('الكمية','Qty')}<input aria-label="${names[op]} · ${t('الكمية','Qty')}" name="qty" type="number" required min="1" max="${max}" value="${qty}" ${['order','cancel'].includes(op)?'readonly':''}></label>
+   <button>${names[op]}</button></form>`:''
+  function item(x,s,orders){
+   const b=s.balance(x)
+   const jobs=orders.filter(j=>['planned','active'].includes(j.status)&&(!x.machine||x.machine===j.machine))
+   const reqs=x.requests.map(r=>{
+    const left=r.qty-r.received
+    return `<section><bdi>${r.id} ${r.po?' · '+r.po:''}</bdi> · ${t('الكمية','Qty')} ${r.qty} · ${r.cancelled?t('أُلغي المتبقي','Remainder cancelled'):!left?t('مكتمل','Complete'):r.po?t('بانتظار التوريد','Awaiting delivery'):t('بانتظار الشراء','Awaiting buyer')}
+     ${r.po?`<br><bdi dir="auto">${safe(r.vendor)}</bdi> · ${cash(r.price)} × ${r.qty} · ${t('المستلم','Received')} ${r.received}`:''}
+     ${!r.cancelled&&left?`${buyer&&!r.po?form('order',left,r.id,left,x.price):''}
+      ${buyer?form('cancel',left,r.id,left):''}${warehouse&&r.po?form('receive',left,r.id,left):''}`:''}</section>`
+   }).join('')
+   const jobsUI=jobs.map(j=>{
+    const a=x.allocations.find(a=>a.ref===j.ref)
+    const count=a?.issued.reduce((n,r)=>n+r.qty,0)||0
+    const held=a?.held||0
+    return `<section><strong>${j.ref} · ${j.machine}</strong> · ${t('حجز','Held')} ${held} · ${t('صافي الصرف','Issued')} ${count}
+     ${warehouse?form('reserve',b.available,j.ref)+form('release',held,j.ref)+(j.status==='active'?form('issue',held,j.ref)+form('return',count,j.ref):t('يبدأ الصرف بعد بدء الصيانة.','Issue after maintenance starts.')):''}</section>`
+   }).join('')
+   return `<article data-sku="${x.id}" class="${b.low?'pp-late':''}">
+    <strong><bdi>${x.id}</bdi> · ${ar?x.ar:x.en} · ${x.machine||t('مشترك','Shared')}</strong>
+    <div class="pp-counts">${[[t('فعلي','On hand'),b.stock],[t('محجوز','Held'),b.held],[t('متاح','Available'),b.available]].map(([k,v],i)=>`<div><strong data-count="${i}">${v}</strong>${k}</div>`).join('')}</div>
+    <div>${t('قيمة الرصيد','Stock value')} ${cash(b.value)} · ${t('حد الطلب','Reorder at')} ${x.min} · ${t('المستهدف','Target')} ${x.target}</div>
+    <div>${t('طلبات معلقة','Requested')} ${b.pending} · ${t('بالطريق','Incoming')} ${b.transit}</div>
+    ${b.low?`<b data-low>${b.available?t('اقترب النفاد','Low stock'):t('نفد المتاح','Out of available stock')} · ${b.suggest?t('المقترح شراؤه ','Buy ')+b.suggest:t('تغطي الطلبات الحالية الاحتياج','Covered by open requests')}</b>`:''}
+    ${warehouse||buyer?form('request',b.suggest,'',b.suggest):''}
+    ${reqs}${jobsUI}
+    <details><summary>${t('دفعات المخزن والحركات','Lots and movements')}</summary>
+    ${x.lots.map(l=>`<p>${l.source} · ${l.qty} × ${cash(l.price)}</p>`).join('')}
+    ${s.history.filter(h=>h.sku===x.id).map(h=>`<p><bdi>${h.id} · ${h.ref||x.id}</bdi> · ${names[h.op]} × ${h.qty} · ${cash(h.amount)} · <bdi>${h.sources.join(', ')}</bdi></p>`).join('')}
+    </details></article>`
+  }
+  function draw(note=''){
+   box.innerHTML=`<header><h2 id="spares-title">${title}</h2><button data-x aria-label="${t('إغلاق','Close')}">×</button></header><p role="status"></p>`
+   $('[data-x]').onclick=()=>box.close()
+   try{
+    source=localStorage.getItem(key)
+    log=JSON.parse(source??'[]')
+    const {spares:s,orders}=maintenance.replay(log)
+    box.insertAdjacentHTML('beforeend',`${nav}<p>${t('محاكاة محلية. الحجز لأمر صيانة مفتوح، والصرف للأمر الجاري من أقدم دفعة. يُرد آخر صرف بسعره. يُخصم من المقترح ما طُلب وما في الطريق.','Local demo. Reserve for open tickets and issue oldest lots to active tickets. Returns reverse the latest issue at cost. Suggestions exclude requested and incoming quantities.')}</p>
+     ${warehouse&&!orders.some(j=>['planned','active'].includes(j.status))?`<p>${t('افتح أمر صيانة في المصنع لإتاحة الحجز.','Open a maintenance ticket in Production to reserve stock.')}</p>`:''}
+     ${s.items.map(x=>item(x,s,orders)).join('')}`)
+    $('[role=status]').textContent=note
+   }catch{$('[role=status]').textContent=t('تعذرت قراءة السجل المحلي.','Local journal unavailable.')}
+   box.scrollTop=0
+  }
+  box.onsubmit=async e=>{
+   e.preventDefault()
+   if(locked)return
+   const f=e.target,op=f.dataset.spOp,sku=f.closest('article').dataset.sku
+   const event={action:'spare',op,sku,ref:f.dataset.ref,qty:Number(f.elements.qty.value),at:Date.now()}
+   if(op==='order')Object.assign(event,{vendor:f.elements.vendor.value.trim(),price:Math.round(Number(f.elements.price.value)*100)})
+   if(['cancel','order','issue','receive'].includes(op)&&!confirm(names[op]+' · '+sku+' × '+event.qty+' · '+event.ref))return
+   locked=true
+   const commit=()=>{
+    if(localStorage.getItem(key)!==source)throw Error('stale')
+    const next=log.concat(event)
+    const state=maintenance.replay(next)
+    localStorage.setItem(key,JSON.stringify(next))
+    window.dispatchEvent(new Event('execution-updated'))
+    update()
+    const h=state.spares.history.at(-1)
+    draw(t('تم الحفظ محليًا','Saved locally')+' · '+sku+' · '+h.id+' · '+names[op]+' × '+h.qty)
+   }
+   try{
+    if(navigator.locks)await navigator.locks.request(stockKey,commit)
+    else commit()
+   }catch(error){
+    draw(error.message==='stale'?t('تغيّر الرصيد. لم تُحفظ الحركة. راجع الكميات.','Stock changed. Nothing saved. Review quantities.'):t('لم تُحفظ الحركة. راجع الكمية والتخزين المحلي.','Not saved. Check quantity and local storage.'))
+   }finally{locked=false}
+  }
+  box.onclose=()=>{box.remove();document.querySelector('[data-spares]')?.focus({preventScroll:true})}
+  draw()
+  box.showModal()
+ }
+ function update(){
+  document.querySelectorAll('[data-spares]').forEach(b=>b.textContent=label())
+ }
+ window.spareDesk={label,open}
+ if(buyer){
+  document.querySelector('#ledger-shortcuts-title')?.closest('article').insertAdjacentHTML('beforebegin',`<article id="spares"><h2>${title}</h2><p>${t('تجربة محلية مستقلة. لا تُرسل الطلبات إلى الموردين.','Local demo. No orders are sent to suppliers.')}</p><button type="button" data-spares>${label()}</button></article>`)
+  document.querySelector('[data-spares]').onclick=open
+  if(location.hash==='#spares')document.getElementById('spares').scrollIntoView()
+ }
+ window.addEventListener('storage',e=>{if(e.key===key||e.key===null)update()})
+})()

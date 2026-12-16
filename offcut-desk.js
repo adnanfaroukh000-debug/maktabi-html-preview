@@ -323,6 +323,7 @@
       ${failed?'<p class="oc-error">'+warning+'</p>':''}
       <div class="oc-stats">${stat(t('فعلي','On hand'),s.onHand.length)}${stat(states.available,s.available.length)}${stat(states.reserved,s.reserved.length)}${stat(states.issued,s.issued.length)}</div>
       <p>${t('قيمة المخزون','Stock value')} ${money(s.stockValue)} · ${t('محمّل على الأوامر','Charged to orders')} ${money(s.charged)}</p>
+      ${editable&&!token&&window.spareDesk?'<button type="button" data-spares>'+window.spareDesk.label()+'</button>':''}
       ${editable&&!token&&window.openMaintenance?'<button type="button" data-maintenance>'+t('صيانة الماكينات','Machine maintenance')+'</button>':''}
       ${editable&&!token&&window.openExecution?'<button type="button" data-execution>'+t('متابعة التنفيذ','Execution tracking')+'</button>':''}
       ${editable&&window.openProductionPlan?'<button type="button" data-schedule>'+t('جدولة الإنتاج','Production schedule')+'</button>':''}
@@ -400,6 +401,7 @@
   document.addEventListener('click',e=>{
     const btn=e.target.closest('#sh500-stock button')
     if(!btn||busy)return
+    if(btn.hasAttribute('data-spares')&&!token){window.spareDesk.open();return}
     if(btn.hasAttribute('data-maintenance')&&!token){
       window.openMaintenance(key,factory)
       return

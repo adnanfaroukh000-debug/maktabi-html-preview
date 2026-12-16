@@ -24,8 +24,9 @@ const key='maktabi.sh500.offcuts.v1'
    let confirm=true
    p.on('dialog',box=>confirm?box.accept():box.dismiss())
    const open=async file=>{
-     await p.goto(base+lang+'/'+file+'.html#sh500-stock')
-     await p.waitForSelector('#sh500-stock:target')
+     const hash=file==='ledger-purchases'?'#spares':'#sh500-stock'
+     await p.goto(base+lang+'/'+file+'.html'+hash)
+     await p.waitForSelector(hash+':target')
      await p.evaluate(()=>document.fonts.ready)
      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),p.url())
    }
@@ -36,6 +37,12 @@ const key='maktabi.sh500.offcuts.v1'
      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),p.url())
    }
    const value=k=>p.locator('[data-cv="'+k+'"] strong').innerText()
+   if(process.env.SPARE_TESTS){
+     await require('./check-spares-ui.cjs')({p,open,lang,width})
+     assert.deepEqual(errors,[])
+     await context.close()
+     continue
+   }
    if(process.env.MAINTENANCE_TESTS){
      await require('./check-maintenance-ui.cjs')({p,open,lang,width})
      assert.deepEqual(errors,[])

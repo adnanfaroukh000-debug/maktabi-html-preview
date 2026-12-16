@@ -37,7 +37,7 @@ function ownerCosts(d,start,end,t,date){
   }
   const max=Math.max(1,...Object.values(c.drivers).map(Math.abs))
   function driver([key,v]){
-    const ref=key==='maintenance'?c.maintenanceRows.map(x=>eq(x.ref+' · '+x.machine)+' · '+date(x.date)+' · '+eq(n(x.parts)+' + '+n(x.service)+' = '+n(x.total))).join('<br>'):key==='execution'?c.shifts.map(x=>eq(x.ref)+' · '+date(x.date)+' · '+t(x.ar,x.en)+' · '+eq(n(x.labour)+' + '+n(x.depreciation)+' + '+n(x.energy)+' = '+n(x.total))).join('<br>'):key==='issued'?c.movements.map(m=>eq(m.ref+' · '+m.job+' · '+m.id+' · '+n(m.amount))).join('<br>'):key==='admin'?'OH-01':c.jobs.filter(b=>key!=='remake'||b.remakes).map(b=>'<a href="#sheet-'+b.id+'">'+b.id+'</a>').join(' · ')
+    const ref=key==='maintenance'?c.maintenanceRows.map(x=>eq([x.ref,x.machine,...(x.spareRefs||[])].join(' · '))+' · '+date(x.date)+' · '+eq(n(x.parts)+' + '+n(x.service)+' = '+n(x.total))).join('<br>'):key==='execution'?c.shifts.map(x=>eq(x.ref)+' · '+date(x.date)+' · '+t(x.ar,x.en)+' · '+eq(n(x.labour)+' + '+n(x.depreciation)+' + '+n(x.energy)+' = '+n(x.total))).join('<br>'):key==='issued'?c.movements.map(m=>eq(m.ref+' · '+m.job+' · '+m.id+' · '+n(m.amount))).join('<br>'):key==='admin'?'OH-01':c.jobs.filter(b=>key!=='remake'||b.remakes).map(b=>'<a href="#sheet-'+b.id+'">'+b.id+'</a>').join(' · ')
     const units={
       maintenance:t('قطع الغيار + الخدمة الخارجية عند الإقفال','Parts + external service at closure'),
       execution:t('العمالة + الإهلاك + الطاقة التقديرية لكل فترة','Labour + depreciation + estimated energy per interval'),

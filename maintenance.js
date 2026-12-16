@@ -12,9 +12,11 @@ const maintenance=(()=>{
  const money=v=>Number.isFinite(v)&&v>=0&&v<=1e7&&Math.abs(v*100-Math.round(v*100))<1e-6
  function replay(events,rows=[]){
   if(!Array.isArray(events))throw Error('invalid')
+  const spares=(typeof module==='undefined'?spareStore:require('./spare-store.js')).create()
   const orders=[]
   for(const e of events){
    const {action,ref}=e
+   if(action==='spare'){spares.apply(e,orders);continue}
    if(action==='create'){
     const {machine,start,end,type,project,note}=e
     if(!machines.includes(machine)||!types.includes(type)||typeof project!=='boolean'||typeof note!=='string'||note.length>120)throw Error('invalid')
@@ -22,10 +24,12 @@ const maintenance=(()=>{
    }else{
     const item=orders.find(x=>x.ref===ref)
     if(!item)throw Error('invalid')
+    if(item.reserved&&['finish','cancel'].includes(action))throw Error('reserved')
     if(action==='start'&&item.status==='planned')item.status='active'
     else if(action==='cancel'&&item.status==='planned')item.status='cancelled'
     else if(action==='finish'&&item.status==='active'){
      const {parts,service,end}=e
+     if(item.spareCents&&parts!==item.spareCents/100)throw Error('parts')
      if(!money(parts)||!money(service))throw Error('cost')
      Object.assign(item,{parts,service,end,status:'done',date:dates[Math.floor(end/1440)],total:(Math.round(parts*100)+Math.round(service*100))/100})
     }else throw Error('state')
@@ -43,7 +47,7 @@ const maintenance=(()=>{
    const minutes=rows.filter(x=>x.machine===machine&&x.reason==='run'&&x.start>=last).reduce((n,r)=>n+r.duration,0)
    return {machine,minutes,due:minutes>=480,remaining:Math.max(0,480-minutes)}
   })
-  return {orders,windows,costs,outages,meters}
+  return {orders,windows,costs,outages,meters,spares}
  }
  function read(rows){return replay(JSON.parse(localStorage.getItem(key)??'[]'),rows)}
  return {key,types,replay,read}
@@ -95,10 +99,12 @@ if(typeof window!=='undefined')window.openMaintenance=(stockKey,edit)=>{
    <br>${states[status]} · ${x.project?'SH-500':t('صيانة عامة','General maintenance')}
    <br>${stamp(x.start)} – ${stamp(x.end)}
    <p>${safe(x.note)}</p>
+   ${status!=='cancelled'?'<p>'+t('محجوز','Held')+' '+(x.reserved||0)+' · '+t('صافي صرف المخزن','Net stock issues')+' '+cash((x.spareCents||0)/100)+' <bdi>'+(x.spareRefs||[]).join(', ')+'</bdi></p>':''}
+   ${['active','planned'].includes(status)?'<a href="ledger-warehouse.html#sh500-stock">'+t('حجز وصرف قطع الغيار من المخزن','Reserve and issue spares in warehouse')+'</a>':''}
    ${status==='done'?`<b>${t('قطع غيار + خدمة','Parts + service')} · ${cash(x.parts)} + ${cash(x.service)} = ${cash(x.total)}</b>`:''}
    ${edit&&status==='planned'?`<button data-op="start">${t('بدء الصيانة','Start maintenance')}</button> <button data-op="cancel">${t('إلغاء الموعد','Cancel slot')}</button>`:''}
    ${edit&&status==='active'?`<form data-finish="${ref}"><fieldset><legend>${t('العودة الفعلية','Actual return')}</legend>${input('to',x.end)}
-    <label>${t('قطع الغيار بالجنيه','Parts EGP')}<input name="parts" type="number" min="0" max="10000000" step="0.01" required value="0"></label>
+    <label>${t('قطع خارجية أو صافي الصرف بالجنيه','External parts or stock issues EGP')}<input name="parts" type="number" min="0" max="10000000" step="0.01" required value="${(x.spareCents||0)/100}" ${x.spareCents?'readonly':''}></label>
     <label>${t('خدمة خارجية بالجنيه','External service EGP')}<input name="fee" type="number" min="0" max="10000000" step="0.01" required value="0"></label>
    </fieldset><button type="submit">${t('إقفال وتسجيل التكلفة','Close and record cost')}</button></form>`:''}</article>`
  }
@@ -147,7 +153,7 @@ if(typeof window!=='undefined')window.openMaintenance=(stockKey,edit)=>{
    else commit()
    draw(t('تم الحفظ وإعادة الجدولة.','Saved and rescheduled.'))
   }catch(error){
-   const errors={stale:t('تغيّر السجل. أعد فتح الصيانة.','Log changed. Reopen maintenance.'),overlap:t('يوجد أمر صيانة متداخل.','Maintenance orders overlap.'),running:t('يوجد تشغيل فعلي مسجل في الفترة.','Recorded production conflicts with this period.'),time:t('راجع التواريخ والأوقات. يجب أن تلي العودة بداية التوقف.','Check dates and times. Return must follow the start.')}
+   const errors={reserved:t('يوجد حجز معلّق. اصرف القطع أو فك الحجز من المخزن أولًا.','Issue or release reserved spares before closing or cancelling.'),stale:t('تغيّر السجل. أعد فتح الصيانة.','Log changed. Reopen maintenance.'),overlap:t('يوجد أمر صيانة متداخل.','Maintenance orders overlap.'),running:t('يوجد تشغيل فعلي مسجل في الفترة.','Recorded production conflicts with this period.'),time:t('راجع التواريخ والأوقات. يجب أن تلي العودة بداية التوقف.','Check dates and times. Return must follow the start.')}
    $('[role=status]').textContent=errors[error.message]||t('تعذر حفظ أمر الصيانة.','Could not save order.')
    box.scrollTop=0
   }finally{locked=false}
