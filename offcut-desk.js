@@ -314,6 +314,7 @@
       ${failed?'<p class="oc-error">'+warning+'</p>':''}
       <div class="oc-stats">${stat(t('فعلي','On hand'),s.onHand.length)}${stat(states.available,s.available.length)}${stat(states.reserved,s.reserved.length)}${stat(states.issued,s.issued.length)}</div>
       <p>${t('قيمة المخزون','Stock value')} ${money(s.stockValue)} · ${t('محمّل على الأوامر','Charged to orders')} ${money(s.charged)}</p>
+      ${editable&&!token&&window.openExecution?'<button type="button" data-execution>'+t('متابعة التنفيذ','Execution tracking')+'</button>':''}
       ${editable&&window.openProductionPlan?'<button type="button" data-schedule>'+t('جدولة الإنتاج','Production schedule')+'</button>':''}
       ${editable&&window.openSheetPlanner?'<button type="button" data-plan>'+t('تخطيط قص عدة قطع','Plan multiple cuts')+'</button>':''}
       ${current?`<h4>${t('اختر أمر متابعة بعد التسليم','Choose a follow-up order')}</h4>
@@ -360,6 +361,12 @@
     const save=()=>{
       const log=read()
       if(log.length!==revision)throw Error('stale')
+      if(entry.action==='start'&&typeof execution!=='undefined'){
+        try{
+          const config=JSON.parse(localStorage.getItem(productionPlan.key))||productionPlan.defaults()
+          entry.baseline=execution.baseline(d.replay(log),entry.job,config)
+        }catch{entry.baseline=null}
+      }
       const updated=log.concat(entry)
       const state=d.replay(updated)
       localStorage.setItem(key,JSON.stringify(updated))
@@ -381,6 +388,10 @@
   document.addEventListener('click',e=>{
     const btn=e.target.closest('#sh500-stock button')
     if(!btn||busy)return
+    if(btn.hasAttribute('data-execution')&&!token){
+      window.openExecution(key,factory)
+      return
+    }
     if(btn.hasAttribute('data-schedule')){
       window.openProductionPlan(d.stockAt(),!!token)
       return
