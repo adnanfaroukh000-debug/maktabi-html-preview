@@ -64,6 +64,14 @@ function supplierBook(history){
   }
   const bill=ref==='SUP-01'?original:bills.find(b=>b.id===ref)
   if(!bill||bill.voided||date<bill.last)throw Error('date')
+  if(op==='priority'){
+   if(amount===0){delete bill.condition;return}
+   if(!Number.isSafeInteger(amount)||amount<1||amount>bill.amount-bill.paid)throw Error('amount')
+   if(!valid(e.need)||e.need<date||e.need>d.shift(d.asOf,13)||!Number.isInteger(e.delay)||e.delay<1||e.delay>14)throw Error('date')
+   if(e.machine&&!d.machines.some(m=>m.id===e.machine))throw Error('machine')
+   bill.condition={need:e.need,delay:e.delay,machine:e.machine||'',threshold:bill.paid+amount}
+   return
+  }
   const common={bill:ref,date,due:bill.due,po:bill.po}
   if(op==='pay'){
    if(!Number.isSafeInteger(amount)||amount<1||amount>bill.amount-bill.paid)throw Error('amount')
@@ -117,7 +125,7 @@ const spareStore=(()=>{
   }
   function apply(e,orders){
    const {op,sku,qty,ref}=e
-   if(['invoice','pay','reverse','void','forecast','collect','refund'].includes(op))return accounts.apply(e)
+   if(['priority','invoice','pay','reverse','void','forecast','collect','refund'].includes(op))return accounts.apply(e)
    const item=items.find(x=>x.id===sku)
    if(!item||!Number.isInteger(qty)||qty<1||qty>10000)throw Error('quantity')
    const b=balance(item)

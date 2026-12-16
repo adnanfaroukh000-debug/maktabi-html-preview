@@ -11,6 +11,7 @@ for(const lang of ['ar','en'])for(const name of ['owner-dashboard','ledger-wareh
   if(!html.includes('spare-store.js'))html=html.replace('</head>',model+'<link rel="stylesheet" href="../production-plan.css"><script defer src="../production-plan.js"></script>'+(name==='ledger-purchases'?spareFiles:spareFiles.replace('<script defer src="../spare-desk.js"></script>',''))+'</head>')
   if(accounts.includes(name)&&!html.includes('supplier-desk.js'))html=html.replace('</head>','<script defer src="../supplier-desk.js"></script></head>')
   if(flows.includes(name)&&!html.includes('liquidity.js'))html=html.replace('</head>','<script defer src="../execution.js"></script><script defer src="../liquidity.js"></script></head>')
+  if(flows.includes(name)&&!html.includes('payment-priority.js'))html=html.replace('<script defer src="../liquidity.js"></script>','<script defer src="../payment-priority.js"></script><script defer src="../liquidity.js"></script>')
   fs.writeFileSync(file,html)
   continue
  }

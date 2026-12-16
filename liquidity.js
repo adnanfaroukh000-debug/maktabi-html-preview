@@ -8,7 +8,7 @@
  const cash=n=>`<bdi dir="ltr">${(n/100).toLocaleString('en-US',{maximumFractionDigits:2})}</bdi> ${t('ج.م','EGP')}`
  const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
  const date=(name,v,min,max)=>`<input name="${name}" type="date" required value="${v}" min="${min}" max="${max}">`
- const money=(name,v,max=1e11,min=0)=>`<input type="number" required name="${name}" step="0.01" value="${v/100}" min="${min/100}" max="${max/100}">`
+ const money=(name,v,max=1e11,min=0)=>`<input type="number" required name="${name}" step="0.01" value="${min&&v===0?'':v/100}" min="${min/100}" max="${max/100}">`
  const account=m=>m==='cash'?t('الخزنة','Cash'):t('البنك','Bank')
  const amount=(f,k)=>Math.round(Number(f[k].value)*100)
  const nav=`<nav class="spares-links"><a href="ledger-customers.html#liquidity">${t('العملاء','Customers')}</a><a href="treasury.html#liquidity">${t('الخزنة','Treasury')}</a><a href="ledger-suppliers.html#spare-accounts">${t('فواتير قطع الغيار','Spare parts bills')}</a><a href="owner-dashboard.html#owner-kpis">${t('المالك','Owner')}</a></nav>`
@@ -18,13 +18,18 @@
  const anchor=document.querySelector('#spare-accounts')
  if(anchor)anchor.before(panel)
  else document.querySelector('main').prepend(panel)
+ const shortcut=document.createElement('a')
+ shortcut.href='#payment-priority'
+ shortcut.id='payment-priority'
+ shortcut.textContent=t('أولويات سداد الموردين','Supplier payment priorities')
+ panel.append(shortcut)
  function load(){
   const raw=localStorage.getItem(key)
   const log=JSON.parse(raw??'[]')
   const service=maintenance.replay(log)
   const times=execution.report(JSON.parse(localStorage.getItem(lock)??'[]'),JSON.parse(localStorage.getItem(execution.key)??'[]')).rows
   d.loadJournal(JSON.parse(localStorage.getItem(lock)??'[]'),times,service)
-  return {raw,log,...service.spares.accounts}
+  return {raw,log,service,...service.spares.accounts}
  }
  function warning(r){
   const gap=r.firstGap,risk=r.firstRisk
@@ -38,7 +43,7 @@
    panel.querySelector('p').innerHTML=`<b>${warning(r)}</b><br>${t('السيولة الفعلية','Actual liquidity')} ${cash(r.opening)} · ${t('المتبقي على العميل','Receivable')} ${cash(r.ar)}`
   }catch{panel.querySelector('p').textContent=t('تعذرت قراءة الحركات المحلية.','Local journal unavailable.')}
  }
- function open(){
+ function open(prioritize=false){
   const box=document.createElement('dialog')
   box.className='pp-box spare-box flow-box'
   box.setAttribute('aria-labelledby','flow-title')
@@ -75,23 +80,26 @@
     <button>${t('حفظ التوقع المحلي','Save local forecast')}</button></form>
     <p>${t('أدخل المبالغ بالجنيه. اترك المبلغ صفرًا لاستبعاده. لا تضف فاتورة مورد محسوبة بالفعل.','Amounts in EGP. Use zero to exclude a movement. Do not enter supplier bills already included.')}</p></details>`
   }
-  function entry(op,ref,max,r){
+  function entry(op,ref,max,r,suggestion){
    const pay=op==='pay'
    const funding=state.entries.filter(x=>x.customer&&x.amount>0&&!x.reversed&&state.free(x)>0)
    return `<form data-flow="${op}" data-ref="${ref}">
     <label>${t('مرجع السند','Voucher ref.')}<input required name="code" dir="auto" maxlength="50"></label>
-    <label>${t('المبلغ بالجنيه','Amount EGP')}${money('amount',max,max,1)}</label>
-    <label>${t('الحساب','Account')}<select name="method"><option value="bank">${account('bank')}</option><option value="cash">${account('cash')}</option></select></label>
+    <label>${t('المبلغ بالجنيه','Amount EGP')}${money('amount',suggestion?(suggestion.bank||suggestion.cash||0):max,max,1)}</label>
+    <label>${t('الحساب','Account')}<select name="method"><option value="bank">${account('bank')}</option><option value="cash" ${suggestion?.cash&&!suggestion.bank?'selected':''}>${account('cash')}</option></select></label>
     <label>${t('تاريخ الحركة','Posting date')}${date('date',r.end,r.end,d.shift(d.asOf,13))}</label>
     ${pay?`<label>${t('ربط بتحصيل','Link receipt')}<select name="funding"><option value="">${t('الرصيد العام','General funds')}</option>${funding.map(x=>`<option value="${x.id}">${x.id} · ${account(x.method)} · ${state.free(x)/100}</option>`).join('')}</select></label>`:''}
     <button>${pay?t('سداد المورد','Pay supplier'):t('تسجيل التحصيل','Record receipt')}</button></form>`
   }
 
+  let proposal
   function draw(msg=''){
    box.innerHTML=`<header><h2 id="flow-title">${title} · SH-500</h2><button type="button" data-exit aria-label="${t('إغلاق','Close')}">×</button></header><p role="status"></p>`
    $('[data-exit]').onclick=()=>box.close()
    state=load()
    const r=d.forecast(),f=d.finance(d.first,r.end)
+   const config=JSON.parse(localStorage.getItem(productionPlan.key))||productionPlan.defaults()
+   proposal=paymentPriority.build(r,f,state.service,d.stockAt(),config)
    const tracked=state.entries.filter(x=>x.kind!=='bill')
    box.insertAdjacentHTML('beforeend',`${nav}
     <p>${t('محاكاة محلية بالجنيه. لا تحويلات حقيقية.','Local simulation in EGP. No funds are transferred.')} · ${account('cash')} ${cash(Math.round(f.cash.value*100))} · ${account('bank')} ${cash(Math.round(f.bank.value*100))}</p>
@@ -99,12 +107,7 @@
     ${projection(r)}
     <h3>INV-02 · ${t('متبقي العميل','Customer balance')} <b data-flow-ar>${cash(r.ar)}</b></h3>
     ${collector&&r.ar?entry('collect','INV-02',r.ar,r):''}
-    <h3>${t('مدفوعات الموردين','Supplier payments')} · ${cash(Math.round(f.ap.value*100))}</h3>
-    ${r.pending.map(b=>{
-     const bill=state.bills.find(x=>x.id===b.ref)
-     return `<article><strong><bdi>${b.ref}</bdi> · <bdi>${bill?safe(bill.vendor):t('مورد الخامات','Material supplier')}</bdi></strong> · ${cash(b.amount)} · <bdi>${b.due}</bdi>
-      ${treasury?entry('pay',b.ref,b.amount,r):t('السداد من شاشة الخزنة.','Pay from Treasury.')}</article>`
-    }).join('')||t('لا فواتير مفتوحة.','No open invoices.')}
+    ${renderPriority(proposal,r,entry,treasury)}
     <h3>${t('سندات المتابعة','Follow-up vouchers')}</h3>
     ${tracked.slice().reverse().map(x=>`<article data-flow-id="${x.id}"><bdi>${x.date} · ${x.id} · ${safe(x.code||x.original)}</bdi>
      <div>${x.customer?t('تحصيل','Receipt'):t('سداد','Payment')} · ${x.bill||'INV-02'} · ${account(x.method||(x.kind==='supplier'?'bank':'cash'))} · ${cash(x.amount)}</div>
@@ -112,12 +115,18 @@
      ${x.customer&&x.code&&!x.reversed?`<p>${t('غير مخصص','Unallocated')} · ${cash(state.free(x))}</p>`:''}
      ${x.reversed?`<bdi>${x.reversed}</bdi>`:x.code&&(x.customer?collector:treasury)?`<form data-flow="${x.customer?'refund':'reverse'}" data-ref="${x.customer?x.id:x.bill}" data-voucher="${x.id}"><button>${t('عكس السند في','Reverse as of')} ${r.end}</button></form>`:''}</article>`).join('')||t('لا توجد سندات جديدة.','No new vouchers.') }`)
    notice(msg)
+   if(prioritize){
+    const section=$('[data-priority]')
+    section.focus({preventScroll:true})
+    box.scrollTop=section.offsetTop-$('header').offsetHeight
+   }
   }
   box.onsubmit=async e=>{
    e.preventDefault()
    if(locked)return
    const form=e.target,f=form.elements,op=form.dataset.flow
    const event={action:'spare',op,ref:form.dataset.ref,date:f.date?.value||d.latest(),at:Date.now()}
+   if(op==='priority')Object.assign(event,{amount:amount(f,'threshold'),need:f.need.value,delay:Number(f.delay.value),machine:f.machine.value})
    if(op==='forecast')Object.assign(event,{days:+f.days.value,expected:amount(f,'expected'),reserve:amount(f,'reserve'),extra:amount(f,'extra'),promise:f.promise.value,outDate:f.outDate.value})
    if(op==='pay'||op==='collect')Object.assign(event,{code:f.code.value.trim(),amount:amount(f,'amount'),method:f.method.value,funding:f.funding?.value||''})
    if(op==='reverse')event.voucher=form.dataset.voucher
@@ -125,12 +134,15 @@
    try{
     const next=state.log.concat(event)
     const preview=maintenance.replay(next).spares.accounts
-    if(op!=='forecast'&&!confirm(form.querySelector('button').innerText+' · '+(event.ref||'')+' · '+event.date+' · '+(preview.entries.at(-1).amount/100).toFixed(2)+' EGP'))return
+    const advisory=['forecast','priority'].includes(op)
+    if(op==='pay'&&event.amount>proposal.rows.find(x=>x.ref===event.ref).allocated&&!confirm(t('المبلغ أكبر من المقترح وقد يؤثر على الاحتياطي أو دفعات أخرى. هل تتابع؟','Amount exceeds the suggestion and could displace other payments or reserves. Continue?')))return
+    if(!advisory&&!confirm(form.querySelector('button').innerText+' · '+(event.ref||'')+' · '+event.date+' · '+(preview.entries.at(-1).amount/100).toFixed(2)+' EGP'))return
     const save=()=>{
      if(localStorage.getItem(key)!==state.raw)throw Error('stale')
      localStorage.setItem(key,JSON.stringify(next))
      window.dispatchEvent(new Event('execution-updated'))
-     draw(t('تم الحفظ محليًا','Saved locally')+(op==='forecast'?'':' · '+preview.entries.at(-1).id))
+     prioritize=op==='priority'
+     draw(t('تم الحفظ محليًا','Saved locally')+(advisory?'':' · '+preview.entries.at(-1).id))
     }
     if(navigator.locks)await navigator.locks.request(lock,save)
     else save()
@@ -144,10 +156,11 @@
   try{draw()}catch{notice(t('تعذر فتح السجل.','Could not load journal.'))}
   box.showModal()
  }
- panel.querySelector('button').onclick=open
+ panel.querySelector('button').onclick=()=>open()
+ shortcut.onclick=e=>{e.preventDefault();open(true)}
  update()
  window.addEventListener('execution-updated',update)
- window.addEventListener('storage',e=>{if([key,lock,execution.key,null].includes(e.key)){document.querySelector('.flow-box[open]')?.close();update()}})
+ window.addEventListener('storage',e=>{if([key,lock,execution.key,productionPlan.key,null].includes(e.key)){document.querySelector('.flow-box[open]')?.close();update()}})
  window.addEventListener('pageshow',update)
- if(location.hash==='#liquidity')panel.scrollIntoView()
+ if(location.hash==='#liquidity'||location.hash==='#payment-priority')panel.scrollIntoView()
 })()

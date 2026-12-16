@@ -24,3 +24,12 @@
 .flow-box button,.flow-box input,.flow-box select{min-height:44px}
 .flow-box form{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:520px){.flow-box form,.flow-box .pp-counts{grid-template-columns:minmax(0,1fr)}.flow-box .pp-counts div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-inline:10px}}
+
+#payment-priority{display:inline-block;min-height:44px;padding:10px;text-decoration:underline;color:#761933;cursor:pointer;margin-inline-start:6px;margin-block:6px;scroll-margin-top:100px}
+.flow-box [data-priority]{scroll-margin-top:72px}
+.flow-box [data-ranked] details{margin-block:10px}
+.flow-box [data-ranked] summary{background:#f6edf1;color:#761933}
+.flow-box [data-ranked] a{display:inline-block;padding-block:10px;color:#761933;text-decoration:underline}
+
+.flow-box [data-impact] bdi{white-space:nowrap}
+.flow-box [data-impact]{line-height:1.8;color:#493541}

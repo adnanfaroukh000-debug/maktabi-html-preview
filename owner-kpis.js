@@ -142,10 +142,11 @@
  function liquidityAlert(){
    if(end!==d.latest())return ''
    const r=d.forecast(end)
-   if(!r.firstGap&&r.delayedGap)return '<p data-cash-alert><strong>'+t('عجز إذا تأخر التحصيل','Shortfall if collection slips')+' · '+date(r.delayedGap.date)+' · '+fmt(-r.delayedGap.without,2)+' '+money+'</strong> · <a href="treasury.html#liquidity">'+t('مراجعة السيولة','Review liquidity')+'</a></p>'
+   const link=' · <a href="treasury.html#payment-priority">'+t('أولويات السداد','Payment priorities')+'</a>'
+   if(!r.firstGap&&r.delayedGap)return '<p data-cash-alert><strong>'+t('عجز إذا تأخر التحصيل','Shortfall if collection slips')+' · '+date(r.delayedGap.date)+' · '+fmt(-r.delayedGap.without,2)+' '+money+'</strong> · <a href="treasury.html#liquidity">'+t('مراجعة السيولة','Review liquidity')+'</a>'+link+'</p>'
    const warning=r.firstGap||r.firstRisk
    const text=warning?t(r.firstGap?'عجز سيولة متوقع':'الرصيد دون الاحتياطي',r.firstGap?'Expected cash shortfall':'Below reserve')+' · '+date(warning.date)+' · '+fmt(((r.firstGap?0:r.reserve)-warning.before)/100,2)+' '+money:t('أدنى سيولة متوقعة','Lowest projected funds')+' · '+fmt(r.low/100,2)+' '+money
-   return '<p data-cash-alert><strong>'+text+'</strong> · <a href="treasury.html#liquidity">'+t('مراجعة التحصيل والتدفقات','Review cash forecast')+'</a></p>'
+   return '<p data-cash-alert><strong>'+text+'</strong> · <a href="treasury.html#liquidity">'+t('مراجعة التحصيل والتدفقات','Review cash forecast')+'</a>'+link+'</p>'
  }
  function actions(){
    const prompts=[]
