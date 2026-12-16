@@ -34,7 +34,7 @@
    return {...b,moves,paid,total,left:total-paid,age:d.days(b.due,asof)}
   }).sort((a,b)=>a.due.localeCompare(b.due))
   const amountWhere=fn=>bills.filter(fn).reduce((s,b)=>s+b.left,0)
-  return {entries,bills,total:amountWhere(()=>true),late:amountWhere(b=>b.age>0),soon:amountWhere(b=>b.age<=0&&b.age>=-7)}
+  return {entries:entries.filter(x=>!x.customer&&x.bill!=='SUP-01'),bills,total:amountWhere(()=>true),late:amountWhere(b=>b.age>0),soon:amountWhere(b=>b.age<=0&&b.age>=-7)}
  }
  function update(){
   try{
@@ -68,18 +68,20 @@
   }
   const type=x=>x.kind==='bill'?t('فاتورة','Bill'):x.kind==='supplierCash'?t('خزنة','Cash'):t('بنك','Bank')
   function invoice(b,editable){
+   const funding=state.entries.filter(x=>x.customer&&x.code&&!x.reversed&&state.free(x)>0)
    const stateName=!b.total?t('ملغاة','Voided'):!b.left?t('مسددة','Paid'):b.age>0?t('أيام التأخير ','Days overdue ')+b.age:b.age===0?t('تستحق اليوم','Due today'):b.paid?t('سداد جزئي','Part-paid'):t('مفتوحة','Open')
    const control=(op,text,ref='')=>`<form data-ap="${op}" data-ref="${b.id}" data-voucher="${ref}"><label>${t('تاريخ العكس','Reversal date')}${date(b.last,b.last)}</label><button>${text} ${ref}</button></form>`
    return `<article data-invoice="${b.id}" class="${b.left&&b.age>0?'pp-late':''}">
     <strong><bdi dir="auto">${safe(b.vendor)}</bdi> · <bdi>${safe(b.code)}</bdi> · ${stateName}</strong>
     <p><bdi>${b.id} · ${b.po} · ${b.lines.map(l=>l.id).join(' + ')}</bdi><br>${t('الفاتورة','Bill')} <bdi>${b.date}</bdi> · ${t('الاستحقاق','Due')} <bdi>${b.due}</bdi></p>
     ${t('القيمة','Total')} ${cash(b.amount)} · ${t('المسدّد','Paid')} ${cash(b.paid)} · <b data-balance>${t('المتبقي','Balance')} ${cash(b.left)}</b>
-    ${b.moves.filter(x=>x.kind!=='bill').map(x=>`<p><bdi>${x.date} · ${x.id} · ${safe(x.code||x.original)}</bdi> · ${type(x)} · ${cash(x.amount)}</p>${cashier&&editable&&x.code&&!x.reversed&&!b.voided?control('reverse',t('عكس سند','Reverse'),x.id):''}`).join('')}
+    ${b.moves.filter(x=>x.kind!=='bill').map(x=>`<p><bdi>${x.date} · ${x.id} · ${safe(x.code||x.original)} ${x.funding?' · '+x.funding:''}</bdi> · ${type(x)} · ${cash(x.amount)}</p>${cashier&&editable&&x.code&&!x.reversed&&!b.voided?control('reverse',t('عكس سند','Reverse'),x.id):''}`).join('')}
     ${cashier&&editable&&b.left?`<form data-ap="pay" data-ref="${b.id}">
      <label>${t('مرجع السداد','Payment ref.')}<input required maxlength="50" name="code" dir="auto"></label>
      <label>${t('المبلغ بالجنيه','Amount EGP')}${amount(b.left)}</label>
      <label>${t('تاريخ السداد','Paid on')}${date(b.last,b.last)}</label>
      <label>${t('من حساب','Pay from')}<select name="method"><option value="bank">${t('البنك','Bank')}</option><option value="cash">${t('الخزنة','Cash')}</option></select></label>
+     ${funding.length?'<label>'+t('ربط بتحصيل','Link receipt')+'<select name="funding"><option value="">'+t('الرصيد العام','General funds')+'</option>'+funding.map(x=>'<option value="'+x.id+'">'+x.id+' · '+(x.method==='cash'?t('الخزنة','Cash'):t('البنك','Bank'))+' · '+state.free(x)/100+'</option>').join('')+'</select></label>':''}
      <button>${t('تسجيل السداد','Post payment')}</button></form>`:''}
     ${accountant&&editable&&b.total&&!b.paid?control('void',t('إلغاء الفاتورة','Void invoice')):''}
    </article>`
@@ -151,7 +153,7 @@
     event.amount=Math.round(Number(values.get('amount'))*100)
    }
    if(op==='invoice')Object.assign(event,{due:values.get('due'),receipts:values.getAll('receipt')})
-   if(op==='pay')event.method=values.get('method')
+   if(op==='pay')Object.assign(event,{method:values.get('method'),funding:values.get('funding')||''})
    if(op==='reverse')event.voucher=form.dataset.voucher
    const commit=()=>{
     if(localStorage.getItem(key)!==state.raw)throw Error('stale')
@@ -173,6 +175,7 @@
      duplicate:t('راجع رقم الفاتورة المكرر لهذا المورد.','Check duplicate invoice number for this supplier.'),
      date:t('راجع تاريخ الفاتورة والاستحقاق وتسلسل السداد.','Check bill date, due date and payment sequence.'),
      amount:t('راجع الرصيد المتبقي.','Check the remaining balance.'),
+     linked:t('راجع رصيد التحصيل وتاريخه وحسابه.','Check the receipt date, account and unused amount.'),
      funds:t('رصيد الحساب غير كافٍ.','Insufficient account balance.'),
      voucher:t('تحقق من مرجع السداد وحالة السند.','Check payment reference and voucher status.')
     }

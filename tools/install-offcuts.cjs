@@ -3,12 +3,14 @@ const model='<script defer src="../showroom.js"></script>'
 const desk='<link rel="stylesheet" href="../offcut-desk.css"><script defer src="../sync-config.js"></script><script defer src="../offcut-desk.js"></script>'
 const spareFiles='<link rel="stylesheet" href="../spare-desk.css"><script defer src="../spare-store.js"></script><script defer src="../maintenance.js"></script><script defer src="../spare-desk.js"></script>'
 const accounts=['ledger-suppliers','ledger-treasury','ledger-today','treasury','ledger-purchases']
-for(const lang of ['ar','en'])for(const name of ['owner-dashboard','ledger-warehouse','ledger-factory','production',...accounts]){
+const flows=['ledger-dashboard','ledger-customers','treasury','ledger-treasury','ledger-today','ledger-suppliers']
+for(const lang of ['ar','en'])for(const name of ['owner-dashboard','ledger-warehouse','ledger-factory','production','ledger-dashboard','ledger-customers',...accounts]){
  const file=lang+'/'+name+'.html'
  let html=fs.readFileSync(file,'utf8')
- if(accounts.includes(name)){
+ if(accounts.includes(name)||flows.includes(name)){
   if(!html.includes('spare-store.js'))html=html.replace('</head>',model+'<link rel="stylesheet" href="../production-plan.css"><script defer src="../production-plan.js"></script>'+(name==='ledger-purchases'?spareFiles:spareFiles.replace('<script defer src="../spare-desk.js"></script>',''))+'</head>')
-  if(!html.includes('supplier-desk.js'))html=html.replace('</head>','<script defer src="../supplier-desk.js"></script></head>')
+  if(accounts.includes(name)&&!html.includes('supplier-desk.js'))html=html.replace('</head>','<script defer src="../supplier-desk.js"></script></head>')
+  if(flows.includes(name)&&!html.includes('liquidity.js'))html=html.replace('</head>','<script defer src="../execution.js"></script><script defer src="../liquidity.js"></script></head>')
   fs.writeFileSync(file,html)
   continue
  }

@@ -98,8 +98,8 @@
    if(current[k].op)return operational(k)
    const {rows,rule,value:n}=current[k]
    const deadline=['expected','overdue','ar'].includes(k)&&end>=d.deliveries.at(-1)[0]?d.due:['ap','payable'].includes(k)&&rows.length&&!rows.some(r=>r[7])?d.supplierDue:null
-   const minus={gross:['cost'],net:['cost','expense'],margin:['cost','expense'],ar:['receipt'],advance:['sale'],ap:['supplier','supplierCash'],
-     overdue:['receipt'],expected:['receipt'],payable:['supplier','supplierCash'],cash:['cashOut','supplierCash'],bank:['bankOut','expense','supplier'],
+   const minus={gross:['cost'],net:['cost','expense'],margin:['cost','expense'],ar:['receipt','customerCash'],advance:['sale'],ap:['supplier','supplierCash'],
+     overdue:['receipt','customerCash'],expected:['receipt','customerCash'],payable:['supplier','supplierCash'],cash:['cashOut','supplierCash'],bank:['bankOut','expense','supplier'],
      liquid:['cashOut','supplier','supplierCash','expense','bankOut'],netCash:['cashOut','supplier','supplierCash','expense','bankOut']}
    const dated=rule==='sum'||['net','gross','margin','netCash'].includes(rule)
    const notes=[]
@@ -138,6 +138,14 @@
      }).join('')
      return '<section><h3>'+name+'</h3>'+bars+'</section>'
    }).join('')+'</div>'
+ }
+ function liquidityAlert(){
+   if(end!==d.latest())return ''
+   const r=d.forecast(end)
+   if(!r.firstGap&&r.delayedGap)return '<p data-cash-alert><strong>'+t('عجز إذا تأخر التحصيل','Shortfall if collection slips')+' · '+date(r.delayedGap.date)+' · '+fmt(-r.delayedGap.without,2)+' '+money+'</strong> · <a href="treasury.html#liquidity">'+t('مراجعة السيولة','Review liquidity')+'</a></p>'
+   const warning=r.firstGap||r.firstRisk
+   const text=warning?t(r.firstGap?'عجز سيولة متوقع':'الرصيد دون الاحتياطي',r.firstGap?'Expected cash shortfall':'Below reserve')+' · '+date(warning.date)+' · '+fmt(((r.firstGap?0:r.reserve)-warning.before)/100,2)+' '+money:t('أدنى سيولة متوقعة','Lowest projected funds')+' · '+fmt(r.low/100,2)+' '+money
+   return '<p data-cash-alert><strong>'+text+'</strong> · <a href="treasury.html#liquidity">'+t('مراجعة التحصيل والتدفقات','Review cash forecast')+'</a></p>'
  }
  function actions(){
    const prompts=[]
@@ -254,6 +262,7 @@
    ${grid(['sales','cost','profit','margin'])}
    <div class="kp-balances"><h3>${t('الأرصدة في نهاية الفترة','Closing balances')}</h3>
    ${grid(['liquid','ar','ap','overdue'])}
+   ${liquidityAlert()}
    </div><details class="kp-more" ${expanded?"open":""}><summary>${t('تفاصيل الربح والسيولة والاستحقاقات','Profit, cash flow & deadlines')}</summary>
    ${grid(['gross','expense','received','paid','netCash','cash','bank','advance','expected','payable'])}</details>
    ${projectNote()}${projectReview()}

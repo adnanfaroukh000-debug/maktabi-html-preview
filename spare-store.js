@@ -2,14 +2,52 @@
 function supplierBook(history){
  const d=typeof showroom==='undefined'?require('./showroom.js'):showroom
  const entries=[],bills=[]
+ const opening=d.finance(d.first,d.asOf,[])
+ const original={id:'SUP-01',due:d.supplierDue,amount:Math.round(opening.ap.value*100),paid:0,last:d.asOf,po:'PO-01'}
+ const settings={days:14,reserve:0,expected:0,extra:0}
+ const customerLimit=Math.round(opening.ar.value*100)
  const valid=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&Number.isFinite(Date.parse(v))&&d.shift(v,0)===v
  const number=x=>typeof x==='string'&&x.trim()&&x.length<=50
  const norm=x=>x.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632)
  const sum=rs=>rs.reduce((a,r)=>a+r.amount,0)
+ const receipts=()=>entries.filter(x=>x.customer)
+ const free=r=>r.amount-sum(entries.filter(v=>v.funding===r.id))
+ function checkFunds(date,method,amount){
+  const cash=method==='cash'
+  const rows=entries.filter(r=>cash?['customerCash','supplierCash'].includes(r.kind):['receipt','supplier'].includes(r.kind))
+  for(const cutoff of new Set([date,...rows.filter(r=>r.date>date).map(r=>r.date)])){
+   const spent=rows.reduce((n,r)=>n+(r.date>cutoff?0:r.customer?-r.amount:r.amount),0)
+   if(spent+amount>Math.round(opening[method].value*100))throw Error('funds')
+  }
+ }
  function apply(e){
   const {op,date,ref,amount}=e
   if(!valid(date)||date<d.asOf||date>d.shift(d.asOf,13))throw Error('date')
   const serial=String(entries.length+1).padStart(3,'0')
+  if(op==='forecast'){
+   if(![7,14,30].includes(e.days)||![e.reserve,e.expected,e.extra].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=1e11))throw Error('amount')
+   if(e.expected>customerLimit-sum(receipts()))throw Error('amount')
+   for(const [v,when] of [[e.expected,e.promise],[e.extra,e.outDate]]){
+    if(v&&(!valid(when)||when<date||when>d.shift(date,30)))throw Error('date')
+   }
+   Object.assign(settings,{days:e.days,reserve:e.reserve,expected:e.expected,extra:e.extra,promise:e.promise,outDate:e.outDate,baseline:sum(receipts())})
+   return
+  }
+  if(op==='collect'||op==='refund'){
+   if(receipts().some(x=>x.date>date))throw Error('date')
+   if(op==='collect'){
+    if(!Number.isSafeInteger(amount)||amount<1||amount>customerLimit-sum(receipts()))throw Error('amount')
+    if(!['cash','bank'].includes(e.method)||!number(e.code)||entries.some(x=>x.code&&norm(x.code)===norm(e.code)))throw Error('voucher')
+    entries.push({customer:true,id:'CR-'+serial,kind:e.method==='cash'?'customerCash':'receipt',amount,date,code:e.code.trim(),method:e.method})
+   }else{
+    const r=receipts().find(v=>v.id===ref&&v.amount>0&&!v.reversed)
+    if(!r||free(r)!==r.amount)throw Error('linked')
+    checkFunds(date,r.method,r.amount)
+    r.reversed='CX-'+serial
+    entries.push({customer:true,id:r.reversed,kind:r.kind,amount:-r.amount,date,original:r.id,method:r.method})
+   }
+   return
+  }
   if(op==='invoice'){
    const {receipts,code,due}=e
    if(!Array.isArray(receipts)||!receipts.length||new Set(receipts).size!==receipts.length)throw Error('match')
@@ -24,34 +62,34 @@ function supplierBook(history){
    entries.push({id,bill:id,kind:'bill',date,due,amount,po})
    return
   }
-  const bill=bills.find(b=>b.id===ref)
+  const bill=ref==='SUP-01'?original:bills.find(b=>b.id===ref)
   if(!bill||bill.voided||date<bill.last)throw Error('date')
   const common={bill:ref,date,due:bill.due,po:bill.po}
   if(op==='pay'){
    if(!Number.isSafeInteger(amount)||amount<1||amount>bill.amount-bill.paid)throw Error('amount')
    if(!['cash','bank'].includes(e.method)||!number(e.code)||entries.some(x=>x.code&&norm(x.code)===norm(e.code)))throw Error('voucher')
-   const base=d.finance(d.first,d.asOf,[])[e.method].value
    const kind=e.method==='cash'?'supplierCash':'supplier'
-   const other=entries.filter(r=>r.kind===kind)
-   for(const cutoff of new Set([date,...other.filter(r=>r.date>date).map(r=>r.date)])){
-    if(sum(other.filter(r=>r.date<=cutoff))+amount>Math.round(base*100))throw Error('funds')
+   checkFunds(date,e.method,amount)
+   if(e.funding){
+    const r=receipts().find(x=>x.id===e.funding&&!x.reversed&&x.method===e.method&&x.date<=date)
+    if(!r||free(r)<amount||entries.some(x=>x.funding===e.funding&&x.date>date))throw Error('linked')
    }
-   entries.push({...common,id:'PV-'+serial,kind,amount,code:e.code.trim()})
+   entries.push({...common,id:'PV-'+serial,kind,amount,code:e.code.trim(),funding:e.funding})
    bill.paid+=amount
   }else if(op==='reverse'){
    const pv=entries.find(v=>v.bill===ref&&v.id===e.voucher&&v.code&&!v.reversed)
    if(!pv)throw Error('voucher')
    pv.reversed='RV-'+serial
-   entries.push({...common,id:pv.reversed,kind:pv.kind,amount:-pv.amount,original:pv.id})
+   entries.push({...common,id:pv.reversed,kind:pv.kind,amount:-pv.amount,original:pv.id,funding:pv.funding})
    bill.paid-=pv.amount
-  }else if(op==='void'&&!bill.paid){
+  }else if(op==='void'&&!bill.paid&&bill!==original){
    bill.voided='CN-'+serial
    entries.push({...common,id:bill.voided,kind:'bill',amount:-bill.amount})
    for(const r of bill.lines)delete r.invoice
   }else throw Error('state')
   bill.last=date
  }
- return {entries,bills,apply}
+ return {entries,bills,apply,settings,original,free}
 }
 // SH-500 local stock ledger. Integer units; all lot values are in piastres.
 const spareStore=(()=>{
@@ -79,7 +117,7 @@ const spareStore=(()=>{
   }
   function apply(e,orders){
    const {op,sku,qty,ref}=e
-   if(['invoice','pay','reverse','void'].includes(op))return accounts.apply(e)
+   if(['invoice','pay','reverse','void','forecast','collect','refund'].includes(op))return accounts.apply(e)
    const item=items.find(x=>x.id===sku)
    if(!item||!Number.isInteger(qty)||qty<1||qty>10000)throw Error('quantity')
    const b=balance(item)

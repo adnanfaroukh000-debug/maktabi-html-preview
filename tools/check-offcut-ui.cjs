@@ -23,10 +23,10 @@ const key='maktabi.sh500.offcuts.v1'
    p.on('pageerror',e=>errors.push(e.message))
    let confirm=true
    p.on('dialog',box=>confirm?box.accept():box.dismiss())
-   const open=async file=>{
+   const open=async (file,customHash)=>{
      const hash=file==='ledger-purchases'?'#spares':['ledger-suppliers','ledger-treasury','treasury','ledger-today'].includes(file)?'#spare-accounts':'#sh500-stock'
-     await p.goto(base+lang+'/'+file+'.html'+hash)
-     await p.waitForSelector(hash+':target')
+     await p.goto(base+lang+'/'+file+'.html'+(customHash||hash))
+     await p.waitForSelector((customHash||hash)+':target')
      await p.evaluate(()=>document.fonts.ready)
      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),p.url())
    }
@@ -37,6 +37,12 @@ const key='maktabi.sh500.offcuts.v1'
      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),p.url())
    }
    const value=k=>p.locator('[data-cv="'+k+'"] strong').innerText()
+   if(process.env.FLOW_TESTS){
+     await require('./check-liquidity-ui.cjs')({p,open,lang,width})
+     assert.deepEqual(errors,[])
+     await context.close()
+     continue
+   }
    if(process.env.SUPPLIER_TESTS){
      await require('./check-supplier-ui.cjs')({p,open,lang,width})
      assert.deepEqual(errors,[])

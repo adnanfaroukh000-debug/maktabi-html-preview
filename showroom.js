@@ -201,6 +201,7 @@ const showroom = (() => {
     const energy=cents(energyFor([0,kWh],power.tariff).cost)/100
     return {labour,depreciation,kWh,energy,total:cashSum([labour,depreciation,energy])}
   }
+  let forecastSettings={}
   let supplierEntries=[]
   let maintenanceCosts=[],outages=[]
   let timeRows=[]
@@ -208,6 +209,7 @@ const showroom = (() => {
   let journal=[]
   function loadJournal(entries,times=[],serviceLog={}){
     replay(entries)
+    forecastSettings=serviceLog.spares?.accounts?.settings||{}
     supplierEntries=serviceLog.spares?.accounts?.entries||[]
     maintenanceCosts=(serviceLog.costs||[]).map(r=>({...r}))
     outages=(serviceLog.outages||[]).map(({machine,start,end})=>({machine,start,end}))
@@ -253,7 +255,11 @@ const showroom = (() => {
   }
   function finance(start,end,spareEntries=supplierEntries){
     const vendorRows=spareEntries.filter(x=>x.date<=end).map(x=>{
-      const refs=[x.bill,x.po,x.original].filter(Boolean).join(' · ')+' · '+x.due
+      if(x.customer){
+        const label=x.kind==='customerCash'?['تحصيل نقدي','Cash receipt']:['تحصيل بنكي','Bank receipt']
+        return [x.date,x.id,x.kind,x.amount/100,(x.amount<0?'عكس ':'')+label[0]+' · INV-02',(x.amount<0?'Reverse ':'')+label[1]+' · INV-02']
+      }
+      const refs=[x.bill,x.po,x.original,x.funding].filter(Boolean).join(' · ')+' · '+x.due
       const title=x.kind==='bill'?['فاتورة قطع غيار','Spare parts bill']:x.kind==='supplierCash'?['سداد نقدي','Cash payment']:['سداد بنكي','Bank payment']
       return [x.date,x.id,x.kind,x.amount/100,(x.amount<0?'عكس ':'')+title[0]+' · '+refs,(x.amount<0?'Reverse ':'')+title[1]+' · '+refs,x.bill,x.due]
     })
@@ -277,12 +283,12 @@ const showroom = (() => {
     const sales=flow('sale'),cost=flow('cost'),expense=flow('expense')
     const gross=cashSum([sales.value,-cost.value]),net=cashSum([gross,-expense.value])
     const income=select(period,'sale','cost','expense')
-    const cash=cashSum([total(through,'cash'),-total(through,'cashOut','supplierCash')])
+    const cash=cashSum([total(through,'cash','customerCash'),-total(through,'cashOut','supplierCash')])
     const bank=cashSum([total(through,'receipt'),-total(through,'supplier','bankOut','expense')])
-    const cashRows=select(through,'cash','cashOut','supplierCash')
+    const cashRows=select(through,'cash','customerCash','cashOut','supplierCash')
     const bankRows=select(through,'receipt','supplier','bankOut','expense')
-    const arRows=select(through,'sale','receipt'),apRows=select(through,'bill','supplier','supplierCash')
-    const balance=total(through,'sale')-total(through,'receipt')
+    const arRows=select(through,'sale','receipt','customerCash'),apRows=select(through,'bill','supplier','supplierCash')
+    const balance=cashSum([total(through,'sale'),-total(through,'receipt','customerCash')])
     const ar=Math.max(0,balance),ap=cashSum([total(through,'bill'),-total(through,'supplier','supplierCash')])
     const upcoming=date=>date>end&&date<=shift(end,7)
     const payableBalance=test=>cashSum(apRows.filter(row=>test(row[7]||supplierDue)).map(row=>row[2]==='bill'?row[3]:-row[3]))
@@ -290,7 +296,7 @@ const showroom = (() => {
     const dueTotal=payableBalance(upcoming)
     const completed=end>=deliveries.at(-1)[0]
     const paid=flow('supplier','supplierCash','bankOut','cashOut','expense')
-    const received=flow('receipt')
+    const received=flow('receipt','customerCash')
     return {
       sales,cost,expense,
       gross:metric(gross,select(period,'sale','cost'),'gross'),
@@ -304,8 +310,42 @@ const showroom = (() => {
       expected:metric(completed&&upcoming(due)?ar:0,arRows,'expected'),
       payable:metric(dueTotal,dueRows,'payable'),
       received,paid,
-      netCash:metric(cashSum([received.value,-paid.value]),select(period,'receipt','supplier','supplierCash','bankOut','cashOut','expense'),'netCash')
+      netCash:metric(cashSum([received.value,-paid.value]),select(period,'receipt','customerCash','supplier','supplierCash','bankOut','cashOut','expense'),'netCash')
     }
+  }
+  // Forecast in piastres. Due payments precede unconfirmed receipts on the same date.
+  function forecast(end=latest(),entries=supplierEntries,plan=forecastSettings){
+    const f=finance(first,end,entries)
+    const opening=cents(f.liquid.value),ar=cents(f.ar.value),reserve=plan.reserve||0
+    const bills=new Map()
+    for(const row of f.ap.rows){
+      const ref=row[6]||'SUP-01'
+      const b=bills.get(ref)||{ref,due:row[7]||supplierDue,amount:0}
+      b.amount+=cents(row[3])*(row[2]==='bill'?1:-1)
+      bills.set(ref,b)
+    }
+    const received=sum(entries.filter(x=>x.customer&&x.date<=end).map(x=>x.amount))
+    const expected=Math.max(0,Math.min(ar,(plan.expected||0)-Math.max(0,received-(plan.baseline||0))))
+    const missed=expected>0&&plan.promise<end
+    const daysOut=[],pending=[...bills.values()].filter(x=>x.amount>0)
+    let balance=opening,low=opening,firstGap=null,firstRisk=null,without=opening
+    for(let i=0;i<=(plan.days||14);i++){
+      const date=shift(end,i)
+      const due=pending.filter(x=>x.due===date||(!i&&x.due<date))
+      const extra=plan.outDate===date?plan.extra:0
+      const payment=sum(due.map(x=>x.amount))+extra
+      const income=plan.promise===date?expected:0
+      const before=balance-payment
+      without-=payment
+      low=Math.min(low,before)
+      const row={date,opening:balance,due,extra,payment,income,before,close:before+income,without}
+      if(!firstGap&&before<0)firstGap=row
+      if(!firstRisk&&before<reserve)firstRisk=row
+      daysOut.push(row)
+      balance=row.close
+    }
+    const delayedGap=daysOut.find(x=>x.without<0)
+    return {end,opening,ar,expected,missed,reserve,low,firstGap,firstRisk,delayedGap,pending,days:daysOut,closing:balance,without}
   }
   // A status is open from its recorded start up to (but not including) its resolution.
   const events=[
@@ -416,6 +456,6 @@ const showroom = (() => {
       full:start<=batches[0].date&&end>=admin.date,
       margin:sales?profit/sales*100:null,markup:actual&&sales?profit/actual*100:null}
   }
-  return {latest,timeCost,workflow,checks,cutPlan,service,replay,loadJournal,stockAt,fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
+  return {forecast,latest,timeCost,workflow,checks,cutPlan,service,replay,loadJournal,stockAt,fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
 })()
 if(typeof module!=='undefined')module.exports=showroom
