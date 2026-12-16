@@ -1,6 +1,6 @@
 ;(()=>{
  const ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b
- const page=location.pathname.split('/').pop()
+ const page=showroom.pageFile(location.pathname)
  const warehouse=page==='ledger-warehouse.html',buyer=page==='ledger-purchases.html'
  const title=t('قطع غيار الماكينات','Machine spares')
  const stockKey=showroom.storageKey('maktabi.sh500.offcuts.v1')

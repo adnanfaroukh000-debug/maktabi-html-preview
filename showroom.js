@@ -1,6 +1,8 @@
 // Independent, fictional project ledger. Dates are Cairo calendar dates, amounts are whole EGP.
 const showroom = (() => {
   // A keeps the existing pilot journal. The selected workspace belongs to this tab.
+  // Sites removes .html from URLs while static file links keep it.
+  const pageFile=path=>path.split('/').pop().replace(/(\.html)?$/i,'.html')
   const pilotKey='maktabi.pilot.workspace'
   function activePilot(){
     if(typeof window==='undefined')return 'A'
@@ -480,7 +482,7 @@ const showroom = (() => {
       full:start<=batches[0].date&&end>=admin.date,
       margin:sales?profit/sales*100:null,markup:actual&&sales?profit/actual*100:null}
   }
-  return {pilot,pilotKey,activePilot,storageKey,forecast,latest,timeCost,workflow,checks,cutPlan,service,replay,loadJournal,stockAt,fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
+  return {pageFile,pilot,pilotKey,activePilot,storageKey,forecast,latest,timeCost,workflow,checks,cutPlan,service,replay,loadJournal,stockAt,fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
 })()
 if(typeof module!=='undefined')module.exports=showroom
 

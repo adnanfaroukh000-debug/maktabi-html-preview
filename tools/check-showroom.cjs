@@ -1,5 +1,8 @@
 const assert=require('node:assert/strict')
 const d=require('../showroom.js')
+for(const file of ['ledger-factory','production','ledger-warehouse','ledger-purchases','ledger-suppliers','ledger-customers','treasury','ledger-treasury']){
+ for(const suffix of ['', '.html'])assert.equal(d.pageFile('/ar/'+file+suffix),file+'.html')
+}
 const total=(a,b)=>Object.fromEntries(Object.entries(d.finance(a,b)).map(([k,m])=>[k,m.value]))
 const full=total(d.first,d.asOf)
 assert.deepEqual(full,{sales:530000,cost:399000,expense:10000,gross:131000,profit:121000,margin:121000/530000*100,cash:10000,bank:204000,liquid:214000,ar:50000,advance:0,ap:60000,overdue:50000,expected:0,payable:60000,received:480000,paid:286000,netCash:194000})

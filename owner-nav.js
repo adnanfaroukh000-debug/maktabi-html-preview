@@ -158,8 +158,9 @@
     status.setAttribute('role','status')
     const sections=[...nav.querySelectorAll('details')]
     let previous=null
+    const aliases={'ledger-factory':'المصنع التصنيع factory manufacturing'}
     const rows=sections.map((section,i)=>[...section.querySelectorAll('a')].map((link,j)=>({
-      link,key:normalize([...ownerSections[i].slice(0,2),...ownerSections[i][2][j].slice(1)].join(' '))
+      link,key:normalize([...ownerSections[i].slice(0,2),...ownerSections[i][2][j].slice(1),aliases[link.dataset.route]||''].join(' '))
     })))
     function filter(){
       const query=normalize(input.value)

@@ -1,7 +1,7 @@
 ;(()=>{
  const ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b,d=showroom
  const {key}=maintenance,lock=d.storageKey('maktabi.sh500.offcuts.v1')
- const page=location.pathname.split('/').pop()
+ const page=showroom.pageFile(location.pathname)
  const treasury=['treasury.html','ledger-treasury.html'].includes(page)
  const collector=page==='ledger-customers.html'||treasury
  const title=t('التحصيل والسيولة','Collections and liquidity')

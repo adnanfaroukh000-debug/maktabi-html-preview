@@ -25,12 +25,12 @@ const base=process.env.SITE||pathToFileURL(path.resolve('.')+path.sep).href
    await open()
    await menu.locator('summary').last().click()
    await menu.locator('[data-route="ledger-administration"]').click()
-   await p.waitForURL('**/ledger-administration.html')
+   await p.waitForURL(/\/ledger-administration(?:\.html)?$/)
    await fits()
    await open()
    await menu.locator('summary').first().click()
    await menu.locator('[data-route="ledger-dashboard"]').click()
-   await p.waitForURL('**/ledger-dashboard.html')
+   await p.waitForURL(/\/ledger-dashboard(?:\.html)?$/)
    await open()
    await menu.locator('summary').nth(10).click()
    await menu.locator('[data-route$="#delivery-dispatch"]').click()
@@ -40,7 +40,7 @@ const base=process.env.SITE||pathToFileURL(path.resolve('.')+path.sep).href
 
    assert.equal(await p.locator('.owner-path [aria-current]').innerText(),lang==='ar'?'تنسيق التسليم':'Dispatch')
    await p.locator('.owner-path a').first().click()
-   await p.waitForURL('**/owner-dashboard.html')
+   await p.waitForURL(/\/owner-dashboard(?:\.html)?$/)
    if(width>=1024){
      await p.locator('.owner-toggle').click()
      assert.equal(await menu.count(),0)
@@ -50,6 +50,8 @@ const base=process.env.SITE||pathToFileURL(path.resolve('.')+path.sep).href
 
    await open()
    const search=menu.locator('input')
+   await search.fill(lang==='ar'?'المصنع':'factory')
+   assert.equal(await menu.locator('a[data-route="ledger-factory"]:visible').count(),1)
    await search.fill('zzzzz')
    assert.equal(await menu.locator('details:visible').count(),0)
    assert.ok(await menu.locator('[role=status]').innerText())

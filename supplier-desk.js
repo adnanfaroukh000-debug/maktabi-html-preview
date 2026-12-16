@@ -1,6 +1,6 @@
 ;(()=>{
  const d=showroom,ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b
- const page=location.pathname.split('/').pop()
+ const page=showroom.pageFile(location.pathname)
  const accountant=page==='ledger-suppliers.html',cashier=['treasury.html','ledger-treasury.html'].includes(page)
  const {key}=maintenance,lock=d.storageKey('maktabi.sh500.offcuts.v1')
  const safe=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')

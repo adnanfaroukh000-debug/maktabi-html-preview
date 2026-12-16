@@ -25,7 +25,7 @@ module.exports=async({p,open,lang,width})=>{
  const observe=async value=>{
   if(monitor)await monitor.locator('[data-cv=actual] strong').filter({hasText:value}).waitFor()
  }
- if(monitor)await monitor.goto(p.url().replace('ledger-factory.html','owner-dashboard.html'))
+ if(monitor)await monitor.goto(p.url().replace('/ledger-factory','/owner-dashboard'))
  await observe('409,800')
  await show()
  await fits()

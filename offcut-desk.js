@@ -4,7 +4,7 @@
   const d=showroom,key=d.storageKey('maktabi.sh500.offcuts.v1')
   const ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b
   const money=v=>'<bdi dir="ltr">'+v.toLocaleString('en-US')+'</bdi> '+t('ج.م','EGP')
-  const page=location.pathname.split('/').pop()
+  const page=showroom.pageFile(location.pathname)
   const read=()=>JSON.parse(localStorage.getItem(key)??'[]')
   let failed=false,busy=false,selected=d.service[0].id,message=''
   const pairingKey='maktabi.sh500.sync.v1'
