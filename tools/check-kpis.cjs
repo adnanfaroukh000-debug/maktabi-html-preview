@@ -22,6 +22,7 @@ try{
    if(width<1024){
      assert.equal(await p.locator('header.sticky .static-reference-bar').count(),0)
      assert.equal(await p.locator('header.sticky + .static-reference-bar').count(),1)
+     assert.ok(await p.locator('header.sticky + .static-reference-bar').evaluate(el=>el.offsetHeight<150))
      assert.ok(await p.locator('header.sticky>div:first-child>span.truncate').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
    }
    for(const link of await p.locator('h1 ~ a[href^="#"]').all()){
