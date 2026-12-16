@@ -249,3 +249,73 @@
   main:has([data-report]) thead {display:table-header-group}
   main:has([data-report]) .report-table-wrap {overflow:visible}
 }
+
+/* Retain the existing palette and outer surfaces. Give secondary text and
+   embedded tables a little more room in both reading directions. */
+@media screen {
+  :is(aside,.static-drawer-panel) .text-sidebar-muted.font-medium {
+    font-size: .8125rem;
+    line-height: 1.45;
+  }
+  main ul.divide-y.border { padding: .5rem; }
+  main ul.divide-y.border > li > a.p-4 { padding: .75rem .5rem; }
+  main > .mt-16.grid.border-t { padding: 2rem 1rem; }
+  main > .border.bg-card:has(>table.table-fixed),
+  main .overflow-x-auto.border.bg-card:has(>table) { padding: .5rem; }
+
+  /* These screens have three heading levels, including embedded forms. */
+  main:has(#invoice-collection, #role-permissions-title, #sales-follow-up, #quality-inspection, #approvals-title) h2,
+  main:has(#owner-cost-summary) h2.text-lg,
+  main .ledger-body:has(> #employment, > #warehouse-receiving) h2,
+  main:has(section#subprojects) h2,
+  main .ledger-body:has(> #weekly-cash) h2 {
+    font-size: 1.25rem;
+    line-height: 1.4;
+    font-weight: 700;
+  }
+  main:has(section#subprojects) form > h2,
+  main:has(#approvals-title) h3,
+  main:has(section#subprojects) h3,
+  main .ledger-body:has(> #weekly-cash) h3 {
+    font-size: 1rem;
+    line-height: 1.5;
+    font-weight: 600;
+  }
+
+  /* Tables and disclosures belong to the surrounding ledger section. */
+  main .ledger-body .list,
+  main .sales-table,
+  main section.min-w-0.border.bg-card:has(#owner-recent-projects, #owner-cost-summary) { padding: .5rem; }
+  main .sales-table { border-block: 1px solid var(--border); }
+  main .border-b:has(> #audit-events) { padding: 1rem 1.25rem; }
+  main .ledger-body :is(article,details,section) > :is(.list,details,article) {
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    border-radius: 0;
+    padding: .5rem;
+    margin-block: .5rem;
+  }
+  main .ledger-body :is(article,details,section) > :is(details,article) {
+    border-block-start: 1px solid var(--border);
+    padding: .75rem .5rem;
+  }
+  main .ledger-body :is(article,details,section) > details > summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+/* Reserve the photo width when the two price columns share a narrow screen. */
+@media screen and (max-width: 359px) {
+  main :is(.overflow-x-auto, .bg-card) > table.table-fixed col.w-24 { width: 5.25rem; }
+  html[lang=en] main table.table-fixed th[scope=row].p-3 { padding-inline: .1875rem; }
+}
+@media screen and (max-width: 639px) {
+  main table.table-fixed :is(th, td) { overflow-wrap: anywhere; }
+  /* Keep “manufacturing” whole at the default text size. */
+  html[lang=en] main table.table-fixed col.w-24:last-child { width: 6.25rem; }
+  html[lang=en] main table.table-fixed col.w-6 { width: 1.25rem; }
+  html[lang=en] main table.table-fixed th[scope=row] :is(button:has(>img),span[role=img]) { max-width: 100%; }
+  html[lang=en] main table.table-fixed th[scope=row] img { max-width: 100%; }
+}
