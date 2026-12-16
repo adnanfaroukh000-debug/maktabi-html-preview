@@ -157,3 +157,33 @@ main:has(#owner-kpis) .owner-path{margin-bottom:.4rem}
 .project-review ol li{display:flex;gap:.5rem 1rem;flex-wrap:wrap;padding:.5rem;border-inline-start:2px solid var(--line)}
 .project-review time{min-width:7rem;color:var(--sub)}
 #owner-kpis .project-review .review-ref{font:inherit;font-weight:650;color:var(--wine);background:transparent;border:0;text-decoration:underline;text-underline-offset:.18em;min-height:2.5rem;padding:.15rem}
+
+.kp-period span{display:block}
+.kp-cash{display:inline-block}
+.kp-cash,.kp-contract bdi,.kp-head bdi{white-space:nowrap}
+#owner-kpis progress,section[aria-labelledby="owner-cost-summary"] progress{
+  appearance:none;border:0;background:#eee8ec;border-radius:12px;overflow:hidden
+}
+#owner-kpis progress::-webkit-progress-bar,section[aria-labelledby="owner-cost-summary"] progress::-webkit-progress-bar{background:#eee8ec}
+#owner-kpis progress::-webkit-progress-value,section[aria-labelledby="owner-cost-summary"] progress::-webkit-progress-value{background:#187450}
+#owner-kpis progress::-moz-progress-bar,section[aria-labelledby="owner-cost-summary"] progress::-moz-progress-bar{background:#187450}
+@media screen and (max-width:639px){
+  #main-content:has(#owner-kpis) h1{grid-column:1/-1}
+  #main-content:has(#owner-kpis) div:has(>h1 + p ~ a[href="#cost-review"]),
+  section[aria-labelledby="owner-shortcuts"]>div{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem .5rem}
+  #main-content:has(#owner-kpis) h1 ~ a,section[aria-labelledby="owner-shortcuts"]>div>a{
+    margin:0;justify-content:center;text-align:center;min-height:44px;text-wrap:balance;line-height:1.45;padding:.25rem;font-size:.9rem
+  }
+  #main-content:has(#owner-kpis) h1 ~ a:last-child:nth-of-type(odd),section[aria-labelledby="owner-shortcuts"]>div>a:first-child:nth-last-child(odd){grid-column:1/-1}
+  .kp-period{font-size:.88rem;line-height:1.75;text-wrap:balance}
+  .kp-modes button{min-height:44px;flex:1 0 auto}
+  .kp-contract span{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem}
+  .kp-progress{gap:.5rem}
+  .kp-actions section>button{width:100%;min-height:44px}
+  .kp-card strong{font-size:clamp(1rem,5.2vw,1.25rem)}
+  .kp-card small{font-size:.8rem}
+  #project-review li{line-height:1.8}
+  #project-review .review-ref{unicode-bidi:isolate;direction:ltr}
+  #resource-costs>strong{display:block;text-align:center;line-height:1.8}
+  #owner-kpis .kp-grid{grid-auto-rows:1fr}
+}

@@ -18,6 +18,21 @@ try{
    const mode=k=>root.locator('[data-mode="'+k+'"]').click()
    const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
    await root.waitFor()
+   await p.evaluate(()=>document.fonts.ready)
+   if(width<1024){
+     assert.equal(await p.locator('header.sticky .static-reference-bar').count(),0)
+     assert.equal(await p.locator('header.sticky + .static-reference-bar').count(),1)
+     assert.ok(await p.locator('header.sticky>div:first-child>span.truncate').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+   }
+   for(const link of await p.locator('h1 ~ a[href^="#"]').all()){
+     const target=await link.getAttribute('href')
+     await link.click()
+     await p.locator(target+':target').waitFor()
+     assert.ok(await p.locator(target).evaluate(el=>{
+       const y=el.getBoundingClientRect().top
+       return y>=document.querySelector('header.sticky').getBoundingClientRect().bottom-1&&y<innerHeight
+     }),lang+' '+width+' '+target)
+   }
    await fits()
    const brief=root.locator('#project-review')
    assert.deepEqual(await brief.locator('dd bdi').allTextContents(),['530,000','409,000','121,000','-39,000'])

@@ -86,7 +86,7 @@
    const a=current[k].value,b=prior[k].value
    if(!compare||b==null||a==null)return t('لا توجد مقارنة','No comparison')
    if(a===b)return t('دون تغير','Unchanged')
-   if(b===0&&!unit(k))return t('السابق صفر','Previous zero')
+   if(b===0&&!unit(k))return t('الفترة السابقة 0','Previous period: 0')
    const n=unit(k)?a-b:(a-b)/Math.abs(b)*100
    return '<bdi dir="ltr">'+(n>0?'+':'')+fmt(n)+(unit(k)?t(' نقطة',' pp'):'%')+'</bdi>'
  }
@@ -153,7 +153,7 @@
  function actions(){
    const prompts=[]
    const add=(key,a,b)=>prompts.push(`<section><div><strong>${label(key)} · ${value(key,current[key].value)} ${current[key].op?'':money}</strong>
-     <p>${t(a,b)}</p></div><button data-key="${key}">${t('مراجعة المستندات','Review records')}</button></section>`)
+     <p>${t(a,b)}</p></div><button data-key="${key}">${key==='overdue'?t('مراجعة التحصيل','Review collections'):['ap','payable'].includes(key)?t('مراجعة مستحقات الموردين','Review supplier dues'):t('مراجعة المستندات','Review records')}</button></section>`)
    if(current.overdue.value)add('overdue',
      'تأخرت الدفعة النهائية '+d.days(d.due,end)+' أيام. على مسؤول التحصيل تأكيد موعد السداد قبل الاعتماد على المبلغ في دفعات المورد.',
      'The final payment is '+d.days(d.due,end)+' days overdue. Collections should confirm a payment date before allocating funds to suppliers.')
@@ -174,7 +174,7 @@
  function projectReview(){
    if(end<d.events[0][0])return '<p id="project-review">'+t('لم يبدأ مشروع المعرض بعد.','The showroom project has not started yet.')+'</p>'
    const c=d.costing(d.first,end),f=d.finance(d.first,end),o=d.operations(end)
-   const cash=n=>'<bdi>'+n.toLocaleString('en-US',{maximumFractionDigits:2})+'</bdi> '+money
+   const cash=n=>'<span class="kp-cash"><bdi dir="ltr">'+n.toLocaleString('en-US',{maximumFractionDigits:2})+'</bdi> '+money+'</span>'
    const item=(label,n)=>'<div><dt>'+label+'</dt><dd>'+cash(n)+'</dd></div>'
    const titles={
      start:t('بدء التشغيل','Started'),submit:t('إرسال للفحص','Submitted for inspection'),
@@ -207,13 +207,13 @@
    if(f.ap.value>0)decisions.push(note('AP','ap',t('مستحقات الموردين ','Outstanding supplier balances ')+cash(f.ap.value)))
    if(c.remakeCost)decisions.push(note('QC-02 / QC-04','#review-QC-02',t('إعادة التصنيع كلّفت ','Remakes cost ')+cash(c.remakeCost)+t('. افحص أول قطعة قبل استكمال الدفعة.','. Inspect the first piece before completing the batch.')))
    if(o.shortage.value)decisions.push(note('PO-01','shortage',t('تأكيد موعد توريد الألواح الناقصة قبل بدء التشغيل.','Confirm arrival of outstanding boards before starting work.')))
-   if(o.delay.value>0)decisions.push(note('INV-02','delay',t('تأخر التسليم بالأيام','Delivery delay in days')+' · '+o.delay.value+t('. راجع مهلة التوريد والفحص قبل تثبيت الموعد التالي.','. Review procurement and inspection lead times before committing to the next deadline.')))
+   if(o.delay.value>0)decisions.push(note('INV-02','delay',t('مدة التأخير (بالأيام)','Delivery delay (days)')+' '+o.delay.value+t('. راجع مهلة التوريد والفحص قبل تثبيت الموعد التالي.','. Review procurement and inspection lead times before committing to the next deadline.')))
    const stock=c.inventory
    return `<section id="project-review" class="project-review" tabindex="-1">
      <h3>${t('الملخص التنفيذي','Executive summary')} · SH-500</h3><p data-pilot-report dir="auto"></p>
      <p>${t('من بداية المشروع حتى ','Project to date through ')}${date(end)} · ${t('محسوب من سجلات المحاكاة','Calculated from demo records')}</p>
      <dl>${item(t('المبيعات','Sales'),c.sales)}${item(t('التكلفة شاملة الإدارة','Cost incl. administration'),c.actual)}${item(t('صافي الربح','Net profit'),c.profit)}${item(t('فرق الربح عن الموازنة المناظرة','Profit vs matched budget'),c.delta)}</dl>
-     <p>${t('المسلّم من أصل 20 قطعة','Delivered out of 20 pieces')} · ${o.shipped.value} · ${t('المحصّل','Collected')} ${cash(f.received.value)} · ${t('المدفوع','Paid')} ${cash(f.paid.value)}</p>
+     <p>${t('تم تسليم','Delivered')} ${o.shipped.value} ${t('من 20 قطعة','of 20 pieces')} · ${t('المحصّل','Collected')} ${cash(f.received.value)} · ${t('المدفوع','Paid')} ${cash(f.paid.value)}</p>
      ${c.timeTotal?'<p>'+t('تكلفة الوقت ضمن الإجمالي','Time included in total')+' · '+cash(c.timeTotal)+' · <a href="#sh500-stock">'+t('سجل التنفيذ','Execution log')+'</a></p>':''}
      ${decisions.length?'<ul>'+decisions.join('')+'</ul>':''}
      <details><summary>${t('العقد وسجل التعديل','Contract and change history')}</summary>
@@ -232,9 +232,9 @@
    const contract=d.original+(changed?d.extra:0)
    const total=d.finance(d.first,end)
    const progress=current.progress.value
-   return `<div class="kp-contract"><span>${t('العقد','Contract')} <bdi>${fmt(d.original)}</bdi>${changed?' + <bdi>'+fmt(d.extra)+'</bdi> (CO-01) = <bdi>'+fmt(contract)+'</bdi>':''}</span>
+   return `<div class="kp-contract"><span>${t('العقد','Contract')} <bdi dir="ltr">${fmt(d.original)}${changed?' + '+fmt(d.extra)+' = '+fmt(contract):''}</bdi>${changed?' <bdi>(CO-01)</bdi>':''}</span>
      <span>${t('إجمالي المحصّل منذ البداية','Total receipts to date')} <bdi>${fmt(total.received.value)}</bdi> · <bdi>${fmt(total.received.value*100/contract)}%</bdi></span></div>
-     ${progress===null?'':'<div class="kp-progress"><span>'+t('إنجاز الإنتاج','Production progress')+'</span><progress max="100" value="'+progress+'"></progress>'+value('progress',progress)+'</div>'}`
+     ${progress===null?'':'<div class="kp-progress"><span>'+t('إنجاز الإنتاج','Production progress')+'</span><progress aria-label="'+t('إنجاز الإنتاج','Production progress')+'" max="100" value="'+progress+'"></progress>'+value('progress',progress)+'</div>'}`
  }
  function configure(){
    const options=document.createElement('details')
@@ -260,7 +260,11 @@
    const [p,q]=d.previous(a,b)
    compare=p>=d.first
    current={...d.finance(a,b),...d.operations(b)};prior={...d.finance(p,q),...d.operations(q)}
-   $('.kp-period').textContent=date(a)+' – '+date(b)+' · '+(compare?t('مقارنةً بـ ','Compared with ')+date(p)+' – '+date(q):t('لا تتوفر فترة سابقة كاملة','No complete comparison period'))
+   const rangeText=(from,to)=>from===to?date(from):date(from)+' – '+date(to)
+   const period=$('.kp-period')
+   const comparison=document.createElement('span')
+   comparison.textContent=compare?t('مقارنةً بـ ','Compared with ')+rangeText(p,q):t('لا تتوفر فترة سابقة كاملة','No complete comparison period')
+   period.replaceChildren(rangeText(a,b),comparison)
    $('.kp-results').innerHTML=`
    <h3>${t('نتائج الفترة','Period results')}</h3>
    ${grid(['sales','cost','profit','margin'])}

@@ -97,7 +97,7 @@ function ownerCosts(d,start,end,t,date){
         ${metric('net',t('صافي زيادة التكلفة','Net extra cost'),num(c.actual-before))}
       </div>
       <p>${t('التكلفة الأساسية + الكهرباء + الإهلاك − البواقي المستردة + صافي الصرف + وقت المتابعة + الصيانة','Base cost + electricity + depreciation − recovery + net issues + follow-up time + maintenance')}</p>
-      <strong>${eq(n(before)+' + '+n(c.energy)+' + '+n(c.depreciation)+' − '+n(c.credit)+' + '+n(c.issuedCost)+' + '+n(c.timeTotal)+' + '+n(c.maintenanceTotal)+' = '+n(c.actual))}</strong>
+      <strong>${eq(n(before)+[c.energy,c.depreciation,-c.credit,c.issuedCost,c.timeTotal,c.maintenanceTotal].filter(v=>v!==0).map(v=>(v<0?' − ':' + ')+n(Math.abs(v))).join('')+' = '+n(c.actual))}</strong>
       <p>${t('الموازنة المعتمدة لم تتضمّن هذه البنود. يظهر أثرها كاملًا في فرق الربح.','The approved budget excluded these items. Their full impact is reflected in profit variance.')}</p>
       <details class="rc-power"><summary>${t('قراءات عداد التشغيل','Production meter readings')} · ${num(c.kWh)} ${t('ك.و.س','kWh')}</summary>
         <p>${t('القراءة النهائية ناقص الابتدائية، مضروبة في تعريفة الكيلوواط ساعة.','Closing less opening meter reading, multiplied by the rate per kWh.')}</p>
