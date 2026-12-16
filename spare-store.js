@@ -1,3 +1,58 @@
+// Amounts are piastres. Only matched goods receipts create payable invoices.
+function supplierBook(history){
+ const d=typeof showroom==='undefined'?require('./showroom.js'):showroom
+ const entries=[],bills=[]
+ const valid=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&Number.isFinite(Date.parse(v))&&d.shift(v,0)===v
+ const number=x=>typeof x==='string'&&x.trim()&&x.length<=50
+ const norm=x=>x.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632)
+ const sum=rs=>rs.reduce((a,r)=>a+r.amount,0)
+ function apply(e){
+  const {op,date,ref,amount}=e
+  if(!valid(date)||date<d.asOf||date>d.shift(d.asOf,13))throw Error('date')
+  const serial=String(entries.length+1).padStart(3,'0')
+  if(op==='invoice'){
+   const {receipts,code,due}=e
+   if(!Array.isArray(receipts)||!receipts.length||new Set(receipts).size!==receipts.length)throw Error('match')
+   const lines=receipts.map(id=>history.find(h=>h.id===id&&h.op==='receive'))
+   if(lines.some(r=>!r||r.invoice||r.date>date||r.ref!==lines[0].ref)||amount!==sum(lines))throw Error('match')
+   const {vendor,ref:po}=lines[0]
+   if(!number(code)||bills.some(b=>!b.voided&&norm(b.vendor)===norm(vendor)&&norm(b.code)===norm(code)))throw Error('duplicate')
+   if(!valid(due)||due<date)throw Error('date')
+   const id='AP-'+serial
+   for(const r of lines)r.invoice=id
+   bills.push({id,code:code.trim(),vendor,po,date,due,amount,lines,paid:0,last:date})
+   entries.push({id,bill:id,kind:'bill',date,due,amount,po})
+   return
+  }
+  const bill=bills.find(b=>b.id===ref)
+  if(!bill||bill.voided||date<bill.last)throw Error('date')
+  const common={bill:ref,date,due:bill.due,po:bill.po}
+  if(op==='pay'){
+   if(!Number.isSafeInteger(amount)||amount<1||amount>bill.amount-bill.paid)throw Error('amount')
+   if(!['cash','bank'].includes(e.method)||!number(e.code)||entries.some(x=>x.code&&norm(x.code)===norm(e.code)))throw Error('voucher')
+   const base=d.finance(d.first,d.asOf,[])[e.method].value
+   const kind=e.method==='cash'?'supplierCash':'supplier'
+   const other=entries.filter(r=>r.kind===kind)
+   for(const cutoff of new Set([date,...other.filter(r=>r.date>date).map(r=>r.date)])){
+    if(sum(other.filter(r=>r.date<=cutoff))+amount>Math.round(base*100))throw Error('funds')
+   }
+   entries.push({...common,id:'PV-'+serial,kind,amount,code:e.code.trim()})
+   bill.paid+=amount
+  }else if(op==='reverse'){
+   const pv=entries.find(v=>v.bill===ref&&v.id===e.voucher&&v.code&&!v.reversed)
+   if(!pv)throw Error('voucher')
+   pv.reversed='RV-'+serial
+   entries.push({...common,id:pv.reversed,kind:pv.kind,amount:-pv.amount,original:pv.id})
+   bill.paid-=pv.amount
+  }else if(op==='void'&&!bill.paid){
+   bill.voided='CN-'+serial
+   entries.push({...common,id:bill.voided,kind:'bill',amount:-bill.amount})
+   for(const r of bill.lines)delete r.invoice
+  }else throw Error('state')
+  bill.last=date
+ }
+ return {entries,bills,apply}
+}
 // SH-500 local stock ledger. Integer units; all lot values are in piastres.
 const spareStore=(()=>{
  const catalog=[
@@ -10,6 +65,7 @@ const spareStore=(()=>{
    id,ar,en,machine,opening,min,target,price,lots:[{source:'OPEN',qty:opening,price}],allocations:[],requests:[]
   }))
   const history=[]
+  const accounts=supplierBook(history)
   function balance(item){
    const sum=(xs,fn)=>xs.reduce((a,x)=>a+fn(x),0)
    const stock=sum(item.lots,x=>x.qty),value=sum(item.lots,x=>x.qty*x.price)
@@ -23,6 +79,7 @@ const spareStore=(()=>{
   }
   function apply(e,orders){
    const {op,sku,qty,ref}=e
+   if(['invoice','pay','reverse','void'].includes(op))return accounts.apply(e)
    const item=items.find(x=>x.id===sku)
    if(!item||!Number.isInteger(qty)||qty<1||qty>10000)throw Error('quantity')
    const b=balance(item)
@@ -43,6 +100,11 @@ const spareStore=(()=>{
      line.amount=qty*e.price
     }else if(op==='receive'){
      if(!req.po||qty>req.qty-req.received)throw Error('receipt')
+     const d=typeof showroom==='undefined'?require('./showroom.js'):showroom
+     line.date=e.date??d.asOf
+     if(!Array.from({length:14},(_,i)=>d.shift(d.asOf,i)).includes(line.date))throw Error('date')
+     line.vendor=req.vendor
+     line.price=req.price
      req.received+=qty
      line.ref=req.po
      line.id='GR-'+serial
@@ -98,7 +160,7 @@ const spareStore=(()=>{
    }
    history.push(line)
   }
-  return {items,history,apply,balance}
+  return {items,history,apply,balance,accounts}
  }
  return {create}
 })()

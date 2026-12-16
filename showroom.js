@@ -201,12 +201,14 @@ const showroom = (() => {
     const energy=cents(energyFor([0,kWh],power.tariff).cost)/100
     return {labour,depreciation,kWh,energy,total:cashSum([labour,depreciation,energy])}
   }
+  let supplierEntries=[]
   let maintenanceCosts=[],outages=[]
   let timeRows=[]
-  const latest=()=>timeRows.concat(maintenanceCosts).reduce((last,r)=>r.date>last?r.date:last,asOf)
+  const latest=()=>timeRows.concat(maintenanceCosts,supplierEntries).reduce((last,r)=>r.date>last?r.date:last,asOf)
   let journal=[]
   function loadJournal(entries,times=[],serviceLog={}){
     replay(entries)
+    supplierEntries=serviceLog.spares?.accounts?.entries||[]
     maintenanceCosts=(serviceLog.costs||[]).map(r=>({...r}))
     outages=(serviceLog.outages||[]).map(({machine,start,end})=>({machine,start,end}))
     timeRows=times.map(r=>({...r}))
@@ -249,7 +251,12 @@ const showroom = (() => {
   function previous(start,end){
     return [shift(start,-1-days(start,end)),shift(start,-1)]
   }
-  function finance(start,end){
+  function finance(start,end,spareEntries=supplierEntries){
+    const vendorRows=spareEntries.filter(x=>x.date<=end).map(x=>{
+      const refs=[x.bill,x.po,x.original].filter(Boolean).join(' · ')+' · '+x.due
+      const title=x.kind==='bill'?['فاتورة قطع غيار','Spare parts bill']:x.kind==='supplierCash'?['سداد نقدي','Cash payment']:['سداد بنكي','Bank payment']
+      return [x.date,x.id,x.kind,x.amount/100,(x.amount<0?'عكس ':'')+title[0]+' · '+refs,(x.amount<0?'Reverse ':'')+title[1]+' · '+refs,x.bill,x.due]
+    })
     const issues=stockAt(end).history.filter(e=>e.amount).map(e=>{
       const subject=e.job+' · '+e.id
       if(e.cut)return [asOf,e.ref,'cost',e.amount,(e.action==='cut'?'صرف جزئي ':'رد ناتج القص ')+subject,(e.action==='cut'?'Partial issue ':'Cut returns ')+subject]
@@ -261,7 +268,7 @@ const showroom = (() => {
     const repairs=maintenanceCosts.filter(r=>r.date<=end&&r.total).map(r=>[
       r.date,r.ref,'cost',r.total,'صيانة '+r.machine,'Maintenance '+r.machine
     ])
-    const through=records.filter(r=>r[0]<=end).concat(issues,timed,repairs)
+    const through=records.filter(r=>r[0]<=end).concat(issues,timed,repairs,vendorRows)
     const period=through.filter(r=>r[0]>=start)
     const metric=(value,rows,rule)=>({value,rows,rule})
     const select=(rows,...kinds)=>rows.filter(r=>kinds.includes(r[2]))
@@ -270,16 +277,19 @@ const showroom = (() => {
     const sales=flow('sale'),cost=flow('cost'),expense=flow('expense')
     const gross=cashSum([sales.value,-cost.value]),net=cashSum([gross,-expense.value])
     const income=select(period,'sale','cost','expense')
-    const cash=total(through,'cash')-total(through,'cashOut')
-    const bank=total(through,'receipt')-total(through,'supplier','bankOut','expense')
-    const cashRows=select(through,'cash','cashOut')
+    const cash=cashSum([total(through,'cash'),-total(through,'cashOut','supplierCash')])
+    const bank=cashSum([total(through,'receipt'),-total(through,'supplier','bankOut','expense')])
+    const cashRows=select(through,'cash','cashOut','supplierCash')
     const bankRows=select(through,'receipt','supplier','bankOut','expense')
-    const arRows=select(through,'sale','receipt'),apRows=select(through,'bill','supplier')
+    const arRows=select(through,'sale','receipt'),apRows=select(through,'bill','supplier','supplierCash')
     const balance=total(through,'sale')-total(through,'receipt')
-    const ar=Math.max(0,balance),ap=total(through,'bill')-total(through,'supplier')
+    const ar=Math.max(0,balance),ap=cashSum([total(through,'bill'),-total(through,'supplier','supplierCash')])
     const upcoming=date=>date>end&&date<=shift(end,7)
+    const payableBalance=test=>cashSum(apRows.filter(row=>test(row[7]||supplierDue)).map(row=>row[2]==='bill'?row[3]:-row[3]))
+    const dueRows=apRows.filter(row=>upcoming(row[7]||supplierDue))
+    const dueTotal=payableBalance(upcoming)
     const completed=end>=deliveries.at(-1)[0]
-    const paid=flow('supplier','bankOut','cashOut','expense')
+    const paid=flow('supplier','supplierCash','bankOut','cashOut','expense')
     const received=flow('receipt')
     return {
       sales,cost,expense,
@@ -287,14 +297,14 @@ const showroom = (() => {
       profit:metric(net,income,'net'),
       margin:metric(sales.value?net/sales.value*100:null,income,'margin'),
       cash:metric(cash,cashRows,'cash'),bank:metric(bank,bankRows,'bank'),
-      liquid:metric(bank+cash,[...cashRows,...bankRows].sort((a,b)=>a[0].localeCompare(b[0])),'liquid'),
+      liquid:metric(cashSum([bank,cash]),[...cashRows,...bankRows].sort((a,b)=>a[0].localeCompare(b[0])),'liquid'),
       ar:metric(ar,arRows,'ar'),advance:metric(Math.max(0,-balance),arRows,'advance'),
-      ap:metric(ap,apRows,'ap'),
+      ap:{...metric(ap,apRows,'ap'),late:payableBalance(v=>v<end),today:payableBalance(v=>v===end)},
       overdue:metric(completed&&end>due?ar:0,arRows,'overdue'),
       expected:metric(completed&&upcoming(due)?ar:0,arRows,'expected'),
-      payable:metric(upcoming(supplierDue)?ap:0,apRows,'payable'),
+      payable:metric(dueTotal,dueRows,'payable'),
       received,paid,
-      netCash:metric(received.value-paid.value,select(period,'receipt','supplier','bankOut','cashOut','expense'),'netCash')
+      netCash:metric(cashSum([received.value,-paid.value]),select(period,'receipt','supplier','supplierCash','bankOut','cashOut','expense'),'netCash')
     }
   }
   // A status is open from its recorded start up to (but not including) its resolution.

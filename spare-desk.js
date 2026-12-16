@@ -15,7 +15,7 @@
    return title+' · '+(low?t('تحتاج مراجعة ','Low stock ')+low:t('الرصيد كافٍ','Stock OK'))
   }catch{return title+' · '+t('تعذر قراءة الرصيد','Balance unavailable')}
  }
- const nav=`<nav class="spares-links"><a href="ledger-factory.html#sh500-stock">${t('الصيانة','Maintenance')}</a><a href="ledger-warehouse.html#sh500-stock">${t('المخزن','Warehouse')}</a><a href="ledger-purchases.html#spares">${t('المشتريات','Purchasing')}</a></nav>`
+ const nav=`<nav class="spares-links"><a href="ledger-factory.html#sh500-stock">${t('الصيانة','Maintenance')}</a><a href="ledger-warehouse.html#sh500-stock">${t('المخزن','Warehouse')}</a><a href="ledger-purchases.html#spares">${t('المشتريات','Purchasing')}</a><a href="ledger-suppliers.html#spare-accounts">${t('فواتير الموردين','Supplier bills')}</a></nav>`
  function open(){
   const box=document.createElement('dialog')
   box.className='pp-box spare-box'
@@ -26,6 +26,7 @@
   const form=(op,max,ref='',qty=1,price=0)=>max>0?`<form data-sp-op="${op}" data-ref="${ref}">
    ${op==='order'?`<label>${t('المورد','Supplier')}<input name="vendor" required maxlength="80" dir="auto" pattern=".*\\S.*"></label>
    <label>${t('سعر الوحدة بالجنيه','Unit price EGP')}<input name="price" type="number" min="0.01" max="1000000" step="0.01" required value="${price/100}"></label>`:''}
+   ${op==='receive'?'<label>'+t('تاريخ الاستلام','Received on')+'<input required type="date" name="date" min="'+showroom.asOf+'" max="'+showroom.shift(showroom.asOf,13)+'" value="'+showroom.asOf+'"></label>':''}
    <label>${t('الكمية','Qty')}<input aria-label="${names[op]} · ${t('الكمية','Qty')}" name="qty" type="number" required min="1" max="${max}" value="${qty}" ${['order','cancel'].includes(op)?'readonly':''}></label>
    <button>${names[op]}</button></form>`:''
   function item(x,s,orders){
@@ -77,6 +78,7 @@
    if(locked)return
    const f=e.target,op=f.dataset.spOp,sku=f.closest('article').dataset.sku
    const event={action:'spare',op,sku,ref:f.dataset.ref,qty:Number(f.elements.qty.value),at:Date.now()}
+   if(op==='receive')event.date=f.elements.date.value
    if(op==='order')Object.assign(event,{vendor:f.elements.vendor.value.trim(),price:Math.round(Number(f.elements.price.value)*100)})
    if(['cancel','order','issue','receive'].includes(op)&&!confirm(names[op]+' · '+sku+' × '+event.qty+' · '+event.ref))return
    locked=true

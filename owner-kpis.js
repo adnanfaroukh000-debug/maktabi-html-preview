@@ -22,7 +22,7 @@
   cash:['رصيد البداية − مصروفات الخزنة','Opening cash − cash payments'],
   ar:['الفواتير − المقبوضات، بحد أدنى صفر','Invoices less receipts, minimum zero'],
   advance:['المقبوضات الزائدة عن قيمة الفواتير','Receipts in excess of invoices'],
-  ap:['فاتورة المورد − المدفوع للمورد','Supplier bill − payments to supplier'],
+  ap:['فواتير الموردين − صافي المدفوعات','Supplier bills less net payments'],
   expected:['الرصيد المستحق خلال الأيام السبعة التالية، باستثناء المتأخر','Balance due in the next seven days, excluding overdue amounts'],
   payable:['رصيد المورد المستحق خلال الأيام السبعة التالية','Supplier balance due in the next seven days'],
   overdue:['الرصيد غير المحصّل بعد موعد الدفعة النهائية','Outstanding amount after final payment deadline'],
@@ -97,12 +97,14 @@
  function details(k){
    if(current[k].op)return operational(k)
    const {rows,rule,value:n}=current[k]
-   const deadline=['expected','overdue','ar'].includes(k)&&end>=d.deliveries.at(-1)[0]?d.due:['ap','payable'].includes(k)&&rows.length?d.supplierDue:null
-   const minus={gross:['cost'],net:['cost','expense'],margin:['cost','expense'],ar:['receipt'],advance:['sale'],ap:['supplier'],
-     overdue:['receipt'],expected:['receipt'],payable:['supplier'],cash:['cashOut'],bank:['bankOut','expense','supplier'],
-     liquid:['cashOut','supplier','expense','bankOut'],netCash:['cashOut','supplier','expense','bankOut']}
+   const deadline=['expected','overdue','ar'].includes(k)&&end>=d.deliveries.at(-1)[0]?d.due:['ap','payable'].includes(k)&&rows.length&&!rows.some(r=>r[7])?d.supplierDue:null
+   const minus={gross:['cost'],net:['cost','expense'],margin:['cost','expense'],ar:['receipt'],advance:['sale'],ap:['supplier','supplierCash'],
+     overdue:['receipt'],expected:['receipt'],payable:['supplier','supplierCash'],cash:['cashOut','supplierCash'],bank:['bankOut','expense','supplier'],
+     liquid:['cashOut','supplier','supplierCash','expense','bankOut'],netCash:['cashOut','supplier','supplierCash','expense','bankOut']}
    const dated=rule==='sum'||['net','gross','margin','netCash'].includes(rule)
    const notes=[]
+   if(rows.some(r=>r[7]))notes.push('<a href="ledger-suppliers.html#spare-accounts">'+t('كشف فواتير قطع الغيار وسدادها','Spare parts invoices and payments')+'</a>')
+   if(['ap','payable'].includes(k)&&rows.some(r=>r[7])&&rows.some(r=>!r[7]))notes.push('SUP-01 · '+date(d.supplierDue))
    if(rows.some(r=>r[1].startsWith('OC-')))notes.push(t('صافي صرف البواقي يخصم قيمة الأجزاء العائدة للمخزن دون حركة نقدية.','Net issues exclude usable returns. These entries have no cash impact.'))
    if(rows.some(r=>r[2]==='cost'))notes.push(t('خامات المشروع تشمل 60,000 من المخزون الافتتاحي و180,000 من فاتورة SUP-01. تُسجّل التكلفة عند تسليم كل دفعة.','Project materials comprise 60,000 from opening stock and 180,000 from SUP-01. Costs are recognized on each delivery.'))
    if(rows.some(r=>r[1]==='INV-02'))notes.push(t('العقد الأصلي 500,000 وتعديل CO-01 المعتمد في 21 نوفمبر أضاف 30,000 للدفعة الثانية.','The 500,000 contract increased by 30,000 on the second invoice under CO-01, approved 21 November.'))
@@ -144,9 +146,12 @@
    if(current.overdue.value)add('overdue',
      'تأخرت الدفعة النهائية '+d.days(d.due,end)+' أيام. على مسؤول التحصيل تأكيد موعد السداد قبل الاعتماد على المبلغ في دفعات المورد.',
      'The final payment is '+d.days(d.due,end)+' days overdue. Collections should confirm a payment date before allocating funds to suppliers.')
+   if(current.ap.late||current.ap.today)add('ap',
+     'متأخر '+fmt(current.ap.late,2)+' ج.م · مستحق اليوم '+fmt(current.ap.today,2)+' ج.م. راجع كشف المورد قبل السداد.',
+     'Overdue EGP '+fmt(current.ap.late,2)+' · due today EGP '+fmt(current.ap.today,2)+'. Review supplier balances before payment.')
    if(current.payable.value)add('payable',
-     'يستحق السداد في '+date(d.supplierDue)+'. على المحاسب حجز المبلغ ومراجعة الفاتورة قبل الصرف.',
-     'Due '+date(d.supplierDue)+'. Ask accounting to reserve the amount and check the bill before payment.')
+     'راجع مواعيد الفواتير المستحقة خلال الأسبوع قبل السداد.',
+     'Review invoices due in the coming week before payment.')
    if(current.approval.value)add('approval','طلب العميل وحدات إضافية. راجع أثر السعر والتسليم مع مدير المشروع قبل اعتماد التنفيذ.','Extra units requested. Review price and delivery impact with the project lead before approval.')
    if(current.shortage.value)add('shortage','تأخر المورد يهدد بدء التشغيل. على المشتريات تأكيد موعد الباقي أو توفير بديل.','Late materials threaten production. Purchasing should expedite the balance or source a substitute.')
    if(current.reject.value&&end>=d.asOf)add('reject','قطع المتابعة تحتاج إصلاحًا ثم إعادة الفحص. التسليم الأصلي لم يتغير.','Follow-up pieces require repair and reinspection. Original deliveries are unchanged.')
@@ -187,7 +192,7 @@
    const note=(label,url,body)=>'<li>'+(url.startsWith('#')?'<a href="'+url+'">'+label+'</a>':'<button type="button" class="review-ref" data-review-key="'+url+'">'+label+'</button>')+' · '+body+'</li>'
    const decisions=[]
    if(f.overdue.value>0)decisions.push(note('INV-02','#kp-actions',t('المحاسب يتابع تحصيل ','Accounts to collect ')+cash(f.overdue.value)+t(' المستحقة منذ ',' due ')+date(d.due)))
-   if(f.ap.value>0)decisions.push(note('SUP-01','ap',t('حجز سيولة للمورد ','Set aside funds for the supplier ')+cash(f.ap.value)+' · '+date(d.supplierDue)))
+   if(f.ap.value>0)decisions.push(note('AP','ap',t('مستحقات الموردين ','Outstanding supplier balances ')+cash(f.ap.value)))
    if(c.remakeCost)decisions.push(note('QC-02 / QC-04','#cost-review',t('إعادة التصنيع كلّفت ','Remakes cost ')+cash(c.remakeCost)+t('. افحص أول قطعة قبل استكمال الدفعة.','. Inspect the first piece before completing the batch.')))
    if(o.shortage.value)decisions.push(note('PO-01','shortage',t('تأكيد موعد توريد الألواح الناقصة قبل بدء التشغيل.','Confirm arrival of outstanding boards before starting work.')))
    if(o.delay.value>0)decisions.push(note('INV-02','delay',t('تأخر التسليم بالأيام','Delivery delay in days')+' · '+o.delay.value+t('. راجع مهلة التوريد والفحص قبل تثبيت الموعد التالي.','. Review procurement and inspection lead times before committing to the next deadline.')))
