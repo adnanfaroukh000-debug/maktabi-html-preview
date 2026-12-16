@@ -12,9 +12,15 @@
   let token='',remote=[],outage=false,polling=false,generation=0
   try{if(endpoint)token=sessionStorage.getItem(pairingKey)||''}catch{}
   let ready=!token
+  function timeRows(log){
+    if(typeof execution==='undefined')return []
+    const items=JSON.parse(localStorage.getItem(execution.key)??'[]')
+    if(!Array.isArray(items))throw Error('invalid time journal')
+    return execution.report(log,items).rows
+  }
   function sync(){
     if(token)return
-    try{d.loadJournal(read());failed=false}catch{failed=true}
+    try{const log=read();d.loadJournal(log,timeRows(log));failed=false}catch{failed=true}
   }
   sync()
   function pairing(){
@@ -304,7 +310,7 @@
     }).join('')
     if(quality)return `<div id="sh500-stock" class="oc-desk" tabindex="-1" data-revision="${s.revision}">
       ${pairing()}<div class="oc-top"><h3>${t('فحص أوامر متابعة المعرض','Showroom follow-up inspections')} · SH-500</h3><div>${access}</div></div>
-      <p>${t('محاكاة يوم 15 ديسمبر 2026. أي بند غير مطابق يعيد القطعة للإصلاح دون تكلفة إضافية في المثال.','Demo on 15 Dec 2026. Any failed check sends the piece for repair at no extra cost in this example.')}</p>
+      <p>${t('محاكاة يوم 15 ديسمبر 2026. أي بند غير مطابق يعيد القطعة للإصلاح وتُحسب تكلفة وقت الإصلاح عند تسجيله محليًا.','Demo on 15 Dec 2026. Any failed check sends the piece for repair with time charged when recorded locally.')}</p>
       ${failed?'<p class="oc-error">'+warning+'</p>':panels||'<p>'+t('لا توجد قطع مصروفة للمتابعة. ابدأ بحجز قطعة وصرفها من المخزن.','No follow-up pieces issued. Reserve and issue a piece in the warehouse first.')+'</p>'}
       <p class="oc-note" role="status">${message}</p>
       <details class="oc-log"><summary>${t('سجل الحركات','Movement log')} · ${s.history.length}</summary><ol>${history}</ol></details></div>`
@@ -369,8 +375,9 @@
       }
       const updated=log.concat(entry)
       const state=d.replay(updated)
+      const times=timeRows(updated)
       localStorage.setItem(key,JSON.stringify(updated))
-      d.loadJournal(updated)
+      d.loadJournal(updated,times)
       const last=state.history.at(-1)
       message=batch?
         t('نُفّذت خطة القص · ','Plan posted · ')+state.history[revision].ref+' – '+last.ref+' · '+t('أثر التكلفة ','Cost impact ')+money(state.history.slice(revision).reduce((v,e)=>v+e.amount,0)):
@@ -442,9 +449,18 @@
       refresh()
     }
   }
+  function syncTime(){
+    if(token)return
+    sync()
+    refresh()
+  }
+  window.addEventListener('execution-updated',syncTime)
   window.addEventListener('production-plan-saved',()=>refresh())
   window.addEventListener('storage',e=>{
-    if(e.key===key||e.key===null)reload()
+    if(typeof execution!=='undefined'&&(e.key===execution.key||e.key===null)&&!token){
+      document.querySelector('dialog.ex-box[open]')?.close()
+      syncTime()
+    }else if(e.key===key||e.key===null)reload()
     if(typeof productionPlan!=='undefined'&&(e.key===productionPlan.key||e.key===null))refresh()
   })
   window.addEventListener('pageshow',reload)

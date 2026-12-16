@@ -14,8 +14,8 @@ const showroom = (() => {
     return {start,end,kWh,cost:kWh*tariff}
   }
   const machines=[
-    {id:'CNC-01',price:660000,residual:60000,life:10000,prior:2200},
-    {id:'SAW-02',price:330000,residual:30000,life:6000,prior:950}
+    {id:'CNC-01',demoKW:12,price:660000,residual:60000,life:10000,prior:2200},
+    {id:'SAW-02',demoKW:8,price:330000,residual:30000,life:6000,prior:950}
   ]
   function depreciationFor(asset,hours,alreadyUsed=asset.prior){
     const {price,residual,life}=asset
@@ -188,9 +188,24 @@ const showroom = (() => {
       scrap:sum(cuts.map(c=>c.scrap))/1e6,scrapCost:cashSum(cuts.map(c=>c.wasteCost)),
       stockValue:cashSum(onHand.map(p=>p.value)),charged:cashSum(issued.map(p=>p.cut?.charged??p.value))}
   }
+  // SH-500 follow-up time is incremental to the two original, metered batches.
+  // Paid stops consume labour only. A recorded absence has no paid minutes.
+  function timeCost(machine,minutes,reason='run'){
+    const asset=machines.find(m=>m.id===machine)
+    if(!asset||!Number.isInteger(minutes)||minutes<1||minutes>5760)throw Error('Invalid time charge')
+    const run=reason==='run'?minutes/60:0
+    const labour=reason==='staff'?0:cents(minutes*rates.hour/60)/100
+    const prior=asset.prior+sum(batches.map(b=>b.run[machine]))
+    const depreciation=cents(depreciationFor(asset,run,prior).cost)/100
+    const kWh=run*asset.demoKW
+    const energy=cents(energyFor([0,kWh],power.tariff).cost)/100
+    return {labour,depreciation,kWh,energy,total:cashSum([labour,depreciation,energy])}
+  }
+  let timeRows=[]
   let journal=[]
-  function loadJournal(entries){
+  function loadJournal(entries,times=[]){
     replay(entries)
+    timeRows=times.map(r=>({...r}))
     journal=entries.map(({action,id,job,at,result,kerf,layout,discard})=>({action,id,job,at,result,kerf,layout,discard:discard?.slice()}))
   }
   const stockAt=(end=asOf)=>replay(journal,end)
@@ -236,7 +251,10 @@ const showroom = (() => {
       if(e.cut)return [asOf,e.ref,'cost',e.amount,(e.action==='cut'?'صرف جزئي ':'رد ناتج القص ')+subject,(e.action==='cut'?'Partial issue ':'Cut returns ')+subject]
       return [asOf,e.ref,'cost',e.amount,(e.amount>0?'صرف بواقي ':'رد بواقي ')+subject,(e.amount>0?'Offcut issue ':'Offcut return ')+subject]
     })
-    const through=records.filter(r=>r[0]<=end).concat(issues)
+    const timed=timeRows.filter(r=>r.date<=end&&r.total).map(r=>[
+      r.date,r.ref,'cost',r.total,r.ar,r.en
+    ])
+    const through=records.filter(r=>r[0]<=end).concat(issues,timed)
     const period=through.filter(r=>r[0]>=start)
     const metric=(value,rows,rule)=>({value,rows,rule})
     const select=(rows,...kinds)=>rows.filter(r=>kinds.includes(r[2]))
@@ -341,7 +359,10 @@ const showroom = (() => {
     const scrapArea=sum(delivered.map(b=>b.discard))+inventory.scrap
     const wasteToDate={input,area:scrapArea,rate:input?scrapArea/input*100:null,
       cost:cashSum([...delivered.map(b=>b.wasteCost-b.credit),inventory.scrapCost])}
+    const shifts=timeRows.filter(r=>inPeriod(r.date))
+    const timeTotal=cashSum(shifts.map(r=>r.total))
     const drivers={
+      ...(timeTotal?{execution:-timeTotal}:{}),
       ...(issuedCost?{issued:-issuedCost}:{}),
       recovery:total(b=>b.credit),
       depreciation:-total(b=>b.depreciation),
@@ -362,7 +383,7 @@ const showroom = (() => {
     const passed=events.find(e=>e[1]==='QC-04')
     const stock=inventory.onHand
     const credit=total(b=>b.credit),recovered=total(b=>b.recovered)
-    return {jobs,inventory,movements,wasteToDate,cuts,extraWaste,extraLoss,issuedCost,stock,credit,recovered,discard:waste-recovered,discardCost:total(b=>b.wasteCost)-credit,
+    return {shifts,timeTotal,jobs,inventory,movements,wasteToDate,cuts,extraWaste,extraLoss,issuedCost,stock,credit,recovered,discard:waste-recovered,discardCost:total(b=>b.wasteCost)-credit,
       discardRate:used?100*(waste-recovered)/used:null,depreciation:total(b=>b.depreciation),kWh:total(b=>b.energy.kWh),energy:total(b=>b.energy.cost),planned,actual,sales,profit,drivers,plannedProfit:sales-planned,
       delta:cashSum([planned,-actual]),qty:total(b=>b.qty),used,waste,allowed:total(b=>b.plannedWaste),
       wasteCost:total(b=>b.wasteCost),rate:used?100*waste/used:null,
@@ -375,6 +396,6 @@ const showroom = (() => {
       full:start<=batches[0].date&&end>=admin.date,
       margin:sales?profit/sales*100:null,markup:actual&&sales?profit/actual*100:null}
   }
-  return {workflow,checks,cutPlan,service,replay,loadJournal,stockAt,fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
+  return {timeCost,workflow,checks,cutPlan,service,replay,loadJournal,stockAt,fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
 })()
 if(typeof module!=='undefined')module.exports=showroom

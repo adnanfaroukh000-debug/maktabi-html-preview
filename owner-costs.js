@@ -8,8 +8,9 @@ function ownerCosts(d,start,end,t,date){
   const money=t('ج.م','EGP')
   const total=fn=>c.jobs.reduce((s,b)=>s+fn(b),0)
   const names={
+    execution:t('تكلفة وقت أوامر المتابعة','Follow-up time costs'),
     issued:t('صافي صرف البواقي للمتابعة','Net follow-up material issues'),
-    energy:t('كهرباء التشغيل','Electricity'),
+    energy:t('كهرباء الدفعات','Batch electricity'),
     depreciation:t('إهلاك المعدات','Equipment depreciation'),
     recovery:t('بواقي عادت للمخزن','Returned offcuts'),
     price:t('زيادة سعر الشراء','Purchase price'),
@@ -20,6 +21,7 @@ function ownerCosts(d,start,end,t,date){
     admin:t('مصروفات الإدارة','Administration')
   }
   const formulas={
+    execution:c.shifts.map(x=>n(x.total)).join(' + ')+' = '+n(c.timeTotal),
     issued:n(c.issuedCost),
     energy:n(c.kWh)+' × '+n(d.power.tariff),
     depreciation:c.jobs.map(b=>n(b.depreciation)).join(' + '),
@@ -33,8 +35,9 @@ function ownerCosts(d,start,end,t,date){
   }
   const max=Math.max(1,...Object.values(c.drivers).map(Math.abs))
   function driver([key,v]){
-    const ref=key==='issued'?c.movements.map(m=>eq(m.ref+' · '+m.job+' · '+m.id+' · '+n(m.amount))).join('<br>'):key==='admin'?'OH-01':c.jobs.filter(b=>key!=='remake'||b.remakes).map(b=>'<a href="#sheet-'+b.id+'">'+b.id+'</a>').join(' · ')
+    const ref=key==='execution'?c.shifts.map(x=>eq(x.ref)+' · '+date(x.date)+' · '+t(x.ar,x.en)+' · '+eq(n(x.labour)+' + '+n(x.depreciation)+' + '+n(x.energy)+' = '+n(x.total))).join('<br>'):key==='issued'?c.movements.map(m=>eq(m.ref+' · '+m.job+' · '+m.id+' · '+n(m.amount))).join('<br>'):key==='admin'?'OH-01':c.jobs.filter(b=>key!=='remake'||b.remakes).map(b=>'<a href="#sheet-'+b.id+'">'+b.id+'</a>').join(' · ')
     const units={
+      execution:t('العمالة + الإهلاك + الطاقة التقديرية لكل فترة','Labour + depreciation + estimated energy per interval'),
       issued:t('الصرف ناقص المرتجعات السليمة وبواقي القص','Issues less intact returns and recovered strips'),
       energy:t('الاستهلاك × التعريفة','Consumption × tariff'),
       depreciation:t('إهلاك الدفعات المسلّمة','Depreciation by delivered batch'),
@@ -52,7 +55,7 @@ function ownerCosts(d,start,end,t,date){
   }
   const metric=(key,name,v)=>`<div data-cv="${key}"><span>${name}</span><strong>${v}</strong></div>`
   function overview(){
-    if(!c.jobs.length&&!c.hasAdmin&&!c.movements.length)return '<p>'+t('لا توجد تسليمات أو مصروفات إدارة في الفترة. تظهر التكاليف عند تسليم الدفعة.','No deliveries or administration charges in this period. Job costs post on delivery.')+'</p>'
+    if(!c.jobs.length&&!c.hasAdmin&&!c.movements.length&&!c.shifts.length)return '<p>'+t('لا توجد تسليمات أو مصروفات إدارة في الفترة. تظهر التكاليف عند تسليم الدفعة.','No deliveries or administration charges in this period. Job costs post on delivery.')+'</p>'
     return `<div class="cv-metrics">
     ${metric('planned',t('التكلفة المقدّرة','Planned cost'),num(c.planned))}
     ${metric('actual',t('التكلفة الفعلية','Actual cost'),num(c.actual))}
@@ -62,7 +65,7 @@ function ownerCosts(d,start,end,t,date){
     <p>${t('المبيعات','Sales')} ${num(c.sales)} · ${t('التكلفة تشمل مصروفات الإدارة المسجلة في الفترة.','Cost includes administration posted in the period.')}</p>
     <div class="cv-total">${t('فرق الربح عن الموازنة','Profit vs budget')} ${signed(c.delta)}</div>
     <p>${t('افتح البند لمراجعة الحساب. السالب يخفض الربح والموجب يرفعه.','Expand a line to check the calculation. Negative values reduce profit, positive values increase it.')}</p>
-    ${Object.entries(c.drivers).filter(([k])=>k==='issued'?true:k==='admin'?c.hasAdmin:c.jobs.length).map(driver).join('')}
+    ${Object.entries(c.drivers).filter(([k])=>k==='issued'||k==='execution'?true:k==='admin'?c.hasAdmin:c.jobs.length).map(driver).join('')}
     <p>${t('هامش صافي الربح = الربح ÷ المبيعات','Net margin = profit ÷ sales')} ${num(c.margin,'%')} · ${t('نسبة الربح إلى التكلفة','Markup on total cost')} ${num(c.markup,'%')}</p>`
   }
   const area=t('م²','m²')
@@ -79,19 +82,19 @@ function ownerCosts(d,start,end,t,date){
     const machines=machineRows.map(m=>`<div class="rc-machine"><strong>${eq(m.id)} · ${m.id==='CNC-01'?t('ماكينة تشكيل','CNC router'):t('منشار ألواح','Panel saw')}</strong>
       <dl>${line(t('الإهلاك لكل ساعة','Depreciation per hour'),eq('('+n(m.price)+' − '+n(m.residual)+') ÷ '+n(m.life)+' = '+n(m.rate)))}
       ${line(t('ساعات محمّلة × معدل الساعة','Charged hours × rate'),eq(n(m.hours)+' × '+n(m.rate)+' = '+n(m.cost)))}</dl></div>`).join('')
-    const before=c.actual-c.energy-c.depreciation+c.credit-c.issuedCost
+    const before=c.actual-c.energy-c.depreciation+c.credit-c.issuedCost-c.timeTotal
     return `<section id="resource-costs" class="rc-panel" tabindex="-1">
       <h4>${t('الطاقة والإهلاك وبواقي الخامات','Energy, depreciation & offcuts')}</h4>
       <p>${date(start)} – ${date(end)} · ${t('أسعار وقراءات تدريبية بالجنيه المصري','Sample readings and rates in EGP')}</p>
       ${c.jobs.length?`
       <div class="cv-metrics">
         ${metric('energy',t('كهرباء التشغيل','Electricity'),num(c.energy))}
-        ${metric('dep',t('إهلاك المعدات','Depreciation'),num(c.depreciation))}
+        ${metric('dep',t('إهلاك الدفعات','Batch depreciation'),num(c.depreciation))}
         ${metric('credit',t('خصم البواقي','Offcut credit'),num(-c.credit))}
         ${metric('net',t('صافي زيادة التكلفة','Net extra cost'),num(c.actual-before))}
       </div>
-      <p>${t('التكلفة الأساسية + الكهرباء + الإهلاك − البواقي المستردة + صافي الصرف','Base cost + electricity + depreciation − recovery + net issues')}</p>
-      <strong>${eq(n(before)+' + '+n(c.energy)+' + '+n(c.depreciation)+' − '+n(c.credit)+' + '+n(c.issuedCost)+' = '+n(c.actual))}</strong>
+      <p>${t('التكلفة الأساسية + الكهرباء + الإهلاك − البواقي المستردة + صافي الصرف + وقت المتابعة','Base cost + electricity + depreciation − recovery + net issues + follow-up time')}</p>
+      <strong>${eq(n(before)+' + '+n(c.energy)+' + '+n(c.depreciation)+' − '+n(c.credit)+' + '+n(c.issuedCost)+' + '+n(c.timeTotal)+' = '+n(c.actual))}</strong>
       <p>${t('الموازنة المعتمدة لم تتضمّن هذه البنود. يظهر أثرها كاملًا في فرق الربح.','The approved budget excluded these items. Their full impact is reflected in profit variance.')}</p>
       <details class="rc-power"><summary>${t('قراءات عداد التشغيل','Production meter readings')} · ${num(c.kWh)} ${t('ك.و.س','kWh')}</summary>
         <p>${t('القراءة النهائية ناقص الابتدائية، مضروبة في تعريفة الكيلوواط ساعة.','Closing less opening meter reading, multiplied by the rate per kWh.')}</p>

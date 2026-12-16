@@ -21,6 +21,9 @@ const execution=(()=>{
    return {id:job.id,index,stage:p?.stage||'pending',base:valid?b:null,cycles:cycles.length,anchor:start?job.id+'/'+start.id+'/'+start.at:null}
   })
  }
+ const arNames=['تشغيل','عطل ماكينة','انتظار خامة','ضبط وتجهيز','انتظار الجودة','غياب فني','أخرى']
+ const enNames=['Run','Breakdown','Material wait','Setup','Quality wait','Staff absence','Other']
+ const moneySum=(xs,k='total')=>xs.reduce((a,r)=>a+Math.round(100*r[k]),0)/100
  function report(log,entries){
   const jobs=reference(log)
   const rows=[]
@@ -36,7 +39,13 @@ const execution=(()=>{
     if((job.id===r.job||r.worker===worker||r.machine===machine)&&start<r.end&&r.start<end)throw Error('overlap')
     if(job.id===r.job&&((cycle<r.cycle&&end>r.start)||(cycle>r.cycle&&start<r.end)))throw Error('sequence')
    }
-   rows.push({...item,job:job.id,start,end,duration:to-from})
+   const duration=to-from
+   const repair=cycle>1&&reason==='run'
+   const ref='TIME-'+String(rows.length+1).padStart(3,'0')
+   const info=' · '+job.id+' · '+worker+' · '+machine+' · '+duration
+   const ar=(repair?'إصلاح':arNames[reasons.indexOf(reason)])+info+' د'
+   const en=(repair?'Repair':enNames[reasons.indexOf(reason)])+info+' min'
+   rows.push({...item,job:job.id,start,end,duration,date:dates[day],ref,ar,en,...d.timeCost(machine,duration,reason)})
   }
   const total=(rs,test)=>rs.reduce((s,r)=>s+(test(r)?r.duration:0),0)
   const stats=rs=>{
@@ -49,7 +58,13 @@ const execution=(()=>{
    const b=job.base
    const finished=['inspection','passed','closed'].includes(job.stage)&&Array.from({length:job.cycles},(_,i)=>rs.filter(r=>r.cycle===i+1).at(-1)?.reason==='run').every(Boolean)
    const last=rs.at(-1)
-   Object.assign(job,stats(rs),{rs,finished,delta:rs.length&&b?stats(rs).time-b.minutes:null,
+   const planned=b?d.timeCost(b.machine,b.minutes).total:null
+   const actual=moneySum(rs)
+   const stops=moneySum(rs.filter(r=>r.reason!=='run'))
+   const rework=moneySum(rs.filter(r=>r.reason==='run'&&r.cycle>1))
+   const afterDue=b?moneySum(rs.filter(r=>r.date>b.due)):null
+   const profitGap=finished&&b?Math.round((planned-actual)*100)/100:null
+   Object.assign(job,{planned,actual,stops,rework,afterDue,profitGap},stats(rs),{rs,finished,delta:rs.length&&b?stats(rs).time-b.minutes:null,
     finishGap:finished&&b?last.end-(Math.floor(b.last/8)*1440+540+b.last%8*60):null,
     late:finished&&b?Math.max(0,last.day-dates.indexOf(b.due)):null})
   }
@@ -57,19 +72,20 @@ const execution=(()=>{
   const resources=[...crew.map(w=>w.id),...machines].map(id=>{
    const rs=rows.filter(r=>r.worker===id||r.machine===id)
    const downtime=lossesFor(rs)
-   return {id,count:new Set(rs.map(r=>r.job)).size,...stats(rs),downtime}
+   const labour=moneySum(rs,'labour'),energy=moneySum(rs,'energy'),depreciation=moneySum(rs,'depreciation')
+   return {id,count:new Set(rs.map(r=>r.job)).size,...stats(rs),downtime,labour,energy,depreciation}
   })
   const losses=lossesFor(rows)
   return {jobs,rows,resources,losses,...stats(rows)}
  }
- return {key,baseline,report,reasons}
+ return {key,baseline,report,reasons,arNames,enNames,moneySum}
 })()
 if(typeof module!=='undefined')module.exports=execution
 if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
  const {crew,dates,allowed}=productionPlan
  const {key,report,reasons}=execution
  const ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b
- const names=ar?['تشغيل','عطل ماكينة','انتظار خامة','ضبط وتجهيز','انتظار الجودة','غياب فني','أخرى']:['Run','Breakdown','Material wait','Setup','Quality wait','Staff absence','Other']
+ const names=ar?execution.arNames:execution.enNames
  const stages=ar?['لم يبدأ','جارٍ','فحص','إصلاح','اجتاز الفحص','مغلق']:['Pending','Running','Inspection','Repair','Passed','Closed']
  const label=id=>crew.find(w=>w.id===id)?.[ar?'ar':'en']||id
  const cause=x=>names[reasons.indexOf(x)]
@@ -86,6 +102,46 @@ if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
  const options=(xs,fn,selected)=>xs.map(x=>`<option value="${x}" ${x===selected?'selected':''}>${fn(x)}</option>`).join('')
  let raw,snapshot,entries,log,state,waiting=false
  const stats=r=>`${t('تشغيل','Run')} ${mins(r.run)} · ${t('منه إصلاح','incl. repair')} ${mins(r.repair)} · ${t('توقف','Stop')} ${mins(r.stop)}`
+ const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2})
+ const cash=n=>`<bdi dir="ltr">${fmt(n)}</bdi> ${t('ج.م','EGP')}`
+ const total=execution.moneySum
+ const parts=rs=>`${t('عمالة','Labour')} ${cash(total(rs,'labour'))} · ${t('إهلاك','Depreciation')} ${cash(total(rs,'depreciation'))} · ${t('طاقة','Energy')} ${cash(total(rs,'energy'))}`
+ function resourceCost(r){
+  if(crew.some(w=>w.id===r.id))return t('أجر محمّل','Wages')+' · '+cash(r.labour)
+  return t('إهلاك','Depreciation')+' '+cash(r.depreciation)+' · '+t('طاقة','Energy')+' '+cash(r.energy)
+ }
+ function timePanel(){
+  const d=showroom,rs=state.rows
+  const now=d.costing(d.first,d.asOf)
+  const full=d.costing(d.first,dates.at(-1))
+  const latest=rs.reduce((date,r)=>r.date>date?r.date:date,d.asOf)
+  const stopped=rs.filter(r=>r.reason!=='run')
+  const broken=stopped.filter(r=>r.reason==='breakdown')
+  const repairs=rs.filter(r=>r.reason==='run'&&r.cycle>1)
+  return `<article data-time-cost><strong>${t('أثر الوقت على ربح المشروع','Time impact on project profit')}</strong>
+   <div>${t('تكلفة الفترات المسجلة','All logged intervals')} · <b data-time-total>${cash(full.timeTotal)}</b></div>
+   <div>${parts(rs)}</div>
+   <div>${t('من الإجمالي','Included above')} · ${t('التوقف','Stops')} ${cash(total(stopped))} (${t('منها أعطال','incl. breakdowns')} ${cash(total(broken))}) · ${t('الإصلاح','Repair')} ${cash(total(repairs))}</div>
+   <div>${t('ربح لوحة المالك حتى','Dashboard profit through')} <bdi>${d.asOf}</bdi> · ${cash(now.profit)}</div>
+   <div class="pp-slots">${t('ربح المشروع بكل الفترات حتى','Profit including all entries through')} <bdi>${latest}</bdi> · <b data-time-profit>${cash(full.profit)}</b></div>
+   <div>${cash(full.profit+full.timeTotal)} − ${cash(full.timeTotal)} = ${cash(full.profit)}</div>
+   <details><summary>${t('معدلات الحساب والافتراضات','Rates and assumptions')}</summary>
+    <p>${t('الساعة','Hourly wage')} ${cash(d.rates.hour)} · ${t('سعر ك.و.س','Per kWh')} ${cash(d.power.tariff)}</p>
+    ${d.machines.map(m=>`<div>${m.id} · ${t('إهلاك في الساعة','Depreciation per hour')} ${cash(d.depreciationFor(m,1).hourly)} · ${t('قدرة تقديرية','Estimated load')} ${m.demoKW} kW</div>`).join('')}
+    <p>${t('تكلفة الطاقة = ساعات التشغيل × القدرة التقديرية × التعريفة. التوقف مدفوع الأجر عدا الغياب، والماكينة متوقفة بلا إهلاك أو استهلاك طاقة في المحاكاة. لا غرامة تلقائية على التأخير ولا حركة نقدية.','Energy = running hours × estimated load × tariff. Stops incur wages except absence. Stopped machines incur no depreciation or power in this demo. No automatic late penalty or cash posting.')}</p>
+   </details></article>`
+ }
+ function orderCost(j){
+  if(!j.rs.length)return ''
+  const initial=total(j.rs.filter(r=>r.cycle===1&&r.reason==='run'))
+  return `<div class="pp-day"><strong>${t('تكلفة الوقت','Time cost')} · ${cash(j.actual)}</strong>
+   <p>${parts(j.rs)}</p>
+   ${j.base?`<p>${t('خطة الوقت','Baseline cost')} ${cash(j.planned)} · ${t('من المسجل بعد الاستحقاق','Included after deadline')} ${cash(j.afterDue)}</p>`:''}
+   ${j.afterDue>0?'<p>'+t("وقت ما بعد الموعد داخل الإجمالي. لا يُضاف مرة أخرى كخسارة تأخير.","Post-deadline work is included once. It is not an additional delay charge.")+"</p>":""}
+   <p>${t('تشغيل أولي','Initial run')} ${cash(initial)} · ${t('توقف','Stops')} ${cash(j.stops)} · ${t('إصلاح','Repair')} ${cash(j.rework)}</p>
+   ${j.profitGap!==null?`<b data-time-gap>${t('أثر فرق تكلفة الوقت على الربح مقابل خطة الأمر','Profit impact vs order time plan')} · ${cash(j.profitGap)}</b><br>${cash(j.planned)} − ${cash(initial)} − ${cash(j.stops)} − ${cash(j.rework)}`:''}
+  </div>`
+ }
  function card(j){
   const b=j.base
   const stage=stages[['pending','working','inspection','repair','passed','closed'].indexOf(j.stage)]
@@ -97,7 +153,8 @@ if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
     <b>${t('المسجل','Logged')} ${mins(j.time)} · ${j.delta===null?'—':j.finished?t('فرق المدة','Duration variance')+' '+signed(j.delta):j.delta>0?t('تجاوز حتى الآن','Overrun so far')+' '+signed(j.delta):t('المتبقي من الخطة','Budget left')+' '+mins(-j.delta)}</b>
     ${j.finished&&b?`<div class="ex-variance">${t("فرق التشغيل الأساسي","Initial run variance")} ${signed(j.run-j.repair-b.minutes)} · ${t("إصلاح","Repair")} ${signed(j.repair)} · ${t("توقف","Stopped")} ${signed(j.stop)}</div>`:''}
     <div>${j.finished&&b?`${t('فرق توقيت الإنهاء بالدقائق التقويمية','Finish variance in calendar minutes')} ${signed(j.finishGap)} · ${j.late?t('تأخير بالأيام','Days late')+' '+j.late:t('ضمن موعد التسليم','Within deadline')}`:t('الإنهاء غير مؤكد. يلزم إرسال القطعة للفحص وتسجيل التشغيل لكل دورة.','Finish pending submission and a run entry for every cycle.')}</div>
-    ${j.rs.map(r=>`<div class="ex-line"><bdi dir="ltr">${day(r.day)} · ${clock(r.from)}–${clock(r.to)}</bdi> · ${label(r.worker)} · ${r.machine} · ${r.cycle>1?t('إصلاح','Repair')+' '+(r.cycle-1)+' · ':''}${cause(r.reason)} · ${mins(r.duration)}</div>`).join('')}`:t('لم يُسجّل وقت بعد.','No time logged.')}
+    ${orderCost(j)}
+    ${j.rs.map(r=>`<div class="ex-line"><bdi dir="ltr">${day(r.day)} · ${clock(r.from)}–${clock(r.to)}</bdi> · ${label(r.worker)} · ${r.machine} · ${r.cycle>1?t('إصلاح','Repair')+' '+(r.cycle-1)+' · ':''}${cause(r.reason)} · ${mins(r.duration)} · ${r.ref} · ${cash(r.total)}</div>`).join('')}`:t('لم يُسجّل وقت بعد.','No time logged.')}
    </article>`
  }
  function draw(note=''){
@@ -129,12 +186,13 @@ if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
    </fieldset><button type="submit">${t('حفظ الفترة','Save interval')}</button>
    ${canUndo?`<button type="button" data-undo>${t('تراجع عن آخر فترة','Undo last interval')}</button>`:''}</form>`:
     `<p>${t('سجّل الفترات من شاشة المصنع بعد بدء التشغيل وقبل الإقفال.','Record intervals in Production after starting and before closing.')}</p>`}
+   ${timePanel()}
    <h3>${t('أسباب التوقف المسجلة','Recorded downtime')}</h3>
-   ${state.losses.map(x=>`<div>${cause(x.reason)} · ${mins(x.minutes)} <meter max="${state.stop}" value="${x.minutes}"></meter></div>`).join('')||t('لا يوجد توقف مسجّل.','No downtime logged.')}
+   ${state.losses.map(x=>`<div>${cause(x.reason)} · ${mins(x.minutes)} · ${cash(total(state.rows.filter(r=>r.reason===x.reason)))} <meter max="${state.stop}" value="${x.minutes}"></meter></div>`).join('')||t('لا يوجد توقف مسجّل.','No downtime logged.')}
    <h3>${t('المخطط والفعلي','Plan vs actual')}</h3>${state.jobs.map(card).join('')}
    <h3>${t('أداء الفنيين والماكينات','Technicians and machines')}</h3>
    <p>${t('نسبة التشغيل من الوقت المسجّل لكل مورد. يتشارك الفني والماكينة الفترة نفسها. التوقف لا يحدّد المسؤولية.','Run share of logged time per resource. Technician and machine share the same interval. Downtime does not assign blame.')}</p>
-   ${state.resources.map(r=>`<div class="pp-day" data-resource="${r.id}"><strong>${label(r.id)} · ${r.rate===null?'—':r.rate+'%'}</strong> · ${t('أوامر','Orders')} ${r.count}<br>${r.time?stats(r):t('لا توجد فترات','No entries')}${r.downtime.length?'<br>'+r.downtime.map(x=>cause(x.reason)+' '+mins(x.minutes)).join(' · '):''}</div>`).join('')}`)
+   ${state.resources.map(r=>`<div class="pp-day" data-resource="${r.id}"><strong>${label(r.id)} · ${r.rate===null?'—':r.rate+'%'}</strong> · ${t('أوامر','Orders')} ${r.count}<br>${r.time?stats(r):t('لا توجد فترات','No entries')}${r.time?'<br>'+resourceCost(r):''}${r.downtime.length?'<br>'+r.downtime.map(x=>cause(x.reason)+' '+mins(x.minutes)).join(' · '):''}</div>`).join('')}`)
   $('[role=status]').textContent=note
   if(!$('form'))return
   const form=$('form'),f=form.elements
@@ -163,6 +221,7 @@ if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
     if(raw!==localStorage.getItem(key)||snapshot!==localStorage.getItem(stockKey))throw Error('stale')
     report(log,next)
     localStorage.setItem(key,JSON.stringify(next))
+    window.dispatchEvent(new Event('execution-updated'))
    }
    try{
     if(navigator.locks)await navigator.locks.request(stockKey,commit)
