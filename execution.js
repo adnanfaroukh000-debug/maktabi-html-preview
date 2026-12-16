@@ -113,7 +113,7 @@ if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
  function timePanel(){
   const d=showroom,rs=state.rows
   const full=d.costing(d.first,dates.at(-1))
-  const latest=rs.reduce((date,r)=>r.date>date?r.date:date,d.asOf)
+  const latest=d.latest()
   const stopped=rs.filter(r=>r.reason!=='run')
   const broken=stopped.filter(r=>r.reason==='breakdown')
   const repairs=rs.filter(r=>r.reason==='run'&&r.cycle>1)
@@ -221,7 +221,8 @@ if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
    const selected=f.order.value
    const commit=()=>{
     if(raw!==localStorage.getItem(key)||snapshot!==localStorage.getItem(stockKey))throw Error('stale')
-    report(log,next)
+    const updated=report(log,next)
+    if(typeof maintenance!=='undefined')maintenance.read(updated.rows)
     localStorage.setItem(key,JSON.stringify(next))
     window.dispatchEvent(new Event('execution-updated'))
    }
@@ -234,7 +235,7 @@ if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
      $('form').elements.order.onchange()
     }
    }catch(e){
-    const errors={stale:t('تغيّر السجل. أعد فتح المتابعة.','Log changed. Reopen tracking.'),overlap:t('الفترة تتداخل مع الأمر أو الفني أو الماكينة.','Order, technician or machine overlap.'),time:t('راجع بداية الفترة ونهايتها بين 08:00 و16:00.','Check interval between 08:00 and 16:00.'),sequence:t('يجب تسجيل الإصلاح بعد التشغيل.','Repairs must follow production.')}
+    const errors={running:t('الماكينة تحت الصيانة في هذه الفترة.','Machine is under maintenance during this interval.'),stale:t('تغيّر السجل. أعد فتح المتابعة.','Log changed. Reopen tracking.'),overlap:t('الفترة تتداخل مع الأمر أو الفني أو الماكينة.','Order, technician or machine overlap.'),time:t('راجع بداية الفترة ونهايتها بين 08:00 و16:00.','Check interval between 08:00 and 16:00.'),sequence:t('يجب تسجيل الإصلاح بعد التشغيل.','Repairs must follow production.')}
     $('[role=status]').textContent=errors[e.message]||t('تعذر حفظ الفترة.','Could not save interval.')
    }finally{waiting=false;box.scrollTop=0}
   }

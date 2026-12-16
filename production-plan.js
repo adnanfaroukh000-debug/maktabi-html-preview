@@ -23,6 +23,19 @@ const productionPlan=(()=>{
    if(!Array.isArray(c)||c.length!==2||!c.every(v=>Number.isInteger(v)&&v>=0&&v<=8))throw Error('capacity')
    capacity[id]=dates.map((date,i)=>open(date)?c[i?1:0]:0)
   }
+  // Block every hourly slot touched by maintenance or recorded downtime, once.
+  const unavailable=new Set()
+  const limits=Object.fromEntries(machines.map(id=>[id,capacity[id].slice()]))
+  for(const {machine,start,end} of stock.outages||[]){
+   for(let i=0;i<dates.length;i++)for(let h=0;h<limits[machine][i];h++){
+    const at=i*1440+480+h*60
+    const k=machine+':'+(i*8+h)
+    if(at<end&&start<at+60&&!unavailable.has(k)){
+     unavailable.add(k)
+     capacity[machine][i]--
+    }
+   }
+  }
   const tasks=d.service.map((j,i)=>{
    const spec=config.jobs[i]
    const {hours,due,worker,machine}=spec
@@ -52,7 +65,7 @@ const productionPlan=(()=>{
     for(const [worker,machine] of task.pairs){
      const slots=[]
      for(let i=0;i<dates.length&&slots.length<task.hours;i++){
-      const hours=Math.min(capacity[worker][i],capacity[machine][i])
+      const hours=Math.min(capacity[worker][i],limits[machine][i])
       for(let h=0;h<hours&&slots.length<task.hours;h++){
        const slot=i*8+h
        if(!busy.has(worker+':'+slot)&&!busy.has(machine+':'+slot))slots.push(slot)
@@ -68,14 +81,14 @@ const productionPlan=(()=>{
     if(!feasible)search(rest,rows,busy)
    }
   }
-  search(pending,[],new Set())
+  search(pending,[],unavailable)
   const rows=best.rows.sort((a,b)=>a.slots[0]-b.slots[0])
-  return {rows,capacity,excluded:tasks.filter(j=>!rows.some(r=>r.id===j.id))}
+  return {rows,capacity,blockedHours:unavailable.size,excluded:tasks.filter(j=>!rows.some(r=>r.id===j.id))}
  }
  function savedRows(stock){
   try{
    const raw=localStorage.getItem(key)
-   if(raw)return schedule(JSON.parse(raw),stock).rows
+   if(raw||stock.outages?.length)return schedule(raw?JSON.parse(raw):defaults(),stock).rows
   }catch{}
   return null
  }
@@ -165,7 +178,7 @@ if(typeof window!=='undefined')window.openProductionPlan=(stock,paired)=>{
   render(schedule(config,stock))
  }
 
- function render({rows,capacity,excluded}){
+ function render({rows,capacity,excluded,blockedHours}){
   const blocked=excluded.filter(r=>r.active).length
   const clock=n=>String(8+n).padStart(2,'0')+':00'
   const spans=slots=>{
@@ -177,6 +190,7 @@ if(typeof window!=='undefined')window.openProductionPlan=(stock,paired)=>{
    return ranges.map(({start,end})=>`<bdi dir="ltr">${date(dates[Math.floor(start/8)])} · ${clock(start%8)}–${clock((end-1)%8+1)}</bdi>`).join(' / ')
   }
   $('section').innerHTML=`<div class="pp-counts">${[[t('مجدول','Scheduled'),rows.length],[t('تأخير متوقع','Late'),rows.filter(r=>r.late).length],[t('طاقة غير كافية','No capacity'),blocked]].map(([k,v])=>`<div><strong>${v}</strong>${k}</div>`).join('')}</div>
+   ${blockedHours?'<p data-outage-hours>'+t("ساعات مستبعدة للصيانة والأعطال، بالتقريب لكل ساعة متأثرة","Hours blocked by maintenance and faults, including partial slots")+" · "+blockedHours+"</p>":""}
    <p>${t('الأولوية للجاري ثم الإصلاح ثم الجاهز، مع تقليل التأخير. المواعيد المشروطة تفترض تجهيز الخامة قبل البدء.','In progress, repairs and ready jobs take priority, then lateness is minimized. Conditional slots assume material is ready by start time.')}</p>
    ${rows.map(r=>`<article data-planned="${r.id}" class="${r.late?'pp-late':''}">
     <strong>${r.id} · ${ar?r.ar:r.en}</strong> · ${names[r.stage]} ${r.waiting?t(' (مشروط)',' (conditional)'):''}

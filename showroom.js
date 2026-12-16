@@ -201,15 +201,18 @@ const showroom = (() => {
     const energy=cents(energyFor([0,kWh],power.tariff).cost)/100
     return {labour,depreciation,kWh,energy,total:cashSum([labour,depreciation,energy])}
   }
+  let maintenanceCosts=[],outages=[]
   let timeRows=[]
-  const latest=()=>timeRows.reduce((last,r)=>r.date>last?r.date:last,asOf)
+  const latest=()=>timeRows.concat(maintenanceCosts).reduce((last,r)=>r.date>last?r.date:last,asOf)
   let journal=[]
-  function loadJournal(entries,times=[]){
+  function loadJournal(entries,times=[],serviceLog={}){
     replay(entries)
+    maintenanceCosts=(serviceLog.costs||[]).map(r=>({...r}))
+    outages=(serviceLog.outages||[]).map(({machine,start,end})=>({machine,start,end}))
     timeRows=times.map(r=>({...r}))
     journal=entries.map(({action,id,job,at,result,kerf,layout,discard})=>({action,id,job,at,result,kerf,layout,discard:discard?.slice()}))
   }
-  const stockAt=(end=asOf)=>replay(journal,end)
+  const stockAt=(end=asOf)=>({...replay(journal,end),outages:end>=asOf?outages:[]})
   const purchased=sum(batches.map(b=>b.used/rates.area-b.opening))
   const deliveries=batches.map(b=>[b.date,b.invoice,b.sale,b.actual,b.qty])
   const costs=deliveries[0][3].map((_,i)=>sum(deliveries.map(row=>row[3][i])))
@@ -255,7 +258,10 @@ const showroom = (() => {
     const timed=timeRows.filter(r=>r.date<=end&&r.total).map(r=>[
       r.date,r.ref,'cost',r.total,r.ar,r.en
     ])
-    const through=records.filter(r=>r[0]<=end).concat(issues,timed)
+    const repairs=maintenanceCosts.filter(r=>r.date<=end&&r.total).map(r=>[
+      r.date,r.ref,'cost',r.total,'صيانة '+r.machine,'Maintenance '+r.machine
+    ])
+    const through=records.filter(r=>r[0]<=end).concat(issues,timed,repairs)
     const period=through.filter(r=>r[0]>=start)
     const metric=(value,rows,rule)=>({value,rows,rule})
     const select=(rows,...kinds)=>rows.filter(r=>kinds.includes(r[2]))
@@ -360,9 +366,12 @@ const showroom = (() => {
     const scrapArea=sum(delivered.map(b=>b.discard))+inventory.scrap
     const wasteToDate={input,area:scrapArea,rate:input?scrapArea/input*100:null,
       cost:cashSum([...delivered.map(b=>b.wasteCost-b.credit),inventory.scrapCost])}
+    const maintenanceRows=maintenanceCosts.filter(r=>inPeriod(r.date))
+    const maintenanceTotal=cashSum(maintenanceRows.map(r=>r.total))
     const shifts=timeRows.filter(r=>inPeriod(r.date))
     const timeTotal=cashSum(shifts.map(r=>r.total))
     const drivers={
+      ...(maintenanceTotal?{maintenance:-maintenanceTotal}:{}),
       ...(timeTotal?{execution:-timeTotal}:{}),
       ...(issuedCost?{issued:-issuedCost}:{}),
       recovery:total(b=>b.credit),
@@ -384,7 +393,7 @@ const showroom = (() => {
     const passed=events.find(e=>e[1]==='QC-04')
     const stock=inventory.onHand
     const credit=total(b=>b.credit),recovered=total(b=>b.recovered)
-    return {shifts,timeTotal,jobs,inventory,movements,wasteToDate,cuts,extraWaste,extraLoss,issuedCost,stock,credit,recovered,discard:waste-recovered,discardCost:total(b=>b.wasteCost)-credit,
+    return {maintenanceRows,maintenanceTotal,shifts,timeTotal,jobs,inventory,movements,wasteToDate,cuts,extraWaste,extraLoss,issuedCost,stock,credit,recovered,discard:waste-recovered,discardCost:total(b=>b.wasteCost)-credit,
       discardRate:used?100*(waste-recovered)/used:null,depreciation:total(b=>b.depreciation),kWh:total(b=>b.energy.kWh),energy:total(b=>b.energy.cost),planned,actual,sales,profit,drivers,plannedProfit:sales-planned,
       delta:cashSum([planned,-actual]),qty:total(b=>b.qty),used,waste,allowed:total(b=>b.plannedWaste),
       wasteCost:total(b=>b.wasteCost),rate:used?100*waste/used:null,
