@@ -143,6 +143,14 @@ const spareStore=(()=>{
      if(req.po||qty!==req.qty||!Number.isInteger(e.price)||e.price<=0||e.price>100000000||typeof e.vendor!=='string'||!e.vendor.trim()||e.vendor.length>80)throw Error('order')
      line.id='PO-'+serial
      Object.assign(req,{po:line.id,price:e.price,vendor:e.vendor.trim()})
+     if(e.terms){
+      const {delivery,advance,credit,need}=e.terms
+      const d=typeof showroom==='undefined'?require('./showroom.js'):showroom
+      const dates=Array.from({length:14},(_,i)=>d.shift(d.asOf,i))
+      if(!dates.includes(delivery)||!dates.includes(need)||!Number.isInteger(advance)||advance<0||advance>100||
+        !Number.isInteger(credit)||credit<0||credit>90)throw Error('terms')
+      req.terms={delivery,advance,credit,need}
+     }
      line.amount=qty*e.price
     }else if(op==='receive'){
      if(!req.po||qty>req.qty-req.received)throw Error('receipt')

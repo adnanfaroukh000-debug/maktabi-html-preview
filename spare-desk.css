@@ -33,3 +33,12 @@
 
 .flow-box [data-impact] bdi{white-space:nowrap}
 .flow-box [data-impact]{line-height:1.8;color:#493541}
+#supplier-choice{scroll-margin-top:110px;background:#771e40;color:white;border:0;border-radius:8px;padding:10px 16px;min-height:44px;font:inherit;font-weight:700;cursor:pointer}
+.vc-box .vc-form,.vc-box fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;min-width:0}
+.vc-box [data-offers]{grid-column:1/-1;min-width:0}
+.vc-box fieldset{margin:8px 0;padding:12px;border:1px solid #dfd5da;border-radius:10px}
+.vc-box input,.vc-box select{width:100%;min-width:0;box-sizing:border-box}
+.vc-box [data-winner]{border-inline-start:4px solid #771e40;background:#fbf4f7}
+.vc-box [data-results]{line-height:1.65;overflow-wrap:anywhere}
+.vc-box [hidden]{display:none}
+@media(max-width:560px){.vc-box fieldset,.vc-box .vc-form{grid-template-columns:minmax(0,1fr)}}

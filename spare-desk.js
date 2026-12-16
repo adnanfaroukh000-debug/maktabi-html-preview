@@ -7,6 +7,7 @@
  const {key}=maintenance
  const safe=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
  const cash=v=>`<bdi dir="ltr">${(v/100).toLocaleString('en-US',{maximumFractionDigits:2})}</bdi> ${t('ج.م','EGP')}`
+ const terms=o=>t('التوريد ','Delivery ')+o.delivery+t(' · المقدم ',' · Advance ')+o.advance+'%'+t(' · أجل الباقي بعد التوريد بالأيام ',' · Balance due days after delivery ')+o.credit
  const names={reserve:t('حجز','Reserve'),release:t('فك الحجز','Release'),issue:t('صرف','Issue'),return:t('رد للمخزن','Return'),request:t('طلب شراء','Request purchase'),order:t('إصدار أمر شراء','Place demo order'),receive:t('استلام','Receive'),cancel:t('إلغاء المتبقي','Cancel remainder')}
  const load=()=>maintenance.read([]).spares
  function label(){
@@ -36,6 +37,8 @@
     const left=r.qty-r.received
     return `<section><bdi>${r.id} ${r.po?' · '+r.po:''}</bdi> · ${t('الكمية','Qty')} ${r.qty} · ${r.cancelled?t('أُلغي المتبقي','Remainder cancelled'):!left?t('مكتمل','Complete'):r.po?t('بانتظار التوريد','Awaiting delivery'):t('بانتظار الشراء','Awaiting buyer')}
      ${r.po?`<br><bdi dir="auto">${safe(r.vendor)}</bdi> · ${cash(r.price)} × ${r.qty} · ${t('المستلم','Received')} ${r.received}`:''}
+     ${r.terms?'<p data-terms>'+terms(r.terms)+'</p>':''}
+     ${buyer&&!r.po&&!r.cancelled&&window.openVendorChoice?'<button type="button" data-compare="'+r.id+'">'+t('مقارنة عروض الموردين','Compare suppliers')+'</button>':''}
      ${!r.cancelled&&left?`${buyer&&!r.po?form('order',left,r.id,left,x.price):''}
       ${buyer?form('cancel',left,r.id,left):''}${warehouse&&r.po?form('receive',left,r.id,left):''}`:''}</section>`
    }).join('')
@@ -70,6 +73,21 @@
      ${warehouse&&!orders.some(j=>['planned','active'].includes(j.status))?`<p>${t('افتح أمر صيانة في المصنع لإتاحة الحجز.','Open a maintenance ticket in Production to reserve stock.')}</p>`:''}
      ${s.items.map(x=>item(x,s,orders)).join('')}`)
     $('[role=status]').textContent=note
+    box.querySelectorAll('[data-compare]').forEach(btn=>{
+     const x=s.items.find(i=>i.id===btn.closest('article').dataset.sku)
+     const r=x.requests.find(i=>i.id===btn.dataset.compare)
+     const f=btn.closest('section').querySelector('[data-sp-op=order]')
+     const summary=document.createElement('p')
+     f.after(summary)
+     btn.onclick=()=>window.openVendorChoice(r,x,(offer,source)=>{
+      f.elements.vendor.value=offer.vendor
+      f.elements.price.value=String(offer.price/100)
+      f.selection={offer,source}
+      summary.textContent=terms(offer)+t(' · راجع ثم أكّد الأمر. لا يتم دفع المقدم تلقائيًا.',' · Review before confirming. No automatic payment.')
+      f.oninput=()=>{f.selection=null;summary.textContent=t('تغيّر العرض وأُزيلت شروطه.','Quote changed. Terms removed.')}
+      f.scrollIntoView({block:'center'})
+     })
+    })
    }catch{$('[role=status]').textContent=t('تعذرت قراءة السجل المحلي.','Local journal unavailable.')}
    box.scrollTop=0
   }
@@ -79,6 +97,12 @@
    const f=e.target,op=f.dataset.spOp,sku=f.closest('article').dataset.sku
    const event={action:'spare',op,sku,ref:f.dataset.ref,qty:Number(f.elements.qty.value),at:Date.now()}
    if(op==='receive')event.date=f.elements.date.value
+   if(op==='order'&&f.selection){
+    const {offer,source:stamp}=f.selection
+    if(stamp!==window.vendorSnapshot()){draw(t('تغيرت البيانات. أعد المقارنة.','Data changed. Compare again.'));return}
+    const {delivery,advance,credit,need}=offer
+    event.terms={delivery,advance,credit,need}
+   }
    if(op==='order')Object.assign(event,{vendor:f.elements.vendor.value.trim(),price:Math.round(Number(f.elements.price.value)*100)})
    if(['cancel','order','issue','receive'].includes(op)&&!confirm(names[op]+' · '+sku+' × '+event.qty+' · '+event.ref))return
    locked=true

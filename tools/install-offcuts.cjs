@@ -12,6 +12,11 @@ for(const lang of ['ar','en'])for(const name of ['owner-dashboard','ledger-wareh
   if(accounts.includes(name)&&!html.includes('supplier-desk.js'))html=html.replace('</head>','<script defer src="../supplier-desk.js"></script></head>')
   if(flows.includes(name)&&!html.includes('liquidity.js'))html=html.replace('</head>','<script defer src="../execution.js"></script><script defer src="../liquidity.js"></script></head>')
   if(flows.includes(name)&&!html.includes('payment-priority.js'))html=html.replace('<script defer src="../liquidity.js"></script>','<script defer src="../payment-priority.js"></script><script defer src="../liquidity.js"></script>')
+  if(name==='ledger-purchases'){
+   if(!html.includes('vendor-choice.js'))html=html.replace('</head>','<script defer src="../execution.js"></script><script defer src="../vendor-choice.js"></script></head>')
+   const example=JSON.stringify(require('./supply.json')).replaceAll('"','&quot;')
+   html=html.replace(/(<h2 id="offer-comparison-title">[^<]+<\/h2>)(?:<button id="supplier-choice"[^>]*>[^<]*<\/button>)?/,(_,title)=>title+'<button id="supplier-choice" type="button" data-example="'+example+'">'+(lang==='ar'?'مقارنة الموردين واختيار الأنسب':'Compare and select a supplier')+'</button>')
+  }
   fs.writeFileSync(file,html)
   continue
  }
