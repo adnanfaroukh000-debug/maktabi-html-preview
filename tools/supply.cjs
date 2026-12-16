@@ -57,7 +57,7 @@ for(const lang of ['ar','en']){
     const card=$('main a[href="ledger-purchases.html#purchase-orders-title"]').closest('article')
     card.id='supply-risk'
     card.tabIndex=-1
-    card.querySelector('h3').textContent=risk
+    card.querySelector('h2, h3').textContent=risk
     card.querySelector('p').innerHTML=t('معرض الأثاث التجريبي · ','Sample furniture showroom · ')+progress+' '+timing+' '+pending+' '+action
     save(card)
   })

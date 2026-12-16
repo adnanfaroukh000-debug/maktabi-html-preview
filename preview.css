@@ -193,3 +193,10 @@
     to {opacity:1; translate:0 0}
   }
 }
+
+/* Keep keyboard focus visible within the existing scroll areas and drawer. */
+.static-drawer-close:focus-visible, :is(.list, .report-table-wrap)[tabindex="0"]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.quote-language, main details > a.underline[href="treasury.html"] { display: inline-block; min-block-size: 24px; }
