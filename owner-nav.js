@@ -142,18 +142,6 @@
     if(link.getAttribute('href')==='ledger-office.html')link.textContent=t('مكتب الوكلاء','Agent office')
     if(link.getAttribute('href')==='owner-dashboard.html')link.textContent=t('لوحة المالك','Owner dashboard')
   }
-  // Only the primary toolbar should follow the reader on small screens.
-  const refs=document.querySelector('header.sticky > .static-reference-bar')
-  if(refs){
-    const header=refs.parentElement
-    const compact=matchMedia('(max-width: 1023px)')
-    const placeRefs=()=>compact.matches?header.after(refs):header.append(refs)
-    placeRefs()
-    compact.addEventListener('change',placeRefs)
-    if(typeof ResizeObserver!=='undefined'){
-      new ResizeObserver(()=>document.documentElement.style.setProperty('--owner-bar',header.offsetHeight+'px')).observe(header)
-    }
-  }
   // Keep queries local to each menu, including the mobile drawer.
   function normalize(value){
     return value.toLowerCase().normalize('NFKD').replace(/[\u0640\u064b-\u065f]/g,'')

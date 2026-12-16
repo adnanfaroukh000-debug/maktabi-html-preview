@@ -200,3 +200,45 @@
   outline-offset: -3px;
 }
 .quote-language, main details > a.underline[href="treasury.html"] { display: inline-block; min-block-size: 24px; }
+
+@media screen and (max-width:1023px){
+  header+.static-reference-bar{flex:0 0 auto}
+  html:has(header.sticky, body > header){scroll-padding-block-start:calc(var(--preview-bar,56px) + 12px)}
+  main#main-content,
+  main [id]:not(dialog *){scroll-margin-block-start:0!important}
+}
+@media screen and (max-width:639px){
+  header.sticky>div:first-child:has(.static-drawer){gap:4px;padding-inline:8px;min-height:56px;height:auto}
+  header.sticky>div:first-child:has(.static-drawer)>span.truncate{white-space:normal;overflow:visible;font-size:.95rem;line-height:1.25}
+  header.sticky>div:first-child:has(.static-drawer)>.ms-auto{gap:3px;flex-shrink:0}
+  header.sticky>div:first-child:has(.static-drawer)>.ms-auto a{min-height:40px}
+  header.sticky>div:first-child:has(.static-drawer)>.ms-auto a[hreflang]{padding-inline:6px}
+  header+.static-reference-bar{gap:0 .4rem;justify-content:space-between;padding:.3rem .75rem}
+  header+.static-reference-bar>span{flex:1 0 100%;text-align:center}
+  header+.static-reference-bar>a{display:inline-flex;align-items:center;min-height:38px}
+}
+
+@media screen and (max-width:1023px){
+  body>header+.static-reference-bar{justify-content:center;gap:.35rem .65rem}
+  body>header+.static-reference-bar>span{flex-basis:100%;text-align:center}
+  body>header+.static-reference-bar>a{
+    display:inline-flex;align-items:center;min-height:40px;padding:.35rem .7rem;
+    background:var(--card);border:1px solid var(--border);border-radius:.5rem
+  }
+  body>header+.static-reference-bar>a:hover{background:var(--accent)}
+  header.sticky:has(>.mx-auto) .mx-auto{padding-inline:.75rem;gap:.35rem}
+  header.sticky:has(>.mx-auto) .mx-auto>div{gap:.3rem}
+  header.sticky:has(>.mx-auto) .mx-auto>div>a{padding-inline:.45rem}
+  header.sticky.preview-wrap{position:static}
+  header.sticky + .static-reference-bar:not(:has(.static-sign-in-link)){justify-content:space-evenly}
+  main bdi:not([class]){display:inline-block;max-width:100%;overflow-wrap:anywhere;vertical-align:baseline}
+  main :is(.review-scroll,.report-table-wrap,.list,.overflow-x-auto) :is(td,th) bdi:not([class]){white-space:nowrap}
+  main :is(.review-scroll,.report-table-wrap,.list){overscroll-behavior-inline:contain}
+  .review-scroll:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+}
+@media screen and (max-width:639px){
+  .ledger-body dl:has(>dt + dd bdi[dir=ltr]),body>main dl:has(>dt + dd bdi[dir=ltr]){
+    grid-template-columns:minmax(0, 40%) minmax(0, 1fr);
+    gap:.5rem .6rem;
+  }
+}

@@ -15,8 +15,23 @@ const {pathToFileURL}=require('node:url')
       const html=fs.readFileSync(file,'utf8')
       const owner=html.match(/<aside [^]*?<\/aside>/)?.[0].includes('owner@fixture.invalid')||false
       assert.equal(html.includes('owner-nav.js'),owner,file)
-      if(!owner)continue
+      if(/http-equiv="refresh"/i.test(html))continue
       await p.goto(pathToFileURL(process.cwd()+'/'+file).href,{waitUntil:'domcontentloaded'})
+      await p.evaluate(()=>document.fonts.ready)
+      const problems=await p.evaluate(()=>{
+        const header=document.querySelector('header.sticky, body > header')
+        const problems=[]
+        if(document.documentElement.scrollWidth>innerWidth+1)problems.push('horizontal overflow')
+        if(header && getComputedStyle(header).position==='sticky'){
+          if(header.querySelector('.static-reference-bar'))problems.push('pinned preview links')
+          if(header.offsetHeight>80)problems.push('tall toolbar')
+          const name=header.querySelector('div > span.truncate')
+          if(name && name.scrollWidth>name.clientWidth+1)problems.push('clipped title')
+        }
+        return problems
+      })
+      if(problems.length)errors.push([file,problems])
+      if(!owner)continue
       const state=await p.evaluate(()=>[document.querySelectorAll('.owner-menu').length,document.querySelectorAll('.owner-menu [aria-current]').length,document.querySelectorAll('.owner-path [aria-current]').length,document.documentElement.scrollWidth<=innerWidth+1])
       if(state.join()!=='3,3,1,true')errors.push([file,state])
       n++

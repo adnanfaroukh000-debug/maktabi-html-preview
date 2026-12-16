@@ -1,3 +1,34 @@
+// Keep the toolbar available without pinning the preview links or print instructions.
+;(() => {
+  const header=document.querySelector('header.sticky,body > header')
+  if(!header)return
+  const refs=header.querySelector(':scope > .static-reference-bar')
+  const compact=matchMedia('(max-width:1023px)')
+  const lang=refs?.querySelector('a[href^="../en/"],a[href^="../ar/"]')
+  function measure(){
+    // When the public landing page wraps to two lines, let the full header scroll.
+    const wrapped=header.firstElementChild?.matches('.mx-auto') && header.offsetHeight>80
+    header.classList.toggle('preview-wrap',Boolean(wrapped))
+    const height=wrapped?0:header.offsetHeight
+    document.documentElement.style.setProperty('--preview-bar',height+'px')
+  }
+  function layout(){
+    if(refs){
+      if(compact.matches){
+        header.after(refs)
+        if(lang)header.append(lang)
+      }else{
+        header.append(refs)
+        if(lang)refs.append(lang)
+      }
+    }
+    measure()
+  }
+  layout()
+  compact.addEventListener('change',layout)
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(measure).observe(header)
+})()
+
 // Shared keyboard behavior for the static preview. Native popovers still handle
 // Escape, light dismissal and returning focus to their trigger.
 ;(() => {
@@ -24,7 +55,7 @@
   }
 
   // Give overflow tables a keyboard stop only when scrolling is necessary.
-  const tables = document.querySelectorAll(':is(.list, .report-table-wrap):not([tabindex]) > table')
+  const tables = document.querySelectorAll(':is(.list, .report-table-wrap, .review-scroll):not([tabindex]) > table')
   if (!tables.length) return
   function update(box) {
     if (!box) return
@@ -35,7 +66,7 @@
     }
   }
   const observer = window.ResizeObserver && new ResizeObserver(entries => {
-    for (const {target} of entries) update(target.closest('.list, .report-table-wrap'))
+    for (const {target} of entries) update(target.closest('.list, .report-table-wrap, .review-scroll'))
   })
   for (const table of tables) {
     const box = table.parentElement
