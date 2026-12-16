@@ -76,3 +76,15 @@ assert.equal(delayed.jobs[0].late,1)
 assert.equal(delayed.jobs[0].profitGap,0)
 assert.equal(delayed.jobs[0].afterDue,1176)
 console.log('Late work without a penalty only costs its actual hours')
+
+d.loadJournal(log,check([...time,fix,{...second,day:13,to:481}]).rows)
+assert.equal(d.latest(),'2026-12-28')
+assert.equal(d.costing(d.latest(),d.latest()).timeTotal,2.9)
+for(const start of p.dates)for(const end of p.dates.filter(x=>x>=start)){
+ const c=d.costing(start,end)
+ assert.equal(Object.values(c.drivers).reduce((a,b)=>a+b,0).toFixed(2),c.delta.toFixed(2))
+ assert.equal((c.plannedProfit+c.delta).toFixed(2),c.profit.toFixed(2))
+ assert.equal(c.timeTotal,Math.round(c.shifts.reduce((a,b)=>a+b.total,0)*100)/100)
+}
+d.loadJournal(log)
+assert.equal(d.costing(d.first,d.latest()).timeTotal,0)

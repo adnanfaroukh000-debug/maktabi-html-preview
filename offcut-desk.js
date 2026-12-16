@@ -182,7 +182,7 @@
       const discard=[...discarded]
       const plan=d.cutPlan(p,job,{kerf,layout,discard})
       const amount=action==='cut'?plan.charged:-plan.returned
-      const project=d.costing(d.first,d.asOf)
+      const project=d.costing(d.first,d.latest())
       const rect=(x,y,l,w,color,label)=>`<rect x="${x}" y="${y}" width="${l}" height="${w}" fill="${color}" stroke="white" stroke-width="2"/>
         <text x="${x+l/2}" y="${y+w/2}" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="${Math.min(l/Math.max(1,label.length),w*.6,p.length/18)}">${label}</text>`
       output.innerHTML=`
@@ -231,7 +231,7 @@
   }
   function view(end){
     const s=d.stockAt(end)
-    const current=end===d.asOf
+    const current=end===d.latest()
     const editable=current&&!failed&&ready&&!outage
     const order=d.service.find(o=>o.id===selected)
     const taken=s.pieces.find(p=>p.job===selected)
@@ -273,9 +273,11 @@
     const display=[...s.pieces].sort((a,b)=>Number(b.id===nextPiece?.id)-Number(a.id===nextPiece?.id))
     const orders=d.service.map(job=>{
       const piece=s.pieces.find(p=>p.job===job.id)
+      const minutesCost=totals.shifts.filter(r=>r.job===job.id).reduce((n,r)=>n+Math.round(r.total*100),0)/100
+      const material=piece?.status==='issued'?(piece.cut?.charged??piece.value):0
       return `<button type="button" data-ticket="${job.id}" aria-pressed="${job.id===selected}">
         <strong><bdi>${job.id}</bdi> · ${t(job.ar,job.en)}</strong><span><bdi dir="ltr">${job.length} × ${job.width}</bdi> ${t('مم','mm')} · ${piece?states[piece.stage||piece.status]+' '+piece.id:t('يحتاج قطعة','Needs one piece')}</span>
-        <span>${t('تكلفة الخامة','Material cost')} · ${money(piece?.status==='issued'?(piece.cut?.charged??piece.value):0)}</span></button>`
+        <span>${t('تكلفة الخامة','Material cost')} · ${money(material)}</span>${minutesCost?'<span>'+t('الوقت','Time')+' · '+money(minutesCost)+' · '+t('إجمالي الأمر','Order total')+' '+money(Math.round((minutesCost+material)*100)/100)+'</span>':''}</button>`
     }).join('')
     const warning=t('تعذرت قراءة الحركات المحلية. أوقفنا التعديل حتى تتوفر بيانات سليمة.','Cannot read local movements. Changes are disabled until valid data is available.')
     const scheduled=editable&&!token&&typeof productionPlan!=='undefined'?productionPlan.savedRows(s):null
@@ -326,7 +328,7 @@
       ${current?`<h4>${t('اختر أمر متابعة بعد التسليم','Choose a follow-up order')}</h4>
       <div class="oc-tickets">${orders}</div>
       <p>${t('قطعة MDF واحدة بسمك 18 مم لكل أمر، دون تدوير. الحجز لا يغيّر التكلفة. احجز قطعة أكبر من المقاس المطلوب لإتاحة القص الجزئي. يُحمّل الأمر بالجزء المستخدم والهالك فقط.','One 18 mm MDF piece per order, no rotation. Reservation has no cost. Reserve a larger piece to enable partial issue. Cutting charges only the used part and scrap.')}</p>`:
-        '<p>'+t('عرض تاريخي فقط. اختر فترة تنتهي في 15 ديسمبر لتنفيذ حركة.','Historical view. Select a period ending 15 December to make a movement.')+'</p>'}
+        '<p>'+t('عرض تاريخي فقط. اختر آخر فترة متاحة لتنفيذ حركة.','Historical view. Select the latest period to make a movement.')+'</p>'}
       ${current?panels:""}
       <p class="oc-note" role="status">${current?message:''}</p>
       ${editable?preview:''}<ul class="oc-rows">${display.map(row).join('')}</ul>
@@ -340,8 +342,8 @@
     const target=document.querySelector(quality?'#quality-inspection-title':'#warehouse-offcuts h2,#work-orders-title')
     if(!target)return
     const existing=document.getElementById('sh500-stock')
-    if(existing)existing.outerHTML=view(d.asOf)
-    else target.insertAdjacentHTML('afterend',view(d.asOf))
+    if(existing)existing.outerHTML=view(d.latest())
+    else target.insertAdjacentHTML('afterend',view(d.latest()))
   }
   function refresh(focusId){
     const old=document.getElementById('sh500-stock')

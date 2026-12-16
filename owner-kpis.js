@@ -70,10 +70,10 @@
  const modes=[['day','اليوم','Day'],['week','آخر 7 أيام','Last 7 days'],['month','الشهر','Month'],['year','السنة','Year'],['custom','فترة محددة','Custom']]
  root.innerHTML=`
  <div class="kp-head"><div><h2>${title} <bdi>SH-500</bdi></h2>
- <p>${t('مثال مستقل بالجنيه · تحديث','Demo project in EGP · Updated')} ${date(d.asOf)}</p></div>
+ <p>${t('مثال مستقل بالجنيه · تحديث','Demo project in EGP · Updated')} <span data-cutoff>${date(d.latest())}</span></p></div>
  <div class="kp-modes">${modes.map(([key,a,b])=>'<button type="button" data-mode="'+key+'">'+t(a,b)+'</button>').join('')}</div></div>
- <form hidden class="kp-dates"><label>${t('من','From')} <input type="date" name="start" required min="${d.first}" max="${d.asOf}"></label>
- <label>${t('إلى','To')} <input type="date" name="end" required min="${d.first}" max="${d.asOf}"></label>
+ <form hidden class="kp-dates"><label>${t('من','From')} <input type="date" name="start" required min="${d.first}" max="${d.latest()}"></label>
+ <label>${t('إلى','To')} <input type="date" name="end" required min="${d.first}" max="${d.latest()}"></label>
  <button>${t('تطبيق','Apply')}</button><span role="alert"></span></form>
  <p class="kp-period" role="status"></p>
  <div class="kp-results"></div>
@@ -149,7 +149,7 @@
      'Due '+date(d.supplierDue)+'. Ask accounting to reserve the amount and check the bill before payment.')
    if(current.approval.value)add('approval','طلب العميل وحدات إضافية. راجع أثر السعر والتسليم مع مدير المشروع قبل اعتماد التنفيذ.','Extra units requested. Review price and delivery impact with the project lead before approval.')
    if(current.shortage.value)add('shortage','تأخر المورد يهدد بدء التشغيل. على المشتريات تأكيد موعد الباقي أو توفير بديل.','Late materials threaten production. Purchasing should expedite the balance or source a substitute.')
-   if(current.reject.value&&end===d.asOf)add('reject','قطع المتابعة تحتاج إصلاحًا ثم إعادة الفحص. التسليم الأصلي لم يتغير.','Follow-up pieces require repair and reinspection. Original deliveries are unchanged.')
+   if(current.reject.value&&end>=d.asOf)add('reject','قطع المتابعة تحتاج إصلاحًا ثم إعادة الفحص. التسليم الأصلي لم يتغير.','Follow-up pieces require repair and reinspection. Original deliveries are unchanged.')
    else if(current.reject.value)add('reject','القطع المرفوضة تعطل التسليم. على مسؤول الجودة إعادة الفحص بعد التصنيع.','Rejected pieces block delivery. Quality should reinspect the remakes.')
    if(current.late.value)add('late','تجاوز المشروع موعده. على مدير المشروع تنسيق موعد بديل مع العميل.','Delivery is late. The project manager should agree a new date with the customer.')
    return `<div class="kp-actions" id="kp-actions"><h3>${t('قرارات ومتابعات','Decisions & follow-up')} · ${prompts.length}</h3>
@@ -197,6 +197,7 @@
      <p>${t('من بداية المشروع حتى ','Project to date through ')}${date(end)} · ${t('محسوب من سجلات المحاكاة','Calculated from demo records')}</p>
      <dl>${item(t('المبيعات','Sales'),c.sales)}${item(t('التكلفة شاملة الإدارة','Cost incl. administration'),c.actual)}${item(t('صافي الربح','Net profit'),c.profit)}${item(t('فرق الربح عن الموازنة المناظرة','Profit vs matched budget'),c.delta)}</dl>
      <p>${t('المسلّم من أصل 20 قطعة','Delivered out of 20 pieces')} · ${o.shipped.value} · ${t('المحصّل','Collected')} ${cash(f.received.value)} · ${t('المدفوع','Paid')} ${cash(f.paid.value)}</p>
+     ${c.timeTotal?'<p>'+t('تكلفة الوقت ضمن الإجمالي','Time included in total')+' · '+cash(c.timeTotal)+' · <a href="#sh500-stock">'+t('سجل التنفيذ','Execution log')+'</a></p>':''}
      ${decisions.length?'<ul>'+decisions.join('')+'</ul>':''}
      <details><summary>${t('العقد وسجل التعديل','Contract and change history')}</summary>
        <p>${t('النسخة الأولى · البيع ناقص التكلفة المقدرة','Version 1 · sales less budget')} · ${cash(d.original)} − ${cash(c.originalCost)} = ${cash(c.originalProfit)}</p>${changes}</details>
@@ -319,7 +320,13 @@
  }
  window.addEventListener('offcut-update',()=>{
    if(dialog.open)dialog.close()
-   render(start,end)
+   const last=d.latest()
+   $('[data-cutoff]').textContent=date(last)
+   form.elements.start.max=form.elements.end.max=last
+   if(mode==='custom'){
+     for(const field of [form.elements.start,form.elements.end])if(field.value>last)field.value=last
+     render(start>last?last:start,end>last?last:end)
+   }else render(...d.range(mode))
  })
  configure()
  choose(mode)

@@ -112,7 +112,6 @@ if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
  }
  function timePanel(){
   const d=showroom,rs=state.rows
-  const now=d.costing(d.first,d.asOf)
   const full=d.costing(d.first,dates.at(-1))
   const latest=rs.reduce((date,r)=>r.date>date?r.date:date,d.asOf)
   const stopped=rs.filter(r=>r.reason!=='run')
@@ -122,7 +121,6 @@ if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
    <div>${t('تكلفة الفترات المسجلة','All logged intervals')} · <b data-time-total>${cash(full.timeTotal)}</b></div>
    <div>${parts(rs)}</div>
    <div>${t('من الإجمالي','Included above')} · ${t('التوقف','Stops')} ${cash(total(stopped))} (${t('منها أعطال','incl. breakdowns')} ${cash(total(broken))}) · ${t('الإصلاح','Repair')} ${cash(total(repairs))}</div>
-   <div>${t('ربح لوحة المالك حتى','Dashboard profit through')} <bdi>${d.asOf}</bdi> · ${cash(now.profit)}</div>
    <div class="pp-slots">${t('ربح المشروع بكل الفترات حتى','Profit including all entries through')} <bdi>${latest}</bdi> · <b data-time-profit>${cash(full.profit)}</b></div>
    <div>${cash(full.profit+full.timeTotal)} − ${cash(full.timeTotal)} = ${cash(full.profit)}</div>
    <details><summary>${t('معدلات الحساب والافتراضات','Rates and assumptions')}</summary>
@@ -132,9 +130,13 @@ if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
    </details></article>`
  }
  function orderCost(j){
-  if(!j.rs.length)return ''
+  const piece=showroom.replay(log).issued.find(x=>x.job===j.id)
+  if(!piece)return ''
+  const material=piece.cut?.charged??piece.value
   const initial=total(j.rs.filter(r=>r.cycle===1&&r.reason==='run'))
-  return `<div class="pp-day"><strong>${t('تكلفة الوقت','Time cost')} · ${cash(j.actual)}</strong>
+  return `<div class="pp-day"><strong data-order-total>${t('إجمالي الأمر','Order total')} · ${cash(material+j.actual)}</strong>
+   <div>${t('خامة','Material')} · ${cash(material)}</div>
+   <strong>${t('تكلفة الوقت','Time cost')} · ${cash(j.actual)}</strong>
    <p>${parts(j.rs)}</p>
    ${j.base?`<p>${t('خطة الوقت','Baseline cost')} ${cash(j.planned)} · ${t('من المسجل بعد الاستحقاق','Included after deadline')} ${cash(j.afterDue)}</p>`:''}
    ${j.afterDue>0?'<p>'+t("وقت ما بعد الموعد داخل الإجمالي. لا يُضاف مرة أخرى كخسارة تأخير.","Post-deadline work is included once. It is not an additional delay charge.")+"</p>":""}

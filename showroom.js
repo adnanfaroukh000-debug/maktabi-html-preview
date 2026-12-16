@@ -202,6 +202,7 @@ const showroom = (() => {
     return {labour,depreciation,kWh,energy,total:cashSum([labour,depreciation,energy])}
   }
   let timeRows=[]
+  const latest=()=>timeRows.reduce((last,r)=>r.date>last?r.date:last,asOf)
   let journal=[]
   function loadJournal(entries,times=[]){
     replay(entries)
@@ -238,7 +239,7 @@ const showroom = (() => {
   records.sort((a,b)=>a[0].localeCompare(b[0]))
   const shift=(date,n)=>new Date(Date.parse(date)+86400000*n).toISOString().slice(0,10)
   const days=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000
-  function range(mode,end=asOf){
+  function range(mode,end=latest()){
     const start={day:end,week:shift(end,-6),month:end.slice(0,7)+'-01',year:end.slice(0,4)+'-01-01'}[mode]
     return [start,end]
   }
@@ -396,6 +397,6 @@ const showroom = (() => {
       full:start<=batches[0].date&&end>=admin.date,
       margin:sales?profit/sales*100:null,markup:actual&&sales?profit/actual*100:null}
   }
-  return {timeCost,workflow,checks,cutPlan,service,replay,loadJournal,stockAt,fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
+  return {latest,timeCost,workflow,checks,cutPlan,service,replay,loadJournal,stockAt,fit,offcutRegister,machines,depreciationFor,power,energyFor,costing,rates,batches,change,admin,purchased,operations,events,promised,asOf,first,original,extra,due,supplierDue,deliveries,records,shift,days,range,previous,finance}
 })()
 if(typeof module!=='undefined')module.exports=showroom
