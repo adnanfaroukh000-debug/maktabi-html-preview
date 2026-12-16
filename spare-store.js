@@ -112,6 +112,12 @@ const spareStore=(()=>{
   }))
   const history=[]
   const accounts=supplierBook(history)
+  function latestIssuedReceipt(ref){
+   const dates=items.flatMap(item=>item.allocations
+    .filter(allocation=>allocation.ref===ref)
+    .flatMap(allocation=>allocation.issued.filter(take=>take.qty>0&&take.lot.date).map(take=>take.lot.date)))
+   return dates.reduce((latest,date)=>date>latest?date:latest,'')
+  }
   function balance(item){
    const sum=(xs,fn)=>xs.reduce((a,x)=>a+fn(x),0)
    const stock=sum(item.lots,x=>x.qty),value=sum(item.lots,x=>x.qty*x.price)
@@ -159,11 +165,12 @@ const spareStore=(()=>{
      if(!Array.from({length:14},(_,i)=>d.shift(d.asOf,i)).includes(line.date))throw Error('date')
      line.vendor=req.vendor
      line.price=req.price
+     if(req.terms)line.terms=req.terms
      req.received+=qty
      line.ref=req.po
      line.id='GR-'+serial
      line.amount=qty*req.price
-     item.lots.push({source:line.id,qty,price:req.price})
+     item.lots.push({source:line.id,qty,price:req.price,date:line.date})
     }else{
      if(qty!==req.qty-req.received)throw Error('request')
      req.cancelled=true
@@ -214,7 +221,7 @@ const spareStore=(()=>{
    }
    history.push(line)
   }
-  return {items,history,apply,balance,accounts}
+  return {items,history,apply,balance,accounts,latestIssuedReceipt}
  }
  return {create}
 })()

@@ -43,6 +43,15 @@ for(let i=1;i<=12;i++)check(run(stock,list.slice(0,i),{rotate:i%2===0}))
 const one=[{id:'X',length:1200,width:2500}]
 assert.throws(()=>run([],one))
 assert.equal(run([],one,{rotate:true}).loss,0)
+const rounded=[{id:'ROUND',length:555,width:777}]
+check(run(stock,rounded,{kerf:0,min:1}))
+for(const piece of stock){
+ const c=d.cutPlan(piece,rounded[0],{kerf:0})
+ assert.equal(c.scrap,0)
+ assert.equal(c.wasteCost,0)
+ assert.equal(c.usedCost,c.charged)
+ assert.equal(Math.round((c.charged+c.returned)*100),Math.round(piece.value*100))
+}
 assert.throws(()=>run([],list.concat(jobs)))
 assert.throws(()=>run(stock,[],{}))
 assert.throws(()=>run(stock,jobs,{kerf:-1}))

@@ -31,7 +31,10 @@ const maintenance=(()=>{
      const {parts,service,end}=e
      if(item.spareCents&&parts!==item.spareCents/100)throw Error('parts')
      if(!money(parts)||!money(service))throw Error('cost')
-     Object.assign(item,{parts,service,end,status:'done',date:dates[Math.floor(end/1440)],total:(Math.round(parts*100)+Math.round(service*100))/100})
+     const date=dates[Math.floor(end/1440)]
+     // Keep previously saved demo events readable.
+     if(e.checkSpareDates&&date&&date<spares.latestIssuedReceipt(ref))throw Error('spareDate')
+     Object.assign(item,{parts,service,end,status:'done',date,total:(Math.round(parts*100)+Math.round(service*100))/100})
     }else throw Error('state')
    }
    const item=action==='create'?orders.at(-1):orders.find(x=>x.ref===ref)
@@ -77,12 +80,21 @@ if(typeof window!=='undefined')window.openMaintenance=(stockKey,edit)=>{
  const $=q=>box.querySelector(q)
  let source,events,data,rows,locked=false
  function impact(){
-  const config=JSON.parse(localStorage.getItem(p.key))||p.defaults()
   const stock=d.stockAt()
-  const before=p.schedule(config,{...stock,outages:[]})
+  const unrestricted={...stock,outages:[]}
+  let config,before,usingDefaults=false
+  try{
+   config=JSON.parse(localStorage.getItem(p.key))||p.defaults()
+   before=p.schedule(config,unrestricted)
+  }catch{
+   config=p.defaults()
+   before=p.schedule(config,unrestricted)
+   usingDefaults=true
+  }
   const after=p.schedule(config,{...stock,outages:data.outages})
   const end=r=>r?stamp(Math.floor(r.slots.at(-1)/8)*1440+540+r.slots.at(-1)%8*60):t('لا طاقة','No capacity')
   return `<h3>${t('أثر الصيانة والأعطال على الأوامر','Maintenance and fault impact')}</h3>
+   ${usingDefaults?'<p>'+t('تعذرت قراءة إعدادات الجدولة المحفوظة. المقارنة مبنية على القيم الافتراضية.','Could not read saved schedule settings. The comparison uses default values.')+'</p>':''}
    <p data-mt-hours>${t('ساعات مستبعدة من الطاقة المتاحة','Available hours blocked')} · ${after.blockedHours}</p>
    ${before.rows.map(a=>{
     const b=after.rows.find(x=>x.id===a.id)
@@ -153,7 +165,7 @@ if(typeof window!=='undefined')window.openMaintenance=(stockKey,edit)=>{
    else commit()
    draw(t('تم الحفظ وإعادة الجدولة.','Saved and rescheduled.'))
   }catch(error){
-   const errors={reserved:t('يوجد حجز معلّق. اصرف القطع أو فك الحجز من المخزن أولًا.','Issue or release reserved spares before closing or cancelling.'),stale:t('تغيّر السجل. أعد فتح الصيانة.','Log changed. Reopen maintenance.'),overlap:t('يوجد أمر صيانة متداخل.','Maintenance orders overlap.'),running:t('يوجد تشغيل فعلي مسجل في الفترة.','Recorded production conflicts with this period.'),time:t('راجع التواريخ والأوقات. يجب أن تلي العودة بداية التوقف.','Check dates and times. Return must follow the start.')}
+   const errors={spareDate:t('تاريخ الإقفال يسبق استلام قطعة مصروفة. غيّر تاريخ العودة الفعلية أو رد القطعة من المخزن.','Closure predates a receipt for an issued spare. Change the actual return date or return the spare to stock.'),reserved:t('يوجد حجز معلّق. اصرف القطع أو فك الحجز من المخزن أولًا.','Issue or release reserved spares before closing or cancelling.'),stale:t('تغيّر السجل. أعد فتح الصيانة.','Log changed. Reopen maintenance.'),overlap:t('يوجد أمر صيانة متداخل.','Maintenance orders overlap.'),running:t('يوجد تشغيل فعلي مسجل في الفترة.','Recorded production conflicts with this period.'),time:t('راجع التواريخ والأوقات. يجب أن تلي العودة بداية التوقف.','Check dates and times. Return must follow the start.')}
    $('[role=status]').textContent=errors[error.message]||t('تعذر حفظ أمر الصيانة.','Could not save order.')
    box.scrollTop=0
   }finally{locked=false}
@@ -173,7 +185,7 @@ if(typeof window!=='undefined')window.openMaintenance=(stockKey,edit)=>{
   const f=e.target.elements,ref=e.target.dataset.finish,end=stampOf(f,'to')
   if(ref){
    const parts=Number(f.parts.value),service=Number(f.fee.value)
-   if(confirm(ref+' · '+(parts+service).toFixed(2)+' EGP · '+t('تأكيد الإقفال؟','Confirm closure?')))save({action:'finish',ref,end,parts,service})
+   if(confirm(ref+' · '+(parts+service).toFixed(2)+' EGP · '+t('تأكيد الإقفال؟','Confirm closure?')))save({action:'finish',ref,end,parts,service,checkSpareDates:true})
   }else if(f.note.value.trim())save({action:'create',machine:f.machine.value,start:stampOf(f,'from'),end,type:f.kind.value,project:f.scope.value==='project',note:f.note.value.trim()})
   else f.note.focus()
  })

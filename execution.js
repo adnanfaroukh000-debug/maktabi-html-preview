@@ -201,14 +201,24 @@ if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
   const current=()=>active.find(j=>j.id===f.order.value)
   function selectJob(){
    const j=current(),b=j.base
-   f.cycle.innerHTML=options(Array.from({length:j.cycles},(_,i)=>i+1),i=>i===1?t('أولى','Initial'):t('إصلاح ','Repair ')+(i-1),j.cycles)
-   f.machine.innerHTML=options(allowed(j.index),x=>x,b?.machine)
-   f.machine.onchange=()=>{f.worker.innerHTML=options(crew.filter(w=>w.skills.includes(f.machine.value)).map(w=>w.id),label,b?.worker)}
-   f.machine.onchange()
    const end=j.rs.at(-1)
+   const assignment=end?.cycle===j.cycles?end:b
+   f.cycle.innerHTML=options(Array.from({length:j.cycles},(_,i)=>i+1),i=>i===1?t('أولى','Initial'):t('إصلاح ','Repair ')+(i-1),j.cycles)
+   f.machine.innerHTML=options(allowed(j.index),x=>x,assignment?.machine)
+   const updateWorkers=preferred=>{
+    const qualified=crew.filter(w=>w.skills.includes(f.machine.value)).map(w=>w.id)
+    f.worker.innerHTML=options(qualified,label,preferred)
+   }
+   updateWorkers(assignment?.worker)
+   f.machine.onchange=()=>updateWorkers(f.worker.value)
    const start=end?end.to:b?480+b.first%8*60:480
    f.day.value=String(end?end.day:b?Math.floor(b.first/8):0)
-   if(start===960&&f.day.selectedIndex<f.day.options.length-1)f.day.selectedIndex++
+   if(start===960&&f.day.selectedIndex===f.day.options.length-1){
+    f.from.value=''
+    f.to.value=''
+    return
+   }
+   if(start===960)f.day.selectedIndex++
    f.from.value=clock(start===960?480:start)
    f.to.value=clock(start===960?540:Math.min(start+60,960))
   }

@@ -1,0 +1,40 @@
+const {chromium,webkit}=require('playwright-core'), assert=require('node:assert/strict'),{pathToFileURL}=require('url'),{resolve}=require('path')
+;(async()=>{
+ for(const engine of [chromium,webkit]){
+ const b=await engine.launch(engine===chromium?{executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'}:{})
+ try{
+ for(const lang of ['ar','en'])for(const width of [320,390,768,1440]){
+ const p=await b.newPage({viewport:{width,height:760},timezoneId:'America/Los_Angeles',reducedMotion:'reduce'})
+ p.setDefaultTimeout(12000)
+ const errs=[];p.on('pageerror',e=>errs.push(e.message))
+ const open=f=>p.goto((process.env.SITE||pathToFileURL(resolve('.')+'/').href)+lang+'/'+f+'.html')
+ await open('accountant--administration')
+ const h=p.locator('#accountant-history')
+ const field=k=>h.locator('[name='+k+']')
+ const rows=n=>h.locator('li:visible').count().then(x=>assert.equal(x,n))
+ await rows(4)
+ await field('query').fill('xxxxxx');await rows(0)
+ await field('query').fill('١');await rows(1)
+ await field('query').fill('')
+ await field('start').fill('2026-12-06');await rows(3)
+ await field('end').fill('2026-11-23')
+ assert.equal(await h.locator('#history-date-error').isVisible(),true)
+ await h.locator('[data-history-clear]').click()
+ await rows(4)
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+ await open('owner-dashboard')
+ await p.locator('[data-mode=custom]').click()
+ for(const [name,d] of [['start','12'],['end','15']])await p.locator('#owner-kpis [name='+name+']').fill('2026-12-'+d)
+ await p.locator('#owner-kpis .kp-dates button').click()
+ const link=p.locator('a[href="#review-QC-02"]').first()
+ await link.evaluate(x=>{for(let e=x.parentElement;e;e=e.parentElement)if(e.tagName==='DETAILS')e.open=true})
+ await link.click()
+ await p.locator('#review-QC-02').waitFor()
+ assert.match(await p.locator('#review-QC-02').innerText(),/QC-02/)
+ assert.deepEqual(errs,[])
+ console.log(engine.name(),lang,width,'history and quality OK')
+ await p.close()
+ }
+ }finally{await b.close()}
+ }
+})().catch(e=>{console.error(e);process.exitCode=1})

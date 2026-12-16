@@ -103,21 +103,29 @@ const showroom = (() => {
       ['A',l+kerf,0,L-l-kerf,layout==='length'?W:w],
       ['B',0,w+kerf,layout==='length'?l:L,W-w-kerf]
     ]
-    const valueFor=mm=>Math.round(mm*cents(piece.value)/whole)
+    const sourceCents=cents(piece.value)
+    const valueFor=mm=>Math.round(mm*sourceCents/whole)
     const parts=raw.filter(a=>a[3]>0&&a[4]>0).map(([tag,x,y,length,width])=>{
       const mm=length*width
       return {tag,x,y,length,width,mm,id:piece.id+'-'+tag,area:mm/1e6,value:valueFor(mm)/100,keep:!discard.includes(tag)}
     })
     if(discard.some(tag=>!parts.some(p=>p.tag===tag)))throw Error('unknown strip')
     const kept=parts.filter(p=>p.keep)
-    const returned=cashSum(kept.map(p=>p.value))
-    const charged=cashSum([piece.value,-returned])
+    let returnedCents=sum(kept.map(p=>cents(p.value)))
+    if(returnedCents>sourceCents){
+      // Independently rounded strips can total one cent more than their source.
+      const largest=kept.reduce((a,b)=>a.value>=b.value?a:b)
+      largest.value=(cents(largest.value)-(returnedCents-sourceCents))/100
+      returnedCents=sourceCents
+    }
+    const chargedCents=sourceCents-returnedCents
     const saw=whole-used-sum(parts.map(p=>p.mm))
     const scrap=whole-used-sum(kept.map(p=>p.mm))
-    const wasteCost=cashSum([charged,-valueFor(used)/100])
-    if(wasteCost<0||saw<0)throw Error('invalid balance')
-    return {kerf,layout,parts,returned,charged,saw,used,scrap,wasteCost,
-      usedCost:valueFor(used)/100,keptArea:(whole-used-scrap)/1e6}
+    if(saw<0)throw Error('invalid balance')
+    // Preserve the stock credit; allocate the rounding remainder to the used part when there is no scrap.
+    const usedCents=scrap?Math.min(chargedCents,valueFor(used)):chargedCents
+    return {kerf,layout,parts,returned:returnedCents/100,charged:chargedCents/100,saw,used,scrap,
+      wasteCost:(chargedCents-usedCents)/100,usedCost:usedCents/100,keptArea:(whole-used-scrap)/1e6}
   }
   const transitions={
     reserve:['available','reserved'],release:['reserved','available'],

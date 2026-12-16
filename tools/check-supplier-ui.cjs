@@ -51,6 +51,7 @@ module.exports=async({p,open,lang,width})=>{
   await other.locator('[data-ap=pay]').waitFor()
  }
  await save('pay','PV-002')
+ assert.match(await p.locator('#liquidity > p').textContent(),/213,899\.75/)
  if(other){
   await other.locator('.ap-box').waitFor({state:'hidden'})
   await other.locator('#spare-accounts button').click()
@@ -79,6 +80,7 @@ module.exports=async({p,open,lang,width})=>{
  await p.keyboard.press('Escape')
  await show('treasury')
  await save('reverse','RV-004')
+ assert.match(await p.locator('#liquidity > p').textContent(),/213,800/)
  assert.match(await dlg.locator('[data-balance]').innerText(),/700/)
  await change('pay','code','TEST-003')
  await save('pay','PV-005')

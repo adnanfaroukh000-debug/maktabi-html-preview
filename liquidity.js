@@ -33,8 +33,9 @@
  }
  function warning(r){
   const gap=r.firstGap,risk=r.firstRisk
-  if(!gap&&r.delayedGap)return t('إذا تأخر التحصيل، يظهر عجز في ','If collection slips, a shortfall starts on ')+'<bdi>'+r.delayedGap.date+'</bdi> · '+cash(-r.delayedGap.without)
-  return `${risk&&r.reserve?`${t('أقل من الاحتياطي في','Below reserve on')} <bdi>${risk.date}</bdi> · `:''}${gap?`${t('أول عجز في','First shortfall on')} <bdi>${gap.date}</bdi> · ${cash(-gap.before)}`:t('لا عجز متوقع خلال الفترة','No forecast shortfall in this period')}`
+  const reserve=risk&&r.reserve?t('أقل من الاحتياطي في','Below reserve on')+' <bdi>'+risk.date+'</bdi> · '+cash(r.reserve-risk.before)+' · ':''
+  if(!gap&&r.delayedGap)return reserve+t('إذا تأخر التحصيل، يظهر عجز في ','If collection slips, a shortfall starts on ')+'<bdi>'+r.delayedGap.date+'</bdi> · '+cash(-r.delayedGap.without)
+  return reserve+(gap?t('أول عجز في','First shortfall on')+' <bdi>'+gap.date+'</bdi> · '+cash(-gap.before):t('لا عجز متوقع خلال الفترة','No forecast shortfall in this period'))
  }
  function update(){
   try{
@@ -92,6 +93,10 @@
     <button>${pay?t('سداد المورد','Pay supplier'):t('تسجيل التحصيل','Record receipt')}</button></form>`
   }
 
+  function voucherLabel(entry){
+   if(entry.original)return entry.customer?t('عكس تحصيل','Receipt reversal'):t('عكس سداد','Payment reversal')
+   return entry.customer?t('تحصيل','Receipt'):t('سداد','Payment')
+  }
   let proposal
   function draw(msg=''){
    box.innerHTML=`<header><h2 id="flow-title">${title} · SH-500</h2><button type="button" data-exit aria-label="${t('إغلاق','Close')}">×</button></header><p role="status"></p>`
@@ -110,7 +115,7 @@
     ${renderPriority(proposal,r,entry,treasury)}
     <h3>${t('سندات المتابعة','Follow-up vouchers')}</h3>
     ${tracked.slice().reverse().map(x=>`<article data-flow-id="${x.id}"><bdi>${x.date} · ${x.id} · ${safe(x.code||x.original)}</bdi>
-     <div>${x.customer?t('تحصيل','Receipt'):t('سداد','Payment')} · ${x.bill||'INV-02'} · ${account(x.method||(x.kind==='supplier'?'bank':'cash'))} · ${cash(x.amount)}</div>
+     <div>${voucherLabel(x)} · ${x.bill||'INV-02'} · ${account(x.method||(x.kind==='supplier'?'bank':'cash'))} · ${cash(x.amount)}</div>
      ${x.funding?`<p>${t('من التحصيل','From receipt')} · ${x.funding}</p>`:''}
      ${x.customer&&x.code&&!x.reversed?`<p>${t('غير مخصص','Unallocated')} · ${cash(state.free(x))}</p>`:''}
      ${x.reversed?`<bdi>${x.reversed}</bdi>`:x.code&&(x.customer?collector:treasury)?`<form data-flow="${x.customer?'refund':'reverse'}" data-ref="${x.customer?x.id:x.bill}" data-voucher="${x.id}"><button>${t('عكس السند في','Reverse as of')} ${r.end}</button></form>`:''}</article>`).join('')||t('لا توجد سندات جديدة.','No new vouchers.') }`)

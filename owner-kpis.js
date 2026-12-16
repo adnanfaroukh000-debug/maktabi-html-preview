@@ -143,10 +143,12 @@
    if(end!==d.latest())return ''
    const r=d.forecast(end)
    const link=' · <a href="treasury.html#payment-priority">'+t('أولويات السداد','Payment priorities')+'</a>'
-   if(!r.firstGap&&r.delayedGap)return '<p data-cash-alert><strong>'+t('عجز إذا تأخر التحصيل','Shortfall if collection slips')+' · '+date(r.delayedGap.date)+' · '+fmt(-r.delayedGap.without,2)+' '+money+'</strong> · <a href="treasury.html#liquidity">'+t('مراجعة السيولة','Review liquidity')+'</a>'+link+'</p>'
    const warning=r.firstGap||r.firstRisk
-   const text=warning?t(r.firstGap?'عجز سيولة متوقع':'الرصيد دون الاحتياطي',r.firstGap?'Expected cash shortfall':'Below reserve')+' · '+date(warning.date)+' · '+fmt(((r.firstGap?0:r.reserve)-warning.before)/100,2)+' '+money:t('أدنى سيولة متوقعة','Lowest projected funds')+' · '+fmt(r.low/100,2)+' '+money
-   return '<p data-cash-alert><strong>'+text+'</strong> · <a href="treasury.html#liquidity">'+t('مراجعة التحصيل والتدفقات','Review cash forecast')+'</a>'+link+'</p>'
+   const delayed=!r.firstGap&&r.delayedGap
+   const text=warning?t(r.firstGap?'عجز سيولة متوقع':'الرصيد دون الاحتياطي',r.firstGap?'Expected cash shortfall':'Below reserve')+' · '+date(warning.date)+' · '+fmt(((r.firstGap?0:r.reserve)-warning.before)/100,2)+' '+money:
+     delayed?'':t('أدنى سيولة متوقعة','Lowest projected funds')+' · '+fmt(r.low/100,2)+' '+money
+   const delayedText=delayed?t('عجز إذا تأخر التحصيل','Shortfall if collection slips')+' · '+date(delayed.date)+' · '+fmt(-delayed.without/100,2)+' '+money:''
+   return '<p data-cash-alert><strong>'+[text,delayedText].filter(Boolean).join(' · ')+'</strong> · <a href="treasury.html#liquidity">'+t('مراجعة التحصيل والتدفقات','Review cash forecast')+'</a>'+link+'</p>'
  }
  function actions(){
    const prompts=[]
@@ -191,7 +193,8 @@
      const batch=d.batches.find(b=>b.id===e[1])
      const workLink=batch?(batch.date>=start&&batch.date<=end?'<a href="#sheet-'+batch.id+'">'+ref+'</a>':'<button type="button" class="review-ref" data-review-key="work">'+ref+'</button>'):'<a href="ledger-factory.html#sh500-stock">'+ref+'</a>'
      const reference=e[2]==='plan'?'<button type="button" class="review-ref" data-review-key="progress">'+ref+'</button>':e[2]==='work'?workLink:ref
-     return '<li><time datetime="'+e[0]+'">'+date(e[0])+'</time><div>'+reference+' · '+role+'<br>'+e[ar?4:5]+(done?t(' · مغلق',' · Closed'):'')+'</div></li>'
+     const qualityTarget=e[1]==='QC-02'?' id="review-QC-02" tabindex="-1"':''
+     return '<li'+qualityTarget+'><time datetime="'+e[0]+'">'+date(e[0])+'</time><div>'+reference+' · '+role+'<br>'+e[ar?4:5]+(done?t(' · مغلق',' · Closed'):'')+'</div></li>'
    }).join('')
    const pending=d.events.find(e=>e[1]==='CO-01')
    const changes=c.approved?`<h4>CO-01 · ${t('إضافة وحدات عرض','Additional display units')} · ${date(d.change.approved)}</h4>
@@ -202,7 +205,7 @@
    const decisions=[]
    if(f.overdue.value>0)decisions.push(note('INV-02','#kp-actions',t('المحاسب يتابع تحصيل ','Accounts to collect ')+cash(f.overdue.value)+t(' المستحقة منذ ',' due ')+date(d.due)))
    if(f.ap.value>0)decisions.push(note('AP','ap',t('مستحقات الموردين ','Outstanding supplier balances ')+cash(f.ap.value)))
-   if(c.remakeCost)decisions.push(note('QC-02 / QC-04','#cost-review',t('إعادة التصنيع كلّفت ','Remakes cost ')+cash(c.remakeCost)+t('. افحص أول قطعة قبل استكمال الدفعة.','. Inspect the first piece before completing the batch.')))
+   if(c.remakeCost)decisions.push(note('QC-02 / QC-04','#review-QC-02',t('إعادة التصنيع كلّفت ','Remakes cost ')+cash(c.remakeCost)+t('. افحص أول قطعة قبل استكمال الدفعة.','. Inspect the first piece before completing the batch.')))
    if(o.shortage.value)decisions.push(note('PO-01','shortage',t('تأكيد موعد توريد الألواح الناقصة قبل بدء التشغيل.','Confirm arrival of outstanding boards before starting work.')))
    if(o.delay.value>0)decisions.push(note('INV-02','delay',t('تأخر التسليم بالأيام','Delivery delay in days')+' · '+o.delay.value+t('. راجع مهلة التوريد والفحص قبل تثبيت الموعد التالي.','. Review procurement and inspection lead times before committing to the next deadline.')))
    const stock=c.inventory
@@ -322,11 +325,10 @@
    if(fit)offcutSearch(fit,true)
  })
  root.onclick=e=>{
-   const jump=e.target.closest('.cv-driver a, .project-review a[href^="#sheet-"]')
-   if(jump){
-     const sheet=$(jump.hash)
-     if(sheet)sheet.open=true
-   }
+   const jump=e.target.closest('.cv-driver a, .project-review a[href^="#sheet-"], .project-review a[href="#review-QC-02"]')
+   const detailsTarget=jump&&$(jump.hash)
+   const disclosure=detailsTarget?.closest('details')
+   if(disclosure)disclosure.open=true
    const btn=e.target.closest('button')
    if(!btn)return
    if(btn.dataset.mode)choose(btn.dataset.mode)

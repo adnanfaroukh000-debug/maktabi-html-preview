@@ -18,6 +18,12 @@
  else document.querySelector('main').prepend(panel)
  const openButton=panel.querySelector('button')
  const sum=rows=>rows.reduce((n,r)=>n+r.amount,0)
+ const latestReceipt=rows=>rows.reduce((date,row)=>row.date>date?row.date:date,today)
+ function suggestedDue(rows,invoiceDate){
+  const terms=rows[0]?.terms
+  const due=terms?d.shift(latestReceipt(rows),terms.credit):d.shift(invoiceDate,7)
+  return due<invoiceDate?invoiceDate:due
+ }
  function load(){
   const raw=localStorage.getItem(key),log=JSON.parse(raw??'[]')
   const {accounts,history}=maintenance.replay(log).spares
@@ -54,14 +60,14 @@
    if(!lines.length)return t('لا توجد استلامات بانتظار الفوترة.','No receipts pending invoicing.')
    return [...new Set(lines.map(x=>x.ref))].map(po=>{
     const rs=lines.filter(x=>x.ref===po),first=rs[0]
-    const latest=rs.reduce((v,r)=>r.date>v?r.date:v,today)
+    const latest=latestReceipt(rs)
     return `<article><strong><bdi dir="auto">${safe(first.vendor)}</bdi> · ${po} · ${first.sku}</strong>
      <form data-ap="invoice">
      ${rs.map(r=>`<label class="ap-receipt"><input type="checkbox" name="receipt" value="${r.id}" checked> <bdi>${r.id} · ${r.date}</bdi> · ${r.qty} × ${cash(r.price)} = ${cash(r.amount)}</label>`).join('')}
      ${accountant?`<label>${t('رقم فاتورة المورد','Supplier invoice no.')}<input name="code" maxlength="50" required dir="auto"></label>
       <label>${t('قيمة الفاتورة بالجنيه','Invoice total EGP')}${amount(sum(rs))}</label>
       <label>${t('تاريخ الفاتورة','Invoice date')}${date(latest,latest)}</label>
-      <label>${t('الاستحقاق','Due date')}${date(d.shift(latest,7),latest,'2027-12-31','due')}</label>
+      <label>${t('الاستحقاق','Due date')}${date(suggestedDue(rs,latest),latest,'2027-12-31','due')}</label>
       <button>${t('مطابقة وتسجيل الفاتورة','Match and post bill')}</button>`:t('تسجيل الفاتورة من حسابات الموردين.','Post via supplier accounts.')}
      </form></article>`
    }).join('')
@@ -131,11 +137,21 @@
    for(const f of box.querySelectorAll('[data-ap=invoice]')){
     const checked=()=>state.receipts.filter(r=>new FormData(f).getAll('receipt').includes(r.id))
     if(!accountant){for(const c of f.querySelectorAll('input'))c.disabled=true;continue}
+    const fields=f.elements
+    let dueEdited=false
+    fields.due.oninput=()=>{dueEdited=true}
+    function refreshDue(rows){
+     if(!fields.date.value||!rows.length)return
+     fields.due.min=fields.date.value
+     if(!dueEdited)fields.due.value=suggestedDue(rows,fields.date.value)
+    }
+    fields.date.onchange=()=>refreshDue(checked())
     for(const c of f.querySelectorAll('[name=receipt]'))c.onchange=()=>{
-     const rs=checked(),fields=f.elements
-     const last=rs.reduce((v,r)=>r.date>v?r.date:v,today)
+     const rs=checked(),last=latestReceipt(rs)
      fields.amount.value=sum(rs)/100
      fields.date.min=last
+     if(fields.date.value<last)fields.date.value=last
+     refreshDue(rs)
      f.querySelector('button').disabled=!rs.length
     }
    }
@@ -160,7 +176,7 @@
     const next=state.log.concat(event)
     const row=maintenance.replay(next).spares.accounts.entries.at(-1)
     localStorage.setItem(key,JSON.stringify(next))
-    update()
+    window.dispatchEvent(new Event('execution-updated'))
     draw(t('تم الحفظ محليًا','Saved locally')+' · '+row.id)
    }
    busy=true

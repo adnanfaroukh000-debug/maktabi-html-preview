@@ -285,6 +285,8 @@
     const panels=s.issued.map(p=>{
       const job=d.service.find(o=>o.id===p.job)
       const stage=p.stage||'issued'
+      const inspection=quality&&stage==='inspection'?s.history.findLast(e=>e.job===p.job&&e.id===p.id):null
+      const round=inspection?' data-inspection-round="'+inspection.ref+'-'+inspection.at+'"':''
       let assignment=''
       if(scheduled&&['issued','working','repair'].includes(stage)){
         const r=scheduled.find(row=>row.id===job.id)
@@ -306,7 +308,7 @@
         else controls=d.checks.map(key=>`<label>${criteria[key]}<select data-check="${key}" required><option value="">${t('اختر النتيجة','Select result')}</option><option value="1">${t('مطابق','Pass')}</option><option value="0">${t('غير مطابق','Fail')}</option></select></label>`).join('')+button('inspect',p)
       }
       const reason=p.result?.includes('0')?'<p>'+t('سبب الرفض السابق · ','Last rejection · ')+defects(p.result)+'</p>':''
-      return `<section class="oc-job" data-stage="${stage}" data-order="${job.id}">
+      return `<section class="oc-job" data-stage="${stage}" data-order="${job.id}"${round}>
         <h4><bdi>${job.id}</bdi> · ${t(job.ar,job.en)} · ${states[stage]}</h4>
         <p><bdi>${p.id}</bdi> · ${t('المقاس المطلوب','Target size')} <bdi dir="ltr">${job.length} × ${job.width}</bdi> ${t('مم','mm')}</p>
         ${assignment}${reason}<div class="oc-controls">${controls}</div></section>`
@@ -351,10 +353,26 @@
   function refresh(focusId){
     const old=document.getElementById('sh500-stock')
     const box=old?.getBoundingClientRect()
+    const active=document.activeElement
+    const drafts=new Map()
+    for(const panel of old?.querySelectorAll('[data-inspection-round]')||[]){
+      const fields=new Map([...panel.querySelectorAll('select[data-check]')].map(field=>[field.dataset.check,{value:field.value,focused:field===active}]))
+      drafts.set(panel.dataset.order+':'+panel.dataset.inspectionRound,fields)
+    }
     mount()
     window.dispatchEvent(new Event('offcut-update'))
     const next=document.getElementById('sh500-stock')
     if(!next)return
+    for(const panel of next.querySelectorAll('[data-inspection-round]')){
+      const fields=drafts.get(panel.dataset.order+':'+panel.dataset.inspectionRound)
+      if(!fields)continue
+      for(const field of panel.querySelectorAll('select[data-check]')){
+        const draft=fields.get(field.dataset.check)
+        if(!draft)continue
+        field.value=draft.value
+        if(draft.focused&&!focusId)field.focus({preventScroll:true})
+      }
+    }
     if(focusId){
       const row=next.querySelector('[data-stock-id="'+focusId+'"]')
       const note=next.querySelector('.oc-note')
