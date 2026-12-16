@@ -1,4 +1,4 @@
-/* Local, append-only demo movements for the same five SH-500 returns in all three views. */
+/* Local or paired, append-only demo movements for the same five SH-500 returns in all three views. */
 ;(()=>{
   if(typeof showroom==='undefined')return
   const d=showroom,key='maktabi.sh500.offcuts.v1'
@@ -7,10 +7,109 @@
   const page=location.pathname.split('/').pop()
   const read=()=>JSON.parse(localStorage.getItem(key)??'[]')
   let failed=false,busy=false,selected=d.service[0].id,message=''
+  const pairingKey='maktabi.sh500.sync.v1'
+  const endpoint=window.maktabiSyncEndpoint
+  let token='',remote=[],outage=false,polling=false,generation=0
+  try{if(endpoint)token=sessionStorage.getItem(pairingKey)||''}catch{}
+  let ready=!token
   function sync(){
+    if(token)return
     try{d.loadJournal(read());failed=false}catch{failed=true}
   }
   sync()
+  function pairing(){
+    if(!endpoint)return ''
+    if(!token)return `<details class="oc-pair"><summary>${t('ربط جهاز بالمزامنة','Connect this device')}</summary>
+      <p>${t('أدخل نفس الرمز الخاص على الجهازين. يتيح الرمز قراءة الحركات وتعديلها. السجل المشترك مستقل، وحركاتك المحلية تظل على الجهاز. ينتهي الربط بإغلاق التبويب.','Use the same private code on both devices. It grants read and write access. Local movements stay separate. Closing the tab ends the session.')}</p>
+      <label>${t('رمز الربط الخاص','Private pairing code')}<input type="password" dir="ltr" autocomplete="off" spellcheck="false" data-pair-input maxlength="64"></label>
+      <button type="button" data-pair="connect">${t('اتصال','Connect')}</button><span role="status" data-pair-status></span></details>`
+    const state=outage?t('انقطع الاتصال. قد تكون البيانات قديمة. التعديل متوقف.','Connection lost. Data may be stale. Editing paused.'):ready?t('متصل بالسجل المشترك','Connected to shared journal'):t('جارٍ تحميل السجل المشترك','Loading shared journal')
+    return `<div class="oc-pair" data-online="${ready&&!outage}"><strong role="status">${state}</strong>
+      <span> · ${t('الإصدار','Revision')} ${remote.length}</span>
+      <button type="button" data-pair="refresh">${t('تحديث','Refresh')}</button>
+      <button type="button" data-pair="disconnect">${t('فصل الجهاز','Disconnect')}</button></div>`
+  }
+  async function request(code,body){
+    const controller=new AbortController()
+    const timer=setTimeout(()=>controller.abort(),12000)
+    try{
+      const res=await fetch(endpoint,{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
+        signal:controller.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+code},body:JSON.stringify(body)})
+      if(!res.ok&&res.status!==409)throw Error(String(res.status))
+      const data=await res.json()
+      if(data.entries){
+        if(data.revision!==data.entries.length)throw Error('revision')
+        d.replay(data.entries)
+      }else if(data.revision!==body.revision||body.full||body.op==='append')throw Error('snapshot')
+      return {...data,conflict:res.status===409}
+    }finally{clearTimeout(timer)}
+  }
+  function useRemote(data){
+    if(data.entries&&data.revision>=remote.length){
+      d.loadJournal(data.entries)
+      remote=data.entries
+    }
+    ready=true;outage=false;failed=false
+  }
+  function redraw(){
+    document.querySelector('dialog.oc-cut[open]')?.close()
+    refresh()
+  }
+  async function poll(){
+    if(!token||busy||polling||document.hidden)return
+    polling=true
+    const version=generation
+    try{
+      const data=await request(token,{op:'read',revision:remote.length,full:!ready})
+      if(version!==generation||busy)return
+      const changed=outage||!ready||data.revision>remote.length
+      useRemote(data)
+      if(changed){
+        message=t('تم تحديث السجل. راجع آخر حركة قبل المتابعة.','Journal updated. Review the last movement before continuing.')
+        redraw()
+      }
+    }catch{
+      if(version===generation&&!outage&&!busy){outage=true;redraw()}
+    }finally{polling=false}
+  }
+  async function pair(action,btn){
+    if(action==='refresh')return poll()
+    if(action==='disconnect'){
+      try{sessionStorage.removeItem(pairingKey)}catch{return}
+      generation++;token='';remote=[];outage=false;ready=true;message=''
+      d.loadJournal([]);sync();redraw();return
+    }
+    const field=btn.parentElement.querySelector('input')
+    const code=field.value.trim().toLowerCase()
+    const status=btn.parentElement.querySelector('[data-pair-status]')
+    if(!/^[a-f0-9]{64}$/.test(code)){status.textContent=t('راجع الرمز المكون من 64 خانة.','Check the 64-character code.');return}
+    busy=true;btn.disabled=true
+    try{
+      const data=await request(code,{op:'read',revision:0,full:true})
+      sessionStorage.setItem(pairingKey,code)
+      generation++;token=code;message='';useRemote(data);redraw()
+    }catch(error){
+      status.textContent=error.message==='401'?t('رمز الربط غير صالح.','Invalid code.'):t('تعذر الربط. تحقق من الاتصال والتخزين.','Could not connect. Check network and storage.')
+    }finally{busy=false;btn.disabled=false}
+  }
+  async function publish(entry,revision){
+    generation++
+    const body={op:'append',revision,event:entry,requestId:crypto.randomUUID()}
+    let data
+    try{
+      try{data=await request(token,body)}
+      catch(e){if(['401','422','400'].includes(e.message))throw e;data=await request(token,body)}
+      useRemote(data)
+      if(data.conflict){message=t('سبقك جهاز آخر. لم تُحفظ حركتك. راجع الرصيد الجديد.','Another device updated first. Your change was not saved. Review the latest balance.');return}
+      const idx=remote.findIndex(e=>e.requestId===body.requestId)
+      if(idx<0)throw Error('missing')
+      const receipt=d.stockAt().history[idx]
+      message=receipt.ref+' · '+actions[entry.action]+' · '+entry.id+' · '+entry.job+' · '+money(receipt.amount)
+    }catch(error){
+      outage=true
+      message=error.message==='422'?t('رفض الخادم الحركة. راجع حالة الأمر.','Server declined this movement. Review the order.'):t('تعذر تأكيد الحفظ. راجع السجل بعد عودة الاتصال.','Save not confirmed. Check the log after reconnecting.')
+    }
+  }
   const quality=page==='production.html',factory=page==='ledger-factory.html'
   const criteria={dimensions:t('المقاس','Dimensions'),edges:t('الحواف','Edges'),finish:t('التشطيب','Finish')}
   const defects=result=>d.checks.filter((k,i)=>result[i]==='0').map(k=>criteria[k]).join(t('، ',', '))
@@ -127,7 +226,7 @@
   function view(end){
     const s=d.stockAt(end)
     const current=end===d.asOf
-    const editable=current&&!failed
+    const editable=current&&!failed&&ready&&!outage
     const order=d.service.find(o=>o.id===selected)
     const taken=s.pieces.find(p=>p.job===selected)
     const options=d.fit(s.available,order.length,order.width)
@@ -158,7 +257,7 @@
       return `<li><strong><bdi>${e.ref}</bdi> · ${actions[e.action]} · <bdi>${e.id}</bdi> · <bdi>${e.job}</bdi></strong>
         <small>${states[e.from]} ${t('←','→')} ${states[e.to]}${e.action==="reject"?" · "+defects(e.result):""} · ${t('أثر التكلفة','Cost impact')} ${money(e.amount)}</small>
         ${e.cut?cutSummary(e.cut)+'<small>'+t('سُمك القص','Kerf')+' '+e.cut.kerf+' mm · '+(e.cut.layout==='length'?t('الطول أولًا','Length first'):t('العرض أولًا','Width first'))+'</small>':''}
-        <small>${t('متصفح محلي · توقيت القاهرة','Local preview · Cairo time')} · ${time}</small></li>`
+        <small>${t('توقيت القاهرة','Cairo time')} · ${time}</small></li>`
     }).join('')
     const totals=d.costing(d.first,end)
     const access=links.filter(([f])=>page!==f).map(([f,label])=>'<a href="'+f+'#sh500-stock">'+label+'</a>').join('')
@@ -193,14 +292,14 @@
         ${reason}<div class="oc-controls">${controls}</div></section>`
     }).join('')
     if(quality)return `<div id="sh500-stock" class="oc-desk" tabindex="-1" data-revision="${s.revision}">
-      <div class="oc-top"><h3>${t('فحص أوامر متابعة المعرض','Showroom follow-up inspections')} · SH-500</h3><div>${access}</div></div>
-      <p>${t('محاكاة محلية يوم 15 ديسمبر 2026. أي بند غير مطابق يعيد القطعة للإصلاح دون تكلفة إضافية في المثال.','Local demo on 15 Dec 2026. Any failed check sends the piece for repair at no extra cost in this example.')}</p>
+      ${pairing()}<div class="oc-top"><h3>${t('فحص أوامر متابعة المعرض','Showroom follow-up inspections')} · SH-500</h3><div>${access}</div></div>
+      <p>${t('محاكاة يوم 15 ديسمبر 2026. أي بند غير مطابق يعيد القطعة للإصلاح دون تكلفة إضافية في المثال.','Demo on 15 Dec 2026. Any failed check sends the piece for repair at no extra cost in this example.')}</p>
       ${failed?'<p class="oc-error">'+warning+'</p>':panels||'<p>'+t('لا توجد قطع مصروفة للمتابعة. ابدأ بحجز قطعة وصرفها من المخزن.','No follow-up pieces issued. Reserve and issue a piece in the warehouse first.')+'</p>'}
       <p class="oc-note" role="status">${message}</p>
       <details class="oc-log"><summary>${t('سجل الحركات','Movement log')} · ${s.history.length}</summary><ol>${history}</ol></details></div>`
     return `<div id="sh500-stock" class="oc-desk" tabindex="-1" data-revision="${s.revision}">
-      <div class="oc-top"><h3>${title} · SH-500</h3><div>${access}</div></div>
-      <p>${t('تجربة محلية في هذا المتصفح فقط. تاريخ الحركة في المثال 15 ديسمبر 2026.','Local to this browser only. Demo posting date 15 Dec 2026.')}</p>
+      ${pairing()}<div class="oc-top"><h3>${title} · SH-500</h3><div>${access}</div></div>
+      <p>${(token?t('حركات مشتركة. ','Shared movements. '):t('حركات محلية على هذا المتصفح. ','Local to this browser. '))+t('تاريخ الحركة التجريبي 15 ديسمبر 2026.','Demo posting date 15 Dec 2026.')}</p>
       ${failed?'<p class="oc-error">'+warning+'</p>':''}
       <div class="oc-stats">${stat(t('فعلي','On hand'),s.onHand.length)}${stat(states.available,s.available.length)}${stat(states.reserved,s.reserved.length)}${stat(states.issued,s.issued.length)}</div>
       <p>${t('قيمة المخزون','Stock value')} ${money(s.stockValue)} · ${t('محمّل على الأوامر','Charged to orders')} ${money(s.charged)}</p>
@@ -241,7 +340,7 @@
     }else if(box&&box.top<innerHeight&&box.bottom>0)window.scrollBy(0,next.getBoundingClientRect().top-box.top)
   }
   async function post(entry,revision){
-    if(busy||failed)return
+    if(busy||failed||!ready||outage)return
     busy=true
     const save=()=>{
       const log=read()
@@ -254,7 +353,8 @@
       message=last.ref+' · '+actions[last.action]+' · '+last.id+' · '+last.job+' · '+t('أثر التكلفة ','Cost impact ')+money(last.amount)
     }
     try{
-      if(navigator.locks)await navigator.locks.request(key,save)
+      if(token)await publish(entry,revision)
+      else if(navigator.locks)await navigator.locks.request(key,save)
       else save()
     }catch(error){
       sync()
@@ -264,6 +364,7 @@
   document.addEventListener('click',e=>{
     const btn=e.target.closest('#sh500-stock button')
     if(!btn||busy)return
+    if(btn.dataset.pair)return pair(btn.dataset.pair,btn)
     let {ticket,move,id,job}=btn.dataset
     if(ticket){
       selected=ticket;message=''
@@ -293,6 +394,7 @@
     post({action:move,id,job,at:Date.now(),result},rev)
   })
   function reload(){
+    if(token)return poll()
     const previous=JSON.stringify(d.stockAt().history)
     const wasFailed=failed
     sync()
@@ -307,4 +409,11 @@
   window.addEventListener('pageshow',reload)
   window.offcutDesk={view}
   mount()
+  if(endpoint){
+    setInterval(poll,5000)
+    window.addEventListener('online',poll)
+    window.addEventListener('focus',poll)
+    document.addEventListener('visibilitychange',poll)
+    poll()
+  }
 })()

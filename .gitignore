@@ -1,0 +1,5 @@
+supabase/.temp/
+*.sqlite
+*.sqlite-*
+.env
+.env.*
