@@ -1,5 +1,5 @@
 ;(()=>{
- if(typeof showroom==='undefined')return
+ if(typeof showroom==='undefined'||!showroom.pilot)return
  const d=showroom,ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b
  const fmt=(v,precision=1)=>v==null?'—':v.toLocaleString('en-US',{maximumFractionDigits:precision})
  const date=iso=>new Date(iso).toLocaleDateString(t('ar-EG-u-nu-latn','en-GB'),{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})

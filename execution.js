@@ -1,5 +1,6 @@
 // Manual demo shift entries. Baselines live on local start events; time never posts stock or money.
 const execution=(()=>{
+ if(typeof window!=='undefined'&&!showroom.pilot)return null
  const plan=typeof productionPlan==='undefined'?require('./production-plan.js'):productionPlan
  const d=typeof showroom==='undefined'?require('./showroom.js'):showroom
  const key=d.storageKey('maktabi.sh500.time.v1')

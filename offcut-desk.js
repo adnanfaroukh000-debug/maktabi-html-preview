@@ -1,6 +1,6 @@
 /* Local or paired, append-only demo movements for the same five SH-500 returns in all three views. */
 ;(()=>{
-  if(typeof showroom==='undefined')return
+  if(typeof showroom==='undefined'||!showroom.pilot)return
   const d=showroom,key=d.storageKey('maktabi.sh500.offcuts.v1')
   const ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b
   const money=v=>'<bdi dir="ltr">'+v.toLocaleString('en-US')+'</bdi> '+t('ج.م','EGP')
@@ -30,7 +30,7 @@
       <p>${t('أدخل نفس الرمز الخاص على الجهازين. يتيح الرمز قراءة الحركات وتعديلها. السجل المشترك مستقل، وحركاتك المحلية تظل على الجهاز. ينتهي الربط بإغلاق التبويب.','Use the same private code on both devices. It grants read and write access. Local movements stay separate. Closing the tab ends the session.')}</p>
       <label>${t('رمز الربط الخاص','Private pairing code')}<input type="password" dir="ltr" autocomplete="off" spellcheck="false" data-pair-input maxlength="64"></label>
       <button type="button" data-pair="connect">${t('اتصال','Connect')}</button><span role="status" data-pair-status></span></details>`
-    const state=outage?t('انقطع الاتصال. قد تكون البيانات قديمة. التعديل متوقف.','Connection lost. Data may be stale. Editing paused.'):ready?t('متصل بالسجل المشترك','Connected to shared journal'):t('جارٍ تحميل السجل المشترك','Loading shared journal')
+    const state=outage==='pair'?t('رمز الربط غير صالح. افصل الجهاز وأعد الربط.','Invalid pairing code. Disconnect and pair again.'):outage?t('انقطع الاتصال. قد تكون البيانات قديمة. التعديل متوقف.','Connection lost. Data may be stale. Editing paused.'):ready?t('متصل بالسجل المشترك','Connected to shared journal'):t('جارٍ تحميل السجل المشترك','Loading shared journal')
     return `<div class="oc-pair" data-online="${ready&&!outage}"><strong role="status">${state}</strong>
       <span> · ${t('الإصدار','Revision')} ${remote.length}</span>
       <button type="button" data-pair="refresh">${t('تحديث','Refresh')}</button>
@@ -75,8 +75,9 @@
         message=t('تم تحديث السجل. راجع آخر حركة قبل المتابعة.','Journal updated. Review the last movement before continuing.')
         redraw()
       }
-    }catch{
-      if(version===generation&&!outage&&!busy){outage=true;redraw()}
+    }catch(error){
+      const reason=error.message==='401'?'pair':true
+      if(version===generation&&outage!==reason&&!busy){outage=reason;redraw()}
     }finally{polling=false}
   }
   async function pair(action,btn){
@@ -113,8 +114,9 @@
       const receipt=d.stockAt().history[idx]
       message=receipt.ref+' · '+actions[entry.action]+' · '+entry.id+' · '+entry.job+' · '+money(receipt.amount)
     }catch(error){
-      outage=true
-      message=error.message==='422'?t('رفض الخادم الحركة. راجع حالة الأمر.','Server declined this movement. Review the order.'):t('تعذر تأكيد الحفظ. راجع السجل بعد عودة الاتصال.','Save not confirmed. Check the log after reconnecting.')
+      outage=error.message==='401'?'pair':!['422','400'].includes(error.message)
+      message=error.message==='401'?'':error.message==='400'?t('لم تُحفظ الحركة. راجع بيانات الطلب.','Not saved. Check request details.'):
+        error.message==='422'?t('رفض الخادم الحركة. راجع حالة الأمر.','Server declined this movement. Review the order.'):t('تعذر تأكيد الحفظ. راجع السجل بعد عودة الاتصال.','Save not confirmed. Check the log after reconnecting.')
     }
   }
   const quality=page==='production.html',factory=page==='ledger-factory.html'

@@ -31,7 +31,7 @@ try{
  assert.equal((await req(read)).data.entries[0].action,'reserve')
  console.log('SQLite restart, isolated journals, invalid moves, competing writers, duplicate requests passed')
  chrome=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'})
- safari=await webkit.launch()
+ safari=process.env.CHROME_ONLY?await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'}):await webkit.launch()
  const a=await chrome.newPage({viewport:{width:390,height:800},reducedMotion:'reduce'})
  const b=await safari.newPage({viewport:{width:320,height:760},reducedMotion:'reduce'})
  const errors=[]
@@ -60,6 +60,17 @@ try{
  await open(b,'ledger-factory')
  await connect(a)
  await connect(b)
+ if(!process.env.SITE){
+   for(const status of [422,400]){
+     const reject=route=>route.request().postDataJSON().op==='append'?route.fulfill({status,json:{error:'event'}}):route.continue()
+     await a.route('**/api/sh500',reject)
+     await act(a,'reserve')
+     await a.locator('.oc-note').filter({hasText:status===422?'رفض الخادم':'راجع بيانات الطلب'}).waitFor()
+     await a.unroute('**/api/sh500',reject)
+     await state(a,0)
+     assert.equal(await a.locator('[data-online=true]').count(),1)
+   }
+ }
  await act(a,'reserve')
  await state(a,1)
  await state(b,1)
@@ -86,6 +97,16 @@ try{
  await state(a,6)
  await open(a,'owner-dashboard');await state(a,6)
  assert.equal(await a.locator('[data-cv=profit] strong').innerText(),'120,200')
+ if(!process.env.SITE){
+   const expired=route=>route.fulfill({status:401,json:{error:'pair'}})
+   await a.route('**/api/sh500',expired)
+   await a.click('[data-pair=refresh]')
+   await a.locator('[data-online=false]').filter({hasText:'رمز الربط غير صالح'}).waitFor()
+   assert.equal(await a.locator('[data-move]').count(),0)
+   await a.unroute('**/api/sh500',expired)
+   await a.click('[data-pair=refresh]')
+   await a.waitForSelector('[data-online=true]')
+ }
  await a.context().setOffline(true)
  await a.click('[data-pair=refresh]')
  await a.waitForSelector('[data-online=false]')
@@ -97,7 +118,7 @@ try{
  assert.equal(await a.locator('[data-cv=actual] strong').innerText(),'409,000')
  assert.equal(await b.locator('[data-stage=closed]').count(),1)
  assert.deepEqual(errors,[])
- console.log('Two independent Chrome and WebKit sessions: AR warehouse, EN production, quality, closure, cost, offline recovery and disconnect passed')
+ console.log('Two independent browser sessions: AR warehouse, EN production, quality, closure, cost, offline recovery and disconnect passed')
 }finally{
  await chrome?.close();await safari?.close();server?.close()
  rmSync(dir,{recursive:true,force:true})

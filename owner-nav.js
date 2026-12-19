@@ -106,16 +106,21 @@
   const toggle=el('button',null,'owner-toggle')
   toggle.type='button'
   const sidebar=document.querySelector('aside')
-  sidebar.id=sidebar.id||'owner-sidebar'
-  toggle.setAttribute('aria-controls',sidebar.id)
+  if(sidebar){
+    sidebar.id=sidebar.id||'owner-sidebar'
+    toggle.setAttribute('aria-controls',sidebar.id)
+  }
   function collapse(hidden){
     sidebar.classList.toggle('owner-hidden',hidden)
     toggle.setAttribute('aria-expanded',String(!hidden))
     toggle.textContent=hidden?t('إظهار القائمة','Show menu'):t('طي القائمة','Hide menu')
   }
-  collapse(false)
-  toggle.onclick=()=>collapse(!sidebar.classList.contains('owner-hidden'))
-  bar.append(toggle,trail)
+  if(sidebar){
+    collapse(false)
+    toggle.onclick=()=>collapse(!sidebar.classList.contains('owner-hidden'))
+    bar.append(toggle)
+  }
+  bar.append(trail)
   document.querySelector('#main-content').prepend(bar)
   function breadcrumbs(){
     const item=current()

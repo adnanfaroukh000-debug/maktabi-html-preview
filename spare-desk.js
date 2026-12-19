@@ -1,4 +1,5 @@
 ;(()=>{
+ if(!showroom.pilot)return
  const ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b
  const page=showroom.pageFile(location.pathname)
  const warehouse=page==='ledger-warehouse.html',buyer=page==='ledger-purchases.html'

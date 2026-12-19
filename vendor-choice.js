@@ -57,7 +57,7 @@ const vendorChoice=(()=>{
  return {compare,check}
 })()
 if(typeof module!=='undefined')module.exports=vendorChoice
-if(typeof window!=='undefined'){
+if(typeof window!=='undefined'&&showroom.pilot){
  const d=showroom,p=productionPlan,ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b
  const cash=n=>`<bdi dir="ltr">${(n/100).toLocaleString('en-US',{maximumFractionDigits:2})}</bdi> ${t('ج.م','EGP')}`
  const safe=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')

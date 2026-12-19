@@ -1,5 +1,6 @@
 // Intervals are half-open minutes from the start of the SH-500 simulation.
 const maintenance=(()=>{
+ if(typeof window!=='undefined'&&!showroom.pilot)return null
  const plan=typeof productionPlan==='undefined'?require('./production-plan.js'):productionPlan
  const {dates,machines}=plan
  const key=(typeof showroom==='undefined'?require('./showroom.js'):showroom).storageKey('maktabi.sh500.maintenance.v1')

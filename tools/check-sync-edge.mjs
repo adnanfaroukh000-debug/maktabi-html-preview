@@ -1,3 +1,4 @@
+import './build-sync.mjs'
 import {createRequire} from 'node:module'
 import {readFileSync} from 'node:fs'
 import {createHash,randomBytes} from 'node:crypto'
@@ -29,6 +30,8 @@ try{
  }
  await import(pathToFileURL(resolve('.git/sh500-edge/index.js')).href)
  const event=(action,revision,extra={})=>handler(new Request('https://test.invalid',{method:'POST',headers:{Authorization:'Bearer '+code},body:JSON.stringify({op:'append',revision,requestId:crypto.randomUUID(),event:{id:'R01',job:'WO-03',action,...extra}})}))
+ const large=new Request('https://test.invalid',{method:'POST',headers:{Authorization:'Bearer '+code},body:JSON.stringify({op:'read',revision:0,note:'ب'.repeat(4200)})})
+ assert.equal((await handler(large)).status,400)
  assert.equal((await event('reserve',0)).status,200)
  assert.equal((await event('issue',0)).status,409)
  assert.equal((await event('start',1)).status,422)

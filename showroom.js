@@ -496,6 +496,8 @@ if(typeof window!=='undefined')(()=>{
  const crumb=main.querySelector('.owner-path')
  if(crumb)crumb.after(bar);else main.prepend(bar)
  if(!pilot){
+  const choice=document.getElementById('supplier-choice')
+  if(choice)choice.disabled=true
   bar.open=true
   bar.innerHTML='<summary>'+t('تعذر تحديد المصنع. الحركات متوقفة.','Workspace unavailable. Entries paused.')+'</summary><button>'+t('فتح المصنع أ','Open factory A')+'</button>'
   bar.querySelector('button').onclick=()=>{try{sessionStorage.setItem(pilotKey,'A');location.reload()}catch{bar.querySelector('button').textContent=t('فعّل تخزين المتصفح','Enable browser storage')}}

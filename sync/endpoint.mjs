@@ -19,7 +19,7 @@ export function endpoint(model,store,origin){
     try{
       if(Number(request.headers.get('content-length'))>8192)throw Error()
       const raw=await request.text()
-      if(raw.length>8192)throw Error()
+      if(new TextEncoder().encode(raw).byteLength>8192)throw Error()
       body=JSON.parse(raw)
       if(!body||!Number.isInteger(body.revision)||body.revision<0)throw Error()
     }catch{return reply(400,{error:'request'})}

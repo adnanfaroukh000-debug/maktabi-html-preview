@@ -1,4 +1,5 @@
-.pp-box{width:min(94vw,760px);max-width:96vw;max-height:90vh;box-sizing:border-box;border:0;border-radius:16px;padding:0 18px 18px;color:#292231;background:white;font:inherit;line-height:1.6;overflow-wrap:anywhere}
+.pp-box{margin:auto;width:min(94vw,760px);max-width:96vw;max-height:90vh;box-sizing:border-box;border:0;border-radius:16px;padding:0 18px 18px;color:#292231;background:white;font:inherit;line-height:1.6;overflow-wrap:anywhere}
+.pp-box :is(a,button,input,select,textarea,summary):focus-visible{outline:2px solid #8a3454;outline-offset:2px}
 .pp-box::backdrop{background:#271523a6}
 .pp-box header{position:sticky;top:0;z-index:2;background:white;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eadde1;padding:10px 0}
 .pp-box h2{font-size:1.12rem;margin:0}

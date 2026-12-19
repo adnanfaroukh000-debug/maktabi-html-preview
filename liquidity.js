@@ -1,4 +1,5 @@
 ;(()=>{
+ if(!showroom.pilot)return
  const ar=document.documentElement.lang==='ar',t=(a,b)=>ar?a:b,d=showroom
  const {key}=maintenance,lock=d.storageKey('maktabi.sh500.offcuts.v1')
  const page=showroom.pageFile(location.pathname)
@@ -158,8 +159,8 @@
    }finally{locked=false}
   }
   box.onclose=()=>box.remove()
-  try{draw()}catch{notice(t('تعذر فتح السجل.','Could not load journal.'))}
   box.showModal()
+  try{draw()}catch{notice(t('تعذر فتح السجل.','Could not load journal.'))}
  }
  panel.querySelector('button').onclick=()=>open()
  shortcut.onclick=e=>{e.preventDefault();open(true)}
