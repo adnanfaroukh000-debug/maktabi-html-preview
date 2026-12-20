@@ -44,7 +44,7 @@ jobs:
           GROUP: ${{ matrix.group }}
         run: |
           case "$GROUP" in
-            navigation) checks="preview nav workspace access motion design" ;;
+            navigation) checks="preview nav workspace access motion design webkit-layout" ;;
             reports) checks="kpis cost-ui resource-ui collections history-quality supply sync" ;;
             production) checks="SCHEDULE_TESTS EXECUTION_TESTS MAINTENANCE_TESTS quality-ui" ;;
             inventory) checks="offcut-ui CUT_TESTS PLAN_TESTS SPARE_TESTS" ;;
@@ -61,3 +61,4 @@ jobs:
             echo "::endgroup::"
           done
           exit "$result"
+

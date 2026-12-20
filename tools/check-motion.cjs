@@ -18,17 +18,30 @@ async function run(engine){
    const trigger=group.locator('summary')
    const height=async()=>group.evaluate(n=>n.getBoundingClientRect().height)
    const initial=await height()
-   await trigger.click()
-   await p.waitForTimeout(170)
-   const middle=await height()
-   await p.waitForTimeout(400)
+   // Sample the animation timeline directly instead of assuming a particular frame rate.
+   const middle=await trigger.evaluate(summary=>{
+     summary.click()
+     const section=summary.parentElement
+     const animation=section.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.height))
+     if(!animation)throw Error('No height animation')
+     animation.pause()
+     animation.currentTime=animation.effect.getTiming().duration/2
+     const height=section.getBoundingClientRect().height
+     animation.play()
+     return height
+   })
+   const settled=()=>group.evaluate(async n=>{
+     await Promise.all(n.getAnimations().map(a=>a.finished))
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+   })
+   await settled()
    const final=await height()
    assert(initial<middle&&middle<final,[initial,middle,final])
    await trigger.click()
-   await p.waitForTimeout(420)
+   await settled()
    assert(Math.abs(await height()-initial)<1)
    await trigger.evaluate(n=>{n.click();n.click();n.click()})
-   await p.waitForTimeout(520)
+   await settled()
    assert(await group.evaluate(n=>n.open&&!n.style.overflow))
    await group.locator('a').first().click()
    await p.waitForLoadState('domcontentloaded')
