@@ -10,7 +10,7 @@ const files=['index.html',...['pages',...languages].flatMap(lang=>
 const key=url=>new URL(url).pathname.replace(/\.html$/,'')
 const engine=process.env.WEBKIT?webkit:chromium
 ;(async()=>{
- const browser=await engine.launch(engine===webkit?{}:{executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'})
+ const browser=await engine.launch(engine===webkit?{}:{channel:'chrome'})
  const results=new Map(),errors=[],targets=new Set()
  let redirects=0,links=0
  try{

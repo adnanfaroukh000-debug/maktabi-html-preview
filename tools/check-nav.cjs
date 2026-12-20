@@ -4,7 +4,7 @@ const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 const base=process.env.SITE||pathToFileURL(path.resolve('.')+path.sep).href
 ;(async()=>{
- const browser=process.env.WEBKIT?await webkit.launch():await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'})
+ const browser=process.env.WEBKIT?await webkit.launch():await chromium.launch({channel:'chrome'})
  try{
  const p=await browser.newPage({reducedMotion:'reduce'})
  p.setDefaultTimeout(3500)

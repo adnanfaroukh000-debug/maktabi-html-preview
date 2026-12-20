@@ -4,7 +4,7 @@ const assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
 const base=process.argv[2] || pathToFileURL(process.cwd()+'/').href
 async function check(engine){
-  const browser=await engine.launch(engine===chromium?{executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'}:{})
+  const browser=await engine.launch(engine===chromium?{channel:'chrome'}:{})
   try{
     const page=await browser.newPage()
     page.setDefaultTimeout(4500)

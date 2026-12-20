@@ -2,7 +2,7 @@ const {chromium,webkit}=require('playwright-core')
 const assert=require('node:assert/strict')
 const base=process.env.SITE||require('node:url').pathToFileURL(process.cwd()+'/').href
 async function run(engine){
- const b=await engine.launch(engine===chromium?{executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'}:{})
+ const b=await engine.launch(engine===chromium?{channel:'chrome'}:{})
  try{
   for(const width of [390,1440])for(const lang of ['ar','en']){
    const p=await b.newPage({viewport:{width,height:740},reducedMotion:'no-preference'})

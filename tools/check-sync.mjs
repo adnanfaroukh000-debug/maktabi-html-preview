@@ -30,8 +30,8 @@ try{
  server=await start(file)
  assert.equal((await req(read)).data.entries[0].action,'reserve')
  console.log('SQLite restart, isolated journals, invalid moves, competing writers, duplicate requests passed')
- chrome=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'})
- safari=process.env.CHROME_ONLY?await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'}):await webkit.launch()
+ chrome=await chromium.launch({channel:'chrome'})
+ safari=process.env.CHROME_ONLY?await chromium.launch({channel:'chrome'}):await webkit.launch()
  const a=await chrome.newPage({viewport:{width:390,height:800},reducedMotion:'reduce'})
  const b=await safari.newPage({viewport:{width:320,height:760},reducedMotion:'reduce'})
  const errors=[]

@@ -3,7 +3,7 @@ const {chromium,webkit}=require('playwright-core')
 const {pathToFileURL}=require('node:url')
 const base=process.env.SITE||pathToFileURL(process.cwd()+'/').href
 ;(async()=>{
-const browser=process.env.WEBKIT?await webkit.launch():await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'})
+const browser=process.env.WEBKIT?await webkit.launch():await chromium.launch({channel:'chrome'})
 try{
  const p=await browser.newPage({reducedMotion:'reduce'})
  const errors=[]

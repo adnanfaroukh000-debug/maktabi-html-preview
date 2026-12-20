@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 ;(async()=>{
-const b=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'})
+const b=await chromium.launch({channel:'chrome'})
 try {
 const p=await b.newPage()
 p.setDefaultTimeout(3000)

@@ -12,7 +12,7 @@ const key='maktabi.sh500.offcuts.v1'
 ;(async()=>{
  if(!process.env.SITE)await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
  const base=process.env.SITE||'http://127.0.0.1:'+server.address().port+'/'
- const browser=process.env.WEBKIT?await webkit.launch():await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'})
+ const browser=process.env.WEBKIT?await webkit.launch():await chromium.launch({channel:'chrome'})
  try{
   const errors=[]
   const small=process.env.FAST

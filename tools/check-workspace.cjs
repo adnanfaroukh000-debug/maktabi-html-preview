@@ -2,7 +2,7 @@ const {chromium,webkit}=require('playwright-core')
 const fs=require('node:fs'),{pathToFileURL}=require('node:url'),assert=require('node:assert/strict')
 const base=process.env.SITE||pathToFileURL(process.cwd()+'/').href
 ;(async()=>{
- const browser=process.env.WEBKIT?await webkit.launch():await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'})
+ const browser=process.env.WEBKIT?await webkit.launch():await chromium.launch({channel:'chrome'})
  const errors=[]
  try{
   for(const lang of ['ar','en']){

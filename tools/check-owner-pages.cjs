@@ -3,7 +3,7 @@ const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
 ;(async()=>{
- const b=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'})
+ const b=await chromium.launch({channel:'chrome'})
  try{
   const p=await b.newPage({viewport:{width:390,height:780}})
   const errors=[]

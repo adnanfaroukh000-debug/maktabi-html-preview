@@ -1,7 +1,7 @@
 const {chromium,webkit}=require('playwright-core'),{pathToFileURL}=require('url'),{resolve}=require('path'),assert=require('node:assert/strict')
 const base=process.env.SITE||pathToFileURL(resolve('.')+'/').href
 const url=f=>base+f+'.html'
-const launch=engine=>engine.launch(engine===chromium?{executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'}:{})
+const launch=engine=>engine.launch(engine===chromium?{channel:'chrome'}:{})
 ;(async()=>{
   for(const engine of [chromium,webkit]){
     const browser=await launch(engine)

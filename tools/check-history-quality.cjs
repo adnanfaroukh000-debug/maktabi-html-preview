@@ -1,7 +1,7 @@
 const {chromium,webkit}=require('playwright-core'), assert=require('node:assert/strict'),{pathToFileURL}=require('url'),{resolve}=require('path')
 ;(async()=>{
  for(const engine of [chromium,webkit]){
- const b=await engine.launch(engine===chromium?{executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'}:{})
+ const b=await engine.launch(engine===chromium?{channel:'chrome'}:{})
  try{
  for(const lang of ['ar','en'])for(const width of [320,390,768,1440]){
  const p=await b.newPage({viewport:{width,height:760},timezoneId:'America/Los_Angeles',reducedMotion:'reduce'})

@@ -4,7 +4,7 @@ const {pathToFileURL}=require('node:url')
 const base=process.env.SITE||pathToFileURL(process.cwd()+'/').href
 ;(async()=>{
  for(const engine of [chromium,webkit]){
-  const browser=await engine.launch(engine===chromium?{executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'}:{})
+  const browser=await engine.launch(engine===chromium?{channel:'chrome'}:{})
   try{
    const p=await browser.newPage({reducedMotion:'reduce',viewport:{width:320,height:720}})
    const errors=[]

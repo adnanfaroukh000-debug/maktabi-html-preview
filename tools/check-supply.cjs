@@ -4,7 +4,7 @@ const {pathToFileURL}=require('node:url')
 const base=process.env.SITE||pathToFileURL(process.cwd()+'/').href
 const clean=s=>s.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[٬,]/g,'')
 async function test(engine){
-  const b=await engine.launch(engine===chromium?{executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'}:{})
+  const b=await engine.launch(engine===chromium?{channel:'chrome'}:{})
   try {
     const p=await b.newPage({reducedMotion:'reduce'})
     p.setDefaultTimeout(5000)
