@@ -10,7 +10,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Check site in Safari
@@ -21,31 +21,32 @@ jobs:
           sleep 3
           node tools/check-safari.mjs
   webkit:
-    if: "!contains(github.event.head_commit.message, '[native-only]')"
     runs-on: macos-15
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        group: [navigation, reports, production, inventory, finance]
+        group: [navigation, reports, production, inventory, finance, sync, touch]
     env:
       WEBKIT: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - run: npm install --no-save --ignore-scripts playwright-core@1.58.2
-      - run: node node_modules/playwright-core/cli.js install webkit
+      - run: npm install --prefix tools --no-save --ignore-scripts
+      - run: npm --prefix tools run install:webkit
       - name: Bilingual browser checks
         env:
           GROUP: ${{ matrix.group }}
         run: |
           case "$GROUP" in
-            navigation) checks="preview nav workspace access motion design webkit-layout" ;;
-            reports) checks="kpis cost-ui resource-ui collections history-quality supply sync" ;;
+            navigation) checks="preview nav workspace access motion design" ;;
+            reports) checks="kpis cost-ui resource-ui collections history-quality supply" ;;
+            sync) checks="sync" ;;
+            touch) checks="webkit-touch webkit-layout" ;;
             production) checks="SCHEDULE_TESTS EXECUTION_TESTS MAINTENANCE_TESTS quality-ui" ;;
             inventory) checks="offcut-ui CUT_TESTS PLAN_TESTS SPARE_TESTS" ;;
             finance) checks="FLOW_TESTS PRIORITY_TESTS SUPPLIER_TESTS PILOT_TESTS VENDOR_TESTS" ;;
@@ -61,4 +62,3 @@ jobs:
             echo "::endgroup::"
           done
           exit "$result"
-

@@ -319,3 +319,12 @@
   html[lang=en] main table.table-fixed th[scope=row] :is(button:has(>img),span[role=img]) { max-width: 100%; }
   html[lang=en] main table.table-fixed th[scope=row] img { max-width: 100%; }
 }
+
+/* Keep editable controls legible at phone scale without restricting pinch zoom. */
+@media screen and (pointer: coarse) and (max-width: 1023px) {
+  dialog.pp-box :is(input:not([type=checkbox],[type=radio]), select, textarea),
+  #owner-kpis form input:not([type=checkbox],[type=radio]),
+  .owner-menu input[type=search], .pilot-context input {
+    font-size: max(16px, 1rem);
+  }
+}

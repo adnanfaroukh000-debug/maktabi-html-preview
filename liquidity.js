@@ -121,11 +121,7 @@
      ${x.customer&&x.code&&!x.reversed?`<p>${t('غير مخصص','Unallocated')} · ${cash(state.free(x))}</p>`:''}
      ${x.reversed?`<bdi>${x.reversed}</bdi>`:x.code&&(x.customer?collector:treasury)?`<form data-flow="${x.customer?'refund':'reverse'}" data-ref="${x.customer?x.id:x.bill}" data-voucher="${x.id}"><button>${t('عكس السند في','Reverse as of')} ${r.end}</button></form>`:''}</article>`).join('')||t('لا توجد سندات جديدة.','No new vouchers.') }`)
    notice(msg)
-   if(prioritize){
-    const section=$('[data-priority]')
-    section.focus({preventScroll:true})
-    box.scrollTop=section.offsetTop-$('header').offsetHeight
-   }
+   if(box.open)focusPriority()
   }
   box.onsubmit=async e=>{
    e.preventDefault()
@@ -159,8 +155,15 @@
    }finally{locked=false}
   }
   box.onclose=()=>box.remove()
-  box.showModal()
   try{draw()}catch{notice(t('تعذر فتح السجل.','Could not load journal.'))}
+  box.showModal()
+  focusPriority()
+  function focusPriority(){
+   if(!prioritize||!$('[data-priority]'))return
+   const section=$('[data-priority]')
+   section.focus({preventScroll:true})
+   box.scrollTop=section.offsetTop-$('header').offsetHeight
+  }
  }
  panel.querySelector('button').onclick=()=>open()
  shortcut.onclick=e=>{e.preventDefault();open(true)}

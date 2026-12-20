@@ -3,3 +3,4 @@ supabase/.temp/
 *.sqlite-*
 .env
 .env.*
+node_modules/

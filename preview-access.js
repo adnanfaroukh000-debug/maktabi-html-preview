@@ -1,3 +1,12 @@
+// A tap in WebKit can leave focus on main. Establish the return target
+// before the button handler opens the native dialog, including nested pickers.
+document.addEventListener('click',event=>{
+  const trigger=event.target.closest?.('button,#payment-priority')
+  if(trigger && !trigger.disabled && trigger.closest('#liquidity,#spare-accounts,#supplier-choice,#spares,#sh500-stock,#owner-kpis,.pp-box') && !trigger.matches('[data-exit],.kp-close')){
+    trigger.focus({preventScroll:true})
+  }
+},true)
+
 // Keep the toolbar available without pinning the preview links or print instructions.
 ;(() => {
   const header=document.querySelector('header.sticky,body > header')

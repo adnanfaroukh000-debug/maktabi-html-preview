@@ -1,0 +1,10 @@
+{
+  "name": "maktabi-browser-checks",
+  "private": true,
+  "devDependencies": {
+    "playwright-core": "1.58.2"
+  },
+  "scripts": {
+    "install:webkit": "playwright-core install webkit"
+  }
+}
