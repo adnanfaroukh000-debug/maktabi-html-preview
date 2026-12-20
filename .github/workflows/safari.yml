@@ -1,0 +1,22 @@
+name: Safari review
+on:
+  push:
+    branches: [qa-safari]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check site in Safari
+        run: |
+          sudo safaridriver --enable
+          safaridriver -p 4444 &
+          python3 -m http.server 8321 --bind 127.0.0.1 > /dev/null 2>&1 &
+          sleep 3
+          node tools/check-safari.mjs
