@@ -5,7 +5,7 @@ let endpoint='http://127.0.0.1:4444/session'
 async function call(path,body,method='POST'){
  const res=await fetch(endpoint+path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(60000)})
  const {value}=await res.json()
- if(!res.ok)throw Error(value.message)
+ if(!res.ok)throw Error(path+' '+res.status+' '+JSON.stringify(value))
  return value
 }
 const session=await call('',{capabilities:{alwaysMatch:{browserName:'safari'}}})
@@ -19,12 +19,13 @@ try{
  const files=['index.html',...['ar','en','pages'].flatMap(dir=>fs.readdirSync(dir).filter(f=>f.endsWith('.html')).map(f=>dir+'/'+f))]
  for(const file of files){
   const redirect=fs.readFileSync(file,'utf8').match(/http-equiv="refresh" content="0;\s*url=([^"]+)"/i)
-  await visit(file)
+  try{await visit(file)}catch(e){if(!redirect)throw e;console.log('Checking redirect after navigation',file)}
   if(redirect){
    const dest=new URL(redirect[1],site+file).href
    let actual
    for(let i=0;i<20;i++){
-    actual=await run(()=>location.href)
+    // A meta refresh can unload the document while WebDriver reads it.
+    try{actual=await call('/url',undefined,'GET')}catch(e){if(i===19)throw e}
     if(actual===dest)break
     await new Promise(resolve=>setTimeout(resolve,100))
    }
@@ -53,6 +54,9 @@ try{
   if(id&&!pages.get(page)?.has(decodeURIComponent(id)))errors.push([page,id])
  }
  for(const lang of ['ar','en']){
+  await visit(lang+'/owner-dashboard.html')
+  const menus=await run(()=>Array.from(document.querySelectorAll('.owner-menu'),n=>[n.querySelectorAll('summary').length,n.querySelectorAll('a').length]))
+  if(!menus.length||menus.some(([groups,links])=>groups!==14||links!==61))errors.push([lang,'menu',menus])
   await visit(lang+'/treasury.html')
   await run(()=>document.getElementById('payment-priority').click())
   const ok=await run(()=>document.activeElement.matches('[data-priority]')&&document.activeElement.getBoundingClientRect().top<innerHeight)
