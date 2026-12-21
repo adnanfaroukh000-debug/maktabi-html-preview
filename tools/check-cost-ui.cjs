@@ -12,6 +12,8 @@ const base=process.env.SITE||pathToFileURL(process.cwd()+'/').href
   for(const lang of ['ar','en'])for(const width of [320,390,768,1440]){
    await p.setViewportSize({width,height:780})
    await p.goto(base+lang+'/owner-dashboard.html')
+   // A preceding viewport leaves its custom period in this tab.
+   await p.locator('[data-mode=month]').click()
    const review=p.locator('#cost-review')
    const metric=k=>review.locator('[data-cv="'+k+'"] strong').innerText()
    const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
