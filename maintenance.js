@@ -13,7 +13,16 @@ const maintenance=(()=>{
  const money=v=>Number.isFinite(v)&&v>=0&&v<=1e7&&Math.abs(v*100-Math.round(v*100))<1e-6
  function replay(events,rows=[]){
   if(!Array.isArray(events))throw Error('invalid')
-  const spares=(typeof module==='undefined'?spareStore:require('./spare-store.js')).create()
+  // Preserve already posted identifiers that only collide under the new digit rules.
+  // A newly appended event must never qualify for the legacy comparison.
+  let saved
+  const posted=e=>{
+   if(typeof localStorage==='undefined'||!Number.isFinite(e.at))return false
+   saved??=JSON.parse(localStorage.getItem(key)??'[]')
+   const i=events.lastIndexOf(e)
+   return i>=0&&i<saved.length&&JSON.stringify(saved.slice(0,i+1))===JSON.stringify(events.slice(0,i+1))
+  }
+  const spares=(typeof module==='undefined'?spareStore:require('./spare-store.js')).create(posted)
   const orders=[]
   for(const e of events){
    const {action,ref}=e
@@ -31,10 +40,12 @@ const maintenance=(()=>{
     else if(action==='finish'&&item.status==='active'){
      const {parts,service,end}=e
      if(item.spareCents&&parts!==item.spareCents/100)throw Error('parts')
-     if(!money(parts)||!money(service))throw Error('cost')
+     // Only manual inputs have a per-field cap. The stock ledger supplies exact piastres.
+     const cents=item.spareCents||0
+     if((!cents&&!money(parts))||!money(service)||!Number.isSafeInteger(cents+Math.round(service*100)))throw Error('cost')
      const date=dates[Math.floor(end/1440)]
      // Keep previously saved demo events readable.
-     if(e.checkSpareDates&&date&&date<spares.latestIssuedReceipt(ref))throw Error('spareDate')
+     if((e.checkSpareDates||spares.history.some(h=>h.ref===ref&&h.op==='issue'&&h.date))&&date&&date<spares.latestIssuedReceipt(ref))throw Error('spareDate')
      Object.assign(item,{parts,service,end,status:'done',date,total:(Math.round(parts*100)+Math.round(service*100))/100})
     }else throw Error('state')
    }
@@ -117,7 +128,7 @@ if(typeof window!=='undefined')window.openMaintenance=(stockKey,edit)=>{
    ${status==='done'?`<b>${t('قطع غيار + خدمة','Parts + service')} · ${cash(x.parts)} + ${cash(x.service)} = ${cash(x.total)}</b>`:''}
    ${edit&&status==='planned'?`<button data-op="start">${t('بدء الصيانة','Start maintenance')}</button> <button data-op="cancel">${t('إلغاء الموعد','Cancel slot')}</button>`:''}
    ${edit&&status==='active'?`<form data-finish="${ref}"><fieldset><legend>${t('العودة الفعلية','Actual return')}</legend>${input('to',x.end)}
-    <label>${t('قطع خارجية أو صافي الصرف بالجنيه','External parts or stock issues EGP')}<input name="parts" type="number" min="0" max="10000000" step="0.01" required value="${(x.spareCents||0)/100}" ${x.spareCents?'readonly':''}></label>
+    <label>${t('قطع خارجية أو صافي الصرف بالجنيه','External parts or stock issues EGP')}<input name="parts" type="number" min="0" ${x.spareCents?'':'max="10000000"'} step="0.01" required value="${(x.spareCents||0)/100}" ${x.spareCents?'readonly':''}></label>
     <label>${t('خدمة خارجية بالجنيه','External service EGP')}<input name="fee" type="number" min="0" max="10000000" step="0.01" required value="0"></label>
    </fieldset><button type="submit">${t('إقفال وتسجيل التكلفة','Close and record cost')}</button></form>`:''}</article>`
  }
@@ -166,7 +177,7 @@ if(typeof window!=='undefined')window.openMaintenance=(stockKey,edit)=>{
    else commit()
    draw(t('تم الحفظ وإعادة الجدولة.','Saved and rescheduled.'))
   }catch(error){
-   const errors={spareDate:t('تاريخ الإقفال يسبق استلام قطعة مصروفة. غيّر تاريخ العودة الفعلية أو رد القطعة من المخزن.','Closure predates a receipt for an issued spare. Change the actual return date or return the spare to stock.'),reserved:t('يوجد حجز معلّق. اصرف القطع أو فك الحجز من المخزن أولًا.','Issue or release reserved spares before closing or cancelling.'),stale:t('تغيّر السجل. أعد فتح الصيانة.','Log changed. Reopen maintenance.'),overlap:t('يوجد أمر صيانة متداخل.','Maintenance orders overlap.'),running:t('يوجد تشغيل فعلي مسجل في الفترة.','Recorded production conflicts with this period.'),time:t('راجع التواريخ والأوقات. يجب أن تلي العودة بداية التوقف.','Check dates and times. Return must follow the start.')}
+   const errors={spareDate:t('تاريخ الإقفال يسبق صرف قطعة أو استلامها. غيّر تاريخ العودة الفعلية أو رد القطعة من المخزن.','Closure predates a spare issue or receipt. Change the actual return date or return the spare to stock.'),reserved:t('يوجد حجز معلّق. اصرف القطع أو فك الحجز من المخزن أولًا.','Issue or release reserved spares before closing or cancelling.'),stale:t('تغيّر السجل. أعد فتح الصيانة.','Log changed. Reopen maintenance.'),overlap:t('يوجد أمر صيانة متداخل.','Maintenance orders overlap.'),running:t('يوجد تشغيل فعلي مسجل في الفترة.','Recorded production conflicts with this period.'),time:t('راجع التواريخ والأوقات. يجب أن تلي العودة بداية التوقف.','Check dates and times. Return must follow the start.')}
    $('[role=status]').textContent=errors[error.message]||t('تعذر حفظ أمر الصيانة.','Could not save order.')
    box.scrollTop=0
   }finally{locked=false}

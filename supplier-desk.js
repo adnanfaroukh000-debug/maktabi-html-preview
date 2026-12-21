@@ -111,7 +111,7 @@
    const f=d.finance(d.first,asof,state.entries)
    const vendors=new Map()
    for(const bill of b.bills){
-    const id=bill.vendor.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase()
+    const id=spareStore.normalizeId(bill.vendor)
     const v=vendors.get(id)||{name:bill.vendor,total:0}
     v.total+=bill.left
     vendors.set(id,v)

@@ -99,8 +99,8 @@
    return entry.customer?t('تحصيل','Receipt'):t('سداد','Payment')
   }
   let proposal
-  function draw(msg=''){
-   box.innerHTML=`<header><h2 id="flow-title">${title} · SH-500</h2><button type="button" data-exit aria-label="${t('إغلاق','Close')}">×</button></header><p role="status"></p>`
+  function draw(msg='',focusReceiptStatus=false){
+   box.innerHTML=`<header><h2 id="flow-title">${title} · SH-500</h2><button type="button" data-exit aria-label="${t('إغلاق','Close')}">×</button></header><p role="status" tabindex="-1"></p>`
    $('[data-exit]').onclick=()=>box.close()
    state=load()
    const r=d.forecast(),f=d.finance(d.first,r.end)
@@ -121,7 +121,10 @@
      ${x.customer&&x.code&&!x.reversed?`<p>${t('غير مخصص','Unallocated')} · ${cash(state.free(x))}</p>`:''}
      ${x.reversed?`<bdi>${x.reversed}</bdi>`:x.code&&(x.customer?collector:treasury)?`<form data-flow="${x.customer?'refund':'reverse'}" data-ref="${x.customer?x.id:x.bill}" data-voucher="${x.id}"><button>${t('عكس السند في','Reverse as of')} ${r.end}</button></form>`:''}</article>`).join('')||t('لا توجد سندات جديدة.','No new vouchers.') }`)
    notice(msg)
-   if(box.open)focusPriority()
+   if(box.open){
+    if(focusReceiptStatus) $("[role=status]").focus({preventScroll:true})
+    else focusPriority()
+   }
   }
   box.onsubmit=async e=>{
    e.preventDefault()
@@ -144,7 +147,7 @@
      localStorage.setItem(key,JSON.stringify(next))
      window.dispatchEvent(new Event('execution-updated'))
      prioritize=op==='priority'
-     draw(t('تم الحفظ محليًا','Saved locally')+(advisory?'':' · '+preview.entries.at(-1).id))
+     draw(t('تم الحفظ محليًا','Saved locally')+(advisory?'':' · '+preview.entries.at(-1).id),op==='collect')
     }
     if(navigator.locks)await navigator.locks.request(lock,save)
     else save()

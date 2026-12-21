@@ -228,14 +228,24 @@ function ownerCosts(d,start,end,t,date){
       </div>`
   }
   function scope(){
-    if(end<d.events.find(e=>e[2]==='plan')[0])return ''
+    const [contractDate]=d.events.find(e=>e[2]==='project')
+    if(end<contractDate)return ''
+    const [approvalDate,approvalRef]=d.events.find(e=>e[2]==='plan')
+    const pendingChange=d.events.find(e=>e[1]==='CO-01')
+    const planningStatus=end<approvalDate
+      ? t('تقدير التعاقد · بانتظار اعتماد الحصر','Contract estimate · quantities pending approval')+' · '+date(contractDate)
+      : t('اعتماد الحصر والتصميم','Design and quantity approval')+' · '+date(approvalDate)+' · '+eq(approvalRef)
+    const pendingNote=!c.approved&&pendingChange&&pendingChange[0]<=end
+      ? '<p><bdi>CO-01</bdi> · '+t('قيد المراجعة. الموازنة الأصلية سارية.','Pending approval. The original budget remains in effect.')+'</p>' : ''
     return `<details class="cv-scope"><summary>${t('موازنة المشروع بالكامل وأثر التعديل','Full project budget & change impact')}</summary>
-    <p>${t('قبل التعديل · العقد − التكلفة التقديرية = الربح','Before change · contract − estimate = profit')}</p>
+    <p>${planningStatus}</p>
+    <p>${t('الموازنة الأصلية · العقد − التكلفة التقديرية = الربح المتوقع','Original budget · contract − estimate = expected profit')}</p>
     <strong>${eq(n(d.original)+' − '+n(c.originalCost)+' = '+n(c.originalProfit))}</strong>
     ${c.approved?`<p>CO-01 · ${date(d.change.approved)} · ${t('زيادة البيع − تكلفة التعديل = زيادة الربح المتوقع','Added sales − added cost = expected profit increase')}</p>
     <strong>${eq(n(d.extra)+' − '+n(c.changeCost)+' = '+n(c.changeProfit))}</strong>
     <p>${t('ألواح، ساعات عمل، نقل وتركيب','Boards, labour hours, transport & installation')} · ${eq(d.change.boards+' × '+n(r.quote)+' + '+d.change.hours+' × '+n(r.hour)+' + '+n(d.change.freight))}</p>
     <p>${t('بعد التعديل','After change')} · ${eq(n(d.original+d.extra)+' − '+n(c.budget)+' = '+n(d.original+d.extra-c.budget))}</p>` : ''}
+    ${pendingNote}
     ${c.full?'<p>'+t('الفرق عن الربح الأصلي بعد التنفيذ','Final profit vs original plan')+' '+signed(c.profit-c.originalProfit)+'</p>':''}
     </details>`
   }

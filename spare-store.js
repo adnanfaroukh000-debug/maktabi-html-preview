@@ -1,5 +1,8 @@
 // Amounts are piastres. Only matched goods receipts create payable invoices.
-function supplierBook(history){
+function normalizeSpareId(x){
+ return x.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase().replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)&15)
+}
+function supplierBook(history,posted){
  const d=typeof showroom==='undefined'?require('./showroom.js'):showroom
  const entries=[],bills=[]
  const opening=d.finance(d.first,d.asOf,[])
@@ -8,7 +11,10 @@ function supplierBook(history){
  const customerLimit=Math.round(opening.ar.value*100)
  const valid=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&Number.isFinite(Date.parse(v))&&d.shift(v,0)===v
  const number=x=>typeof x==='string'&&x.trim()&&x.length<=50
- const norm=x=>x.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632)
+ const norm=normalizeSpareId
+ const legacy=x=>x.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632)
+ const duplicate=(e,match)=>match(norm)&&(!posted(e)||match(legacy))
+ const usedVoucher=e=>duplicate(e,id=>entries.some(x=>x.code&&id(x.code)===id(e.code)))
  const sum=rs=>rs.reduce((a,r)=>a+r.amount,0)
  const receipts=()=>entries.filter(x=>x.customer)
  const free=r=>r.amount-sum(entries.filter(v=>v.funding===r.id))
@@ -37,7 +43,7 @@ function supplierBook(history){
    if(receipts().some(x=>x.date>date))throw Error('date')
    if(op==='collect'){
     if(!Number.isSafeInteger(amount)||amount<1||amount>customerLimit-sum(receipts()))throw Error('amount')
-    if(!['cash','bank'].includes(e.method)||!number(e.code)||entries.some(x=>x.code&&norm(x.code)===norm(e.code)))throw Error('voucher')
+    if(!['cash','bank'].includes(e.method)||!number(e.code)||usedVoucher(e))throw Error('voucher')
     entries.push({customer:true,id:'CR-'+serial,kind:e.method==='cash'?'customerCash':'receipt',amount,date,code:e.code.trim(),method:e.method})
    }else{
     const r=receipts().find(v=>v.id===ref&&v.amount>0&&!v.reversed)
@@ -54,7 +60,7 @@ function supplierBook(history){
    const lines=receipts.map(id=>history.find(h=>h.id===id&&h.op==='receive'))
    if(lines.some(r=>!r||r.invoice||r.date>date||r.ref!==lines[0].ref)||amount!==sum(lines))throw Error('match')
    const {vendor,ref:po}=lines[0]
-   if(!number(code)||bills.some(b=>!b.voided&&norm(b.vendor)===norm(vendor)&&norm(b.code)===norm(code)))throw Error('duplicate')
+   if(!number(code)||duplicate(e,id=>bills.some(b=>!b.voided&&id(b.vendor)===id(vendor)&&id(b.code)===id(code))))throw Error('duplicate')
    if(!valid(due)||due<date)throw Error('date')
    const id='AP-'+serial
    for(const r of lines)r.invoice=id
@@ -75,7 +81,7 @@ function supplierBook(history){
   const common={bill:ref,date,due:bill.due,po:bill.po}
   if(op==='pay'){
    if(!Number.isSafeInteger(amount)||amount<1||amount>bill.amount-bill.paid)throw Error('amount')
-   if(!['cash','bank'].includes(e.method)||!number(e.code)||entries.some(x=>x.code&&norm(x.code)===norm(e.code)))throw Error('voucher')
+   if(!['cash','bank'].includes(e.method)||!number(e.code)||usedVoucher(e))throw Error('voucher')
    const kind=e.method==='cash'?'supplierCash':'supplier'
    checkFunds(date,e.method,amount)
    if(e.funding){
@@ -106,16 +112,16 @@ const spareStore=(()=>{
   ['SP-02','سير نقل','Drive belt','SAW-02',1,1,4,32000],
   ['SP-03','محمل دوران','Bearing','',4,2,8,9500]
  ]
- function create(){
+ function create(posted=()=>false){
   const items=catalog.map(([id,ar,en,machine,opening,min,target,price])=>({
    id,ar,en,machine,opening,min,target,price,lots:[{source:'OPEN',qty:opening,price}],allocations:[],requests:[]
   }))
   const history=[]
-  const accounts=supplierBook(history)
+  const accounts=supplierBook(history,posted)
   function latestIssuedReceipt(ref){
    const dates=items.flatMap(item=>item.allocations
     .filter(allocation=>allocation.ref===ref)
-    .flatMap(allocation=>allocation.issued.filter(take=>take.qty>0&&take.lot.date).map(take=>take.lot.date)))
+    .flatMap(allocation=>allocation.issued.filter(take=>take.qty>0).map(take=>take.date||take.lot.date||'')))
    return dates.reduce((latest,date)=>date>latest?date:latest,'')
   }
   function balance(item){
@@ -190,14 +196,24 @@ const spareStore=(()=>{
      a.held-=qty
     }else if(op==='issue'){
      if(job.status!=='active'||qty>a.held)throw Error('held')
+     // Undated issues must replay in their original journal order at the original cost.
+     let lots=item.lots
+     if(e.date!==undefined){
+      const d=typeof showroom==='undefined'?require('./showroom.js'):showroom
+      const first=d.shift(d.asOf,Math.floor(job.start/1440))
+      if(!Array.from({length:14},(_,i)=>d.shift(d.asOf,i)).includes(e.date)||e.date<first)throw Error('issueDate')
+      line.date=e.date
+      lots=lots.filter(l=>!l.date||l.date<=e.date).sort((a,b)=>(a.date||'').localeCompare(b.date||''))
+      if(lots.reduce((n,l)=>n+l.qty,0)<qty)throw Error('issueDate')
+     }
      a.held-=qty
      let left=qty
-     for(const lot of item.lots){
+     for(const lot of lots){
       const n=Math.min(left,lot.qty)
       if(!n)continue
       lot.qty-=n
       left-=n
-      a.issued.push({lot,qty:n,issue:line.id})
+      a.issued.push({lot,qty:n,issue:line.id,date:line.date})
       line.amount+=n*lot.price
       line.sources.push(lot.source)
      }
@@ -223,6 +239,6 @@ const spareStore=(()=>{
   }
   return {items,history,apply,balance,accounts,latestIssuedReceipt}
  }
- return {create}
+ return {create,normalizeId:normalizeSpareId}
 })()
 if(typeof module!=='undefined')module.exports=spareStore

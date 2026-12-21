@@ -526,16 +526,51 @@ if(typeof window!=='undefined')(()=>{
  <form>${titles.map((label,i)=>'<label>'+label+'<input name="'+fields[i]+'" required maxlength="48" dir="auto" autocomplete="off"></label>').join('')}<button>${t('حفظ بيانات المصنع','Save factory details')}</button></form>
  <p role="status"></p></div><div class="pilot-report"></div>`
  const form=bar.querySelector('form'),status=bar.querySelector('[role=status]')
- function paint(){
+ // Keep the edit baseline separate from the latest profile shown in reports.
+ let baseRaw,baseNames,saving=false
+ const refresh=document.createElement('button')
+ refresh.type='button'
+ refresh.hidden=true
+ refresh.textContent=t('تحميل آخر نسخة محفوظة','Load latest saved details')
+ status.after(refresh)
+ function dirty(){
+  return baseNames&&fields.some((k,i)=>form.elements[k].value!==baseNames[i])
+ }
+ function paint(keepDraft=false){
   const initials=profile?.[0].split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('')
   bar.querySelector('.pilot-mark').textContent=initials||code(pilot)
   bar.querySelector('strong').textContent=caption+' · '+(profile?.[0]||'—')+' · SH-500'
   bar.querySelector('.pilot-report').textContent=profile?titles.slice(1).map((title,i)=>title+' · '+profile[i+1]).join('   |   '):''
   const report=document.querySelector('[data-pilot-report]')
   if(report)report.textContent=showroom.reportIdentity()
+  const conflict=keepDraft&&(raw!==baseRaw||!profile)
+  refresh.hidden=!conflict||!profile
+  if(conflict){
+   status.textContent=t('تغيّرت بيانات المصنع. بقيت مسودتك في الحقول. انسخ تعديلاتك قبل تحميل آخر نسخة.','Factory details changed. Your draft remains in the fields. Copy your edits before loading the latest version.')
+   return
+  }
+  if(keepDraft)return
+  baseRaw=raw
+  baseNames=profile
   form.hidden=!profile
   if(profile)fields.forEach((f,i)=>form.elements[f].value=profile[i])
-  else{status.textContent=t('تعذرت قراءة الملف. لم يتم استبداله.','Profile unavailable. Stored data preserved.')}
+  else status.textContent=t('تعذرت قراءة الملف. لم يتم استبداله.','Profile unavailable. Stored data preserved.')
+ }
+ function reconcile(){
+  const previous=raw
+  const available=!!profile
+  readProfile()
+  if(previous===raw&&available===!!profile)return
+  status.textContent=''
+  paint(dirty())
+ }
+ refresh.onclick=()=>{
+  if(saving||!confirm(t('تجاهل المسودة وتحميل آخر نسخة محفوظة؟','Discard this draft and load the latest saved details?')))return
+  readProfile()
+  if(!profile){paint(true);return}
+  status.textContent=''
+  paint()
+  form.elements.company.focus()
  }
  showroom.reportIdentity=()=>bar.querySelector('strong').textContent+' · '+bar.querySelector('.pilot-report').textContent
  paint()
@@ -544,31 +579,38 @@ if(typeof window!=='undefined')(()=>{
   try{sessionStorage.setItem(pilotKey,pilot==='A'?'B':'A');location.reload()}
   catch{status.textContent=t('تعذر تبديل المصنع.','Could not switch factory.')}
  }
- form.onsubmit=e=>{
+ form.onsubmit=async e=>{
   e.preventDefault()
-  const names=fields.map(k=>form.elements[k].value.trim())
+  if(saving||!baseNames)return
+  const expected=baseRaw
+  const inputs=fields.map(k=>form.elements[k].value)
+  const names=inputs.map(x=>x.trim())
   if(names.some(x=>!x)){status.textContent=t('أدخل الأسماء الثلاثة.','Enter all three names.');return}
-  try{
-   if(localStorage.getItem(key)!==raw||activePilot()!==pilot){
-    status.textContent=t('تغيرت البيانات. أعد تحميل الصفحة.','Details changed. Reload this page.')
+  const commit=()=>{
+   if(activePilot()!==pilot){
+    status.textContent=t('تغير المصنع. أعد تحميل الصفحة.','Factory changed. Reload this page.')
     return
    }
+   if(localStorage.getItem(key)!==expected){reconcile();return}
+   if(fields.some((k,i)=>form.elements[k].value!==inputs[i]))return
    const next=JSON.stringify(names)
    localStorage.setItem(key,next)
    raw=next;profile=names;paint()
    status.textContent=t('حُفظت الأسماء على هذا الجهاز.','Names saved on this device.')
+  }
+  saving=true
+  try{
+   if(navigator.locks)await navigator.locks.request(key,commit)
+   else commit()
   }catch{status.textContent=t('تعذر حفظ البيانات.','Could not save changes.')}
+  finally{saving=false}
  }
  window.addEventListener('storage',e=>{
-  if(e.key!==key&&e.key!==null)return
-  if(form.matches(':focus-within')){
-   status.textContent=t('تغيّر الملف في نافذة أخرى. أعد التحميل.','Profile changed in another tab. Reload this page.')
-   return
-  }
-  readProfile()
-  paint()
+  if(e.key===key||e.key===null)reconcile()
  })
  window.addEventListener('pageshow',event=>{
-  if(event.persisted&&activePilot()!==pilot)location.reload()
+  if(!event.persisted)return
+  if(activePilot()!==pilot)location.reload()
+  else reconcile()
  })
 })()

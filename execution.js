@@ -95,6 +95,7 @@ if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
  const slot=(i,end=0)=>`<bdi dir="ltr">${day(Math.floor(i/8))} · ${clock(480+(i%8+end)*60)}</bdi>`
  const mins=n=>n+' '+t('د','min')
  const signed=n=>`<bdi dir="ltr">${n>0?'+':''}${n}</bdi> ${t('د','min')}`
+ const opener=document.activeElement
  const box=document.createElement('dialog')
  box.className='pp-box ex-box'
  box.setAttribute('aria-labelledby','ex-title')
@@ -162,7 +163,7 @@ if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
  }
  function draw(note=''){
   box.innerHTML=`<header><h2 id="ex-title">${t('متابعة التنفيذ','Execution tracking')} · SH-500</h2><button data-ex-close aria-label="${t('إغلاق','Close')}">×</button></header>
-    <p role="status"></p>`
+    <p role="status" tabindex="-1"></p>`
   $('[data-ex-close]').onclick=()=>box.close()
   try{
    raw=localStorage.getItem(key)
@@ -240,11 +241,13 @@ if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
    try{
     if(navigator.locks)await navigator.locks.request(stockKey,commit)
     else commit()
+    if(!box.open)return
     draw(t('تم تحديث سجل الوقت.','Time log updated.'))
     if($('form')){
      $('form').elements.order.value=selected
      $('form').elements.order.onchange()
     }
+    $('[role=status]').focus({preventScroll:true})
    }catch(e){
     const errors={running:t('الماكينة تحت الصيانة في هذه الفترة.','Machine is under maintenance during this interval.'),stale:t('تغيّر السجل. أعد فتح المتابعة.','Log changed. Reopen tracking.'),overlap:t('الفترة تتداخل مع الأمر أو الفني أو الماكينة.','Order, technician or machine overlap.'),time:t('راجع بداية الفترة ونهايتها بين 08:00 و16:00.','Check interval between 08:00 and 16:00.'),sequence:t('يجب تسجيل الإصلاح بعد التشغيل.','Repairs must follow production.')}
     $('[role=status]').textContent=errors[e.message]||t('تعذر حفظ الفترة.','Could not save interval.')
@@ -264,6 +267,13 @@ if(typeof window!=='undefined')window.openExecution=(stockKey,edit)=>{
   }
  }
  draw()
- box.onclose=()=>box.remove()
+ box.onclose=()=>{
+  box.remove()
+  // A time update can replace the original button while the dialog is open.
+  const desk=document.getElementById('sh500-stock')
+  const target=opener?.matches('[data-execution]')&&opener.isConnected
+   ?opener:desk?.querySelector('[data-execution]')||desk
+  target?.focus()
+ }
  box.showModal()
 }

@@ -2,6 +2,7 @@
 const vendorChoice=(()=>{
  const d=typeof showroom==='undefined'?require('./showroom.js'):showroom
  const p=typeof productionPlan==='undefined'?require('./production-plan.js'):productionPlan
+ const {normalizeId}=typeof spareStore==='undefined'?require('./spare-store.js'):spareStore
  function check(q,now){
   if(!q||typeof q.vendor!=='string'||!q.vendor.trim()||q.vendor.length>80||
     !Number.isInteger(q.price)||q.price<1||q.price>1e8||
@@ -13,7 +14,8 @@ const vendorChoice=(()=>{
   if(!p.dates.includes(now)||!p.dates.includes(need)||need<now||!Number.isInteger(qty)||qty<1||qty>10000||
      !Array.isArray(offers)||offers.length<2||offers.length>5||machine&&!p.machines.includes(machine))throw Error('request')
   offers.forEach(x=>check(x,now))
-  if(new Set(offers.map(x=>x.vendor.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632))).size!==offers.length)throw Error('duplicate')
+  const vendorIds=offers.map(offer=>normalizeId(offer.vendor))
+  if(new Set(vendorIds).size!==offers.length)throw Error('duplicate')
   const end=offers.reduce((v,q)=>Math.max(v,d.days(now,q.delivery)+q.credit),Math.max(30,accounts.settings.days))
   const forecast=d.forecast(now,accounts.entries,{...accounts.settings,days:end})
   const start=p.dates.indexOf(now)*1440

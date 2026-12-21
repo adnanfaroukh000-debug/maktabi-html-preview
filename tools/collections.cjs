@@ -5,6 +5,10 @@ const {JSDOM} = require('jsdom')
 const data = require('./collections.json')
 const {invoice, deposit, transfer, schedule, cutoff, asOf} = data
 const fmt = n => n.toLocaleString('en-US')
+const setCellDate = (cell, value) => {
+  const text = cell.querySelector('bdi') || cell
+  text.textContent = value
+}
 const days = (a,b) => (Date.parse(a)-Date.parse(b))/86400000
 const sum = xs => xs.reduce((a,b)=>a+b,0)
 const paid = deposit.amount + transfer.amount
@@ -86,7 +90,7 @@ for(const lang of ['ar','en']){
     ;[deposit,invoice,transfer].forEach((entry,i)=>{
       const cells=body.rows[i].cells
       assert.equal(cells[1].textContent,entry.ref)
-      cells[0].textContent=entry.date
+      setCellDate(cells[0],entry.date)
       running+=i===1?entry.amount:-entry.amount
       cells[3].querySelector('bdi').textContent=(i===1?'+':'−')+fmt(entry.amount)
       cells[4].querySelector('bdi').textContent=fmt(running).replace('-','−')
@@ -124,7 +128,7 @@ for(const lang of ['ar','en']){
       const row=$('#'+id).closest('tr')
       assert(row.textContent.includes(entry.ref))
       save(row)
-      if(entry===deposit) row.cells[0].textContent=entry.date
+      if(entry===deposit) setCellDate(row.cells[0],entry.date)
       row.cells[col].querySelector('bdi').textContent=(entry===deposit?'+':'')+fmt(entry.amount)
     })
   }

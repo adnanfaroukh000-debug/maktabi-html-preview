@@ -25,10 +25,10 @@
   document.body.append(box)
   let source,log,locked=false
   const $=q=>box.querySelector(q)
-  const form=(op,max,ref='',qty=1,price=0)=>max>0?`<form data-sp-op="${op}" data-ref="${ref}">
+  const form=(op,max,ref='',qty=1,price=0,first=showroom.asOf)=>max>0?`<form data-sp-op="${op}" data-ref="${ref}">
    ${op==='order'?`<label>${t('المورد','Supplier')}<input name="vendor" required maxlength="80" dir="auto" pattern=".*\\S.*"></label>
    <label>${t('سعر الوحدة بالجنيه','Unit price EGP')}<input name="price" type="number" min="0.01" max="1000000" step="0.01" required value="${price/100}"></label>`:''}
-   ${op==='receive'?'<label>'+t('تاريخ الاستلام','Received on')+'<input required type="date" name="date" min="'+showroom.asOf+'" max="'+showroom.shift(showroom.asOf,13)+'" value="'+showroom.asOf+'"></label>':''}
+   ${['receive','issue'].includes(op)?'<label>'+(op==='issue'?t('تاريخ الصرف','Issue date'):t('تاريخ الاستلام','Received on'))+'<input required type="date" name="date" min="'+first+'" max="'+showroom.shift(showroom.asOf,13)+'" value="'+first+'"></label>':''}
    <label>${t('الكمية','Qty')}<input aria-label="${names[op]} · ${t('الكمية','Qty')}" name="qty" type="number" required min="1" max="${max}" value="${qty}" ${['order','cancel'].includes(op)?'readonly':''}></label>
    <button>${names[op]}</button></form>`:''
   function item(x,s,orders){
@@ -48,7 +48,7 @@
     const count=a?.issued.reduce((n,r)=>n+r.qty,0)||0
     const held=a?.held||0
     return `<section><strong>${j.ref} · ${j.machine}</strong> · ${t('حجز','Held')} ${held} · ${t('صافي الصرف','Issued')} ${count}
-     ${warehouse?form('reserve',b.available,j.ref)+form('release',held,j.ref)+(j.status==='active'?form('issue',held,j.ref)+form('return',count,j.ref):t('يبدأ الصرف بعد بدء الصيانة.','Issue after maintenance starts.')):''}</section>`
+     ${warehouse?form('reserve',b.available,j.ref)+form('release',held,j.ref)+(j.status==='active'?form('issue',held,j.ref,1,0,showroom.shift(showroom.asOf,Math.floor(j.start/1440)))+form('return',count,j.ref):t('يبدأ الصرف بعد بدء الصيانة.','Issue after maintenance starts.')):''}</section>`
    }).join('')
    return `<article data-sku="${x.id}" class="${b.low?'pp-late':''}">
     <strong><bdi>${x.id}</bdi> · ${ar?x.ar:x.en} · ${x.machine||t('مشترك','Shared')}</strong>
@@ -59,8 +59,8 @@
     ${warehouse||buyer?form('request',b.suggest,'',b.suggest):''}
     ${reqs}${jobsUI}
     <details><summary>${t('دفعات المخزن والحركات','Lots and movements')}</summary>
-    ${x.lots.map(l=>`<p>${l.source} · ${l.qty} × ${cash(l.price)}</p>`).join('')}
-    ${s.history.filter(h=>h.sku===x.id).map(h=>`<p><bdi>${h.id} · ${h.ref||x.id}</bdi> · ${names[h.op]} × ${h.qty} · ${cash(h.amount)} · <bdi>${h.sources.join(', ')}</bdi></p>`).join('')}
+    ${x.lots.map(l=>`<p>${l.source} ${l.date||''} · ${l.qty} × ${cash(l.price)}</p>`).join('')}
+    ${s.history.filter(h=>h.sku===x.id).map(h=>`<p><bdi>${h.id} ${h.date||''} · ${h.ref||x.id}</bdi> · ${names[h.op]} × ${h.qty} · ${cash(h.amount)} · <bdi>${h.sources.join(', ')}</bdi></p>`).join('')}
     </details></article>`
   }
   function draw(note=''){
@@ -70,7 +70,7 @@
     source=localStorage.getItem(key)
     log=JSON.parse(source??'[]')
     const {spares:s,orders}=maintenance.replay(log)
-    box.insertAdjacentHTML('beforeend',`${nav}<p>${t('محاكاة محلية. الحجز لأمر صيانة مفتوح، والصرف للأمر الجاري من أقدم دفعة. يُرد آخر صرف بسعره. يُخصم من المقترح ما طُلب وما في الطريق.','Local demo. Reserve for open tickets and issue oldest lots to active tickets. Returns reverse the latest issue at cost. Suggestions exclude requested and incoming quantities.')}</p>
+    box.insertAdjacentHTML('beforeend',`${nav}<p>${t('محاكاة محلية. الحجز لأمر صيانة مفتوح، والصرف للأمر الجاري من أقدم دفعة مستلمة حتى تاريخ الصرف. يُرد آخر صرف بسعره. يُخصم من المقترح ما طُلب وما في الطريق.','Local demo. Reserve for open tickets and issue the oldest lots received by the issue date to active tickets. Returns reverse the latest issue at cost. Suggestions exclude requested and incoming quantities.')}</p>
      ${warehouse&&!orders.some(j=>['planned','active'].includes(j.status))?`<p>${t('افتح أمر صيانة في المصنع لإتاحة الحجز.','Open a maintenance ticket in Production to reserve stock.')}</p>`:''}
      ${s.items.map(x=>item(x,s,orders)).join('')}`)
     $('[role=status]').textContent=note
@@ -97,7 +97,7 @@
    if(locked)return
    const f=e.target,op=f.dataset.spOp,sku=f.closest('article').dataset.sku
    const event={action:'spare',op,sku,ref:f.dataset.ref,qty:Number(f.elements.qty.value),at:Date.now()}
-   if(op==='receive')event.date=f.elements.date.value
+   if(op==='receive'||op==='issue')event.date=f.elements.date.value
    if(op==='order'&&f.selection){
     const {offer,source:stamp}=f.selection
     if(stamp!==window.vendorSnapshot()){draw(t('تغيرت البيانات. أعد المقارنة.','Data changed. Compare again.'));return}
@@ -121,6 +121,7 @@
     if(navigator.locks)await navigator.locks.request(stockKey,commit)
     else commit()
    }catch(error){
+    if(error.message==='issueDate')return draw(t('راجع تاريخ الصرف والكمية المستلمة حتى ذلك التاريخ. لم يُحفظ الصرف.','Check the issue date and quantity received by then. Issue not saved.'))
     draw(error.message==='stale'?t('تغيّر الرصيد. لم تُحفظ الحركة. راجع الكميات.','Stock changed. Nothing saved. Review quantities.'):t('لم تُحفظ الحركة. راجع الكمية والتخزين المحلي.','Not saved. Check quantity and local storage.'))
    }finally{locked=false}
   }

@@ -80,6 +80,18 @@
  <dialog aria-labelledby="kp-title"><button class="kp-close" aria-label="${t('إغلاق','Close')}">×</button><div class="kp-detail"><h2 id="kp-title">${t('تفاصيل المؤشر','Metric details')}</h2></div></dialog>`
  const $=q=>root.querySelector(q),form=$('form'),dialog=$('dialog')
  let mode='month',start,end,current,prior,compare
+ const periodKey=d.storageKey('maktabi.sh500.owner-period.v1')
+ function savedPeriod(){
+   try{
+     const saved=JSON.parse(sessionStorage.getItem(periodKey))
+     if(!saved||!modes.some(([key])=>key===saved.mode))return null
+     if(saved.mode!=='custom')return saved
+     const valid=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&
+       Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value
+     if(valid(saved.start)&&valid(saved.end)&&saved.start>=d.first&&saved.start<=saved.end&&saved.end<=d.latest())return saved
+   }catch{}
+   return null
+ }
  const unit=k=>['margin','progress'].includes(k)?'%':''
  const value=(k,n)=>'<bdi dir="ltr">'+fmt(n,unit(k)?1:2)+(n==null?'':unit(k))+'</bdi>'
  function delta(k){
@@ -193,19 +205,22 @@
      const batch=d.batches.find(b=>b.id===e[1])
      const workLink=batch?(batch.date>=start&&batch.date<=end?'<a href="#sheet-'+batch.id+'">'+ref+'</a>':'<button type="button" class="review-ref" data-review-key="work">'+ref+'</button>'):'<a href="ledger-factory.html#sh500-stock">'+ref+'</a>'
      const reference=e[2]==='plan'?'<button type="button" class="review-ref" data-review-key="progress">'+ref+'</button>':e[2]==='work'?workLink:ref
-     const qualityTarget=e[1]==='QC-02'?' id="review-QC-02" tabindex="-1"':''
+     const qualityTarget=['QC-02','QC-04'].includes(e[1])?' id="review-'+e[1]+'" tabindex="-1"':''
      return '<li'+qualityTarget+'><time datetime="'+e[0]+'">'+date(e[0])+'</time><div>'+reference+' · '+role+'<br>'+e[ar?4:5]+(done?t(' · مغلق',' · Closed'):'')+'</div></li>'
    }).join('')
    const pending=d.events.find(e=>e[1]==='CO-01')
-   const changes=c.approved?`<h4>CO-01 · ${t('إضافة وحدات عرض','Additional display units')} · ${date(d.change.approved)}</h4>
+   const changes=c.approved?`<h4 id="review-CO-01" tabindex="-1">CO-01 · ${t('إضافة وحدات عرض','Additional display units')} · ${date(d.change.approved)}</h4>
      <p>${t('زيادة البيع','Additional sales')} ${cash(d.extra)} · ${t('تكلفة إضافية مقدرة','Added budget')} ${cash(c.changeCost)} · ${t('زيادة الربح المتوقع','Expected profit increase')} ${cash(c.changeProfit)}</p>
      <p>${t('النسخة الثانية','Version 2')} · ${cash(d.original+d.extra)} − ${cash(c.budget)} = ${cash(d.original+d.extra-c.budget)}</p>
-     <p>${t('سُجّل الاعتماد دون مستندين منفصلين للعميل والإدارة. موعد التسليم المسجّل','Approval recorded without separate client and management documents. Recorded delivery date')} ${date(d.promised)}. ${t('لم يُوثّق تغيير في الموعد.','No deadline change is documented.')}</p>`:pending&&pending[0]<=end?'<p>CO-01 · '+date(pending[0])+' · '+t('طلب إضافة وحدات عرض بانتظار الاعتماد. الموازنة الأصلية سارية.','Extra display units pending approval. The original budget remains in effect.')+'</p>':''
+     <p>${t('سُجّل الاعتماد دون مستندين منفصلين للعميل والإدارة. موعد التسليم المسجّل','Approval recorded without separate client and management documents. Recorded delivery date')} ${date(d.promised)}. ${t('لم يُوثّق تغيير في الموعد.','No deadline change is documented.')}</p>`:pending&&pending[0]<=end?'<p id="review-CO-01" tabindex="-1">CO-01 · '+date(pending[0])+' · '+t('طلب إضافة وحدات عرض بانتظار الاعتماد. الموازنة الأصلية سارية.','Extra display units pending approval. The original budget remains in effect.')+'</p>':''
    const note=(label,url,body)=>'<li>'+(url.startsWith('#')?'<a href="'+url+'">'+label+'</a>':'<button type="button" class="review-ref" data-review-key="'+url+'">'+label+'</button>')+' · '+body+'</li>'
    const decisions=[]
    if(f.overdue.value>0)decisions.push(note('INV-02','#kp-actions',t('المحاسب يتابع تحصيل ','Accounts to collect ')+cash(f.overdue.value)+t(' المستحقة منذ ',' due ')+date(d.due)))
    if(f.ap.value>0)decisions.push(note('AP','ap',t('مستحقات الموردين ','Outstanding supplier balances ')+cash(f.ap.value)))
-   if(c.remakeCost)decisions.push(note('QC-02 / QC-04','#review-QC-02',t('إعادة التصنيع كلّفت ','Remakes cost ')+cash(c.remakeCost)+t('. افحص أول قطعة قبل استكمال الدفعة.','. Inspect the first piece before completing the batch.')))
+   if(c.remakeCost){
+     decisions.push(note('QC-02','#review-QC-02',t('رفض قطعتين. تكلفة إعادة التصنيع ','Two pieces rejected. Remake cost ')+cash(c.remakeCost)))
+     decisions.push(note('QC-04','#review-QC-04',t('قبول القطعتين بعد إعادة التصنيع.','Both pieces passed after rework.')))
+   }
    if(o.shortage.value)decisions.push(note('PO-01','shortage',t('تأكيد موعد توريد الألواح الناقصة قبل بدء التشغيل.','Confirm arrival of outstanding boards before starting work.')))
    if(o.delay.value>0)decisions.push(note('INV-02','delay',t('مدة التأخير (بالأيام)','Delivery delay (days)')+' '+o.delay.value+t('. راجع مهلة التوريد والفحص قبل تثبيت الموعد التالي.','. Review procurement and inspection lead times before committing to the next deadline.')))
    const stock=c.inventory
@@ -216,8 +231,9 @@
      <p>${t('تم تسليم','Delivered')} ${o.shipped.value} ${t('من 20 قطعة','of 20 pieces')} · ${t('المحصّل','Collected')} ${cash(f.received.value)} · ${t('المدفوع','Paid')} ${cash(f.paid.value)}</p>
      ${c.timeTotal?'<p>'+t('تكلفة الوقت ضمن الإجمالي','Time included in total')+' · '+cash(c.timeTotal)+' · <a href="#sh500-stock">'+t('سجل التنفيذ','Execution log')+'</a></p>':''}
      ${decisions.length?'<ul>'+decisions.join('')+'</ul>':''}
+     <p><a href="#review-budget">${t('الموازنة الأصلية','Original budget')}</a>${changes?' · <a href="#review-CO-01">CO-01</a>':''}</p>
      <details><summary>${t('العقد وسجل التعديل','Contract and change history')}</summary>
-       <p>${t('النسخة الأولى · البيع ناقص التكلفة المقدرة','Version 1 · sales less budget')} · ${cash(d.original)} − ${cash(c.originalCost)} = ${cash(c.originalProfit)}</p>${changes}</details>
+       <p id="review-budget" tabindex="-1">${t('النسخة الأولى · البيع ناقص التكلفة المقدرة','Version 1 · sales less budget')} · ${cash(d.original)} − ${cash(c.originalCost)} = ${cash(c.originalProfit)}</p>${changes}</details>
      <details><summary>${t('مسار المشروع ومسؤول كل مرحلة','Timeline and responsible teams')}</summary><ol>${timeline}${inspectionLog}</ol></details>
      <details><summary>${t('الخامة والهالك وأوامر المتابعة','Material use, waste and follow-up orders')}</summary>
        <p>${t('مساحة ألواح الدفعات المسلّمة بالمتر المربع','Delivered batches · board area in m²')} · ${fmt(c.used)} · ${t('هالك الدفعات','Batch waste')} ${cash(c.discardCost)}</p>
@@ -257,6 +273,7 @@
  function render(a,b){
    const expanded=$('.kp-more')?.open
    start=a;end=b
+   try{sessionStorage.setItem(periodKey,JSON.stringify({mode,start,end}))}catch{}
    const [p,q]=d.previous(a,b)
    compare=p>=d.first
    current={...d.finance(a,b),...d.operations(b)};prior={...d.finance(p,q),...d.operations(q)}
@@ -281,13 +298,17 @@
    const identity=root.querySelector("[data-pilot-report]")
    if(identity&&d.reportIdentity)identity.textContent=d.reportIdentity()
  }
- function choose(key){
+ function choose(key,saved){
    mode=key
    for(const btn of root.querySelectorAll('[data-mode]'))btn.setAttribute('aria-pressed',String(btn.dataset.mode===key))
    form.hidden=key!=='custom'
    $('[role=alert]').textContent=''
    if(form.hidden)render(...d.range(key))
-   else {form.elements.start.value=start<d.first?d.first:start;form.elements.end.value=end}
+   else {
+     if(saved)render(saved.start,saved.end)
+     form.elements.start.value=start<d.first?d.first:start
+     form.elements.end.value=end
+   }
  }
  form.onsubmit=e=>{
    e.preventDefault()
@@ -331,7 +352,7 @@
    if(fit)offcutSearch(fit,true)
  })
  root.onclick=e=>{
-   const jump=e.target.closest('.cv-driver a, .project-review a[href^="#sheet-"], .project-review a[href="#review-QC-02"]')
+   const jump=e.target.closest('.cv-driver a, .project-review a[href^="#sheet-"], .project-review a[href^="#review-"]')
    const detailsTarget=jump&&$(jump.hash)
    const disclosure=detailsTarget?.closest('details')
    if(disclosure)disclosure.open=true
@@ -352,7 +373,8 @@
    }else render(...d.range(mode))
  })
  configure()
- choose(mode)
+ const saved=savedPeriod()
+ choose(saved?.mode||mode,saved)
  heading.querySelector('p').textContent=t('اضغط على أي مؤشر لمراجعة مستنداته.','Select a metric to inspect its calculation and sample records.')
  const link=document.createElement('a')
  link.href='#reference-cases';link.className='font-semibold text-primary underline'

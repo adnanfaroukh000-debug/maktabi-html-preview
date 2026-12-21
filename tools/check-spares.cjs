@@ -54,3 +54,43 @@ assert.equal(returnedLaterLot.orders[0].date,'2026-12-15')
 assert.equal(returnedLaterLot.spares.history.at(-1).amount,-20000)
 assert.equal(m.replay([...laterReceiptLog,{...guardedClose,checkSpareDates:undefined}]).orders[0].date,'2026-12-15')
 console.log('Receipt-date validation, reporting cutoff, returned lots and legacy replay passed')
+
+const today=d.asOf,tomorrow=d.shift(today,1)
+const split=[...events.slice(0,4),e('receive',1,{...pr,date:tomorrow}),e('receive',1,{...pr,date:today}),e('reserve',3)]
+const dated=(qty,date=today)=>e('issue',qty,{date})
+const sources=move=>m.replay([...split,move]).spares.history.at(-1).sources
+assert.deepEqual(sources(dated(4)),['OPEN','GR-005'])
+assert.deepEqual(sources(dated(5,tomorrow)),['OPEN','GR-005','GR-004'])
+assert.deepEqual(sources(e('issue',4)),['OPEN','GR-004'])
+assert.throws(()=>sources(dated(5)),/issueDate/)
+assert.throws(()=>sources(dated(1,'invalid')),/issueDate/)
+assert.throws(()=>m.replay([...split,dated(4,tomorrow),e('release',1),{...close,parts:650}]),/spareDate/)
+assert.equal(m.replay([...split,dated(4),e('release',1),guardedClose]).orders[0].total,670)
+
+const big=[events[0],e('reserve',3),dated(3)]
+for(const id of ['PR-003','PR-008']){
+ const request={ref:id}
+ big.push(e('request',6),e('order',6,{...request,price:100000000,vendor:'Vendor'}),
+  e('receive',6,request),e('reserve',6),dated(6))
+}
+assert.equal(m.replay([...big,{...guardedClose,parts:12000450}]).orders[0].total,12000470)
+assert.throws(()=>m.replay([...big,{...guardedClose,parts:12000449}]),/parts/)
+assert.throws(()=>m.replay([events[0],{...close,parts:12000450}]),/cost/)
+assert.throws(()=>m.replay([...big,{...guardedClose,parts:12000450,service:10000001}]),/cost/)
+
+const {normalizeId}=require('../spare-store')
+assert.equal(normalizeId('  INV  ١۲3 '),'inv 123')
+const bill=(id,code)=>({action:'spare',op:'invoice',at:123,date:tomorrow,due:tomorrow,amount:20000,receipts:[id],code})
+const posted=[...split,bill('GR-004','INV-1')]
+for(const code of ['inv-١','INV-۱','INV-1'])assert.throws(()=>m.replay([...posted,bill('GR-005',code)]),/duplicate/)
+const old=[...posted,bill('GR-005','INV-۱')]
+const storage=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+try{
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:key=>key===m.key?JSON.stringify(old):null}})
+ assert.equal(m.read([]).spares.accounts.bills.length,2)
+ assert.throws(()=>m.replay([...old,e('receive',1,pr),bill('GR-007','INV-۱')]),/duplicate/)
+}finally{
+ if(storage)Object.defineProperty(globalThis,'localStorage',storage)
+ else delete globalThis.localStorage
+}
+console.log('Dated FIFO, issue cutoff, large stock costs, mixed digits and saved invoice replay passed')

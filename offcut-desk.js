@@ -58,8 +58,9 @@
     }
     ready=true;outage=false;failed=false
   }
+  const previewDialog=()=>document.querySelector('dialog.oc-cut[open],dialog.sp-dialog[open],dialog.pp-box[open]')
   function redraw(){
-    document.querySelector('dialog.oc-cut[open],dialog.sp-dialog[open],dialog.pp-box[open]')?.close()
+    previewDialog()?.close()
     refresh()
   }
   async function poll(){
@@ -222,7 +223,7 @@
     }
     form.onsubmit=e=>{
       e.preventDefault()
-      if(!entry||busy||submit.disabled)return
+      if(!dialog.open||!entry||busy||submit.disabled)return
       submit.disabled=true
       dialog.close()
       post({...entry,at:Date.now()},revision)
@@ -352,6 +353,22 @@
     if(existing)existing.outerHTML=view(d.latest())
     else target.insertAdjacentHTML('afterend',view(d.latest()))
   }
+  function restoreControl(control){
+    const desk=document.getElementById('sh500-stock')
+    if(!desk||document.activeElement!==document.body)return
+    const attrs=Object.entries(control.dataset)
+    const match=attrs.length&&[...desk.querySelectorAll('button:not(:disabled)')].find(btn=>
+      attrs.every(([name,value])=>btn.dataset[name]===value))
+    const target=match||desk.querySelector('.oc-note:not(:empty),.oc-error')||desk
+    target.tabIndex=match?0:-1
+    target.focus({preventScroll:true})
+  }
+  function openPreview(button,open){
+    button.focus({preventScroll:true})
+    open()
+    // Saving inside a dialog may replace the original opener before close.
+    previewDialog()?.addEventListener('close',()=>restoreControl(button),{once:true})
+  }
   function refresh(focusId){
     const old=document.getElementById('sh500-stock')
     const box=old?.getBoundingClientRect()
@@ -378,11 +395,14 @@
     if(focusId){
       const row=next.querySelector('[data-stock-id="'+focusId+'"]')
       const note=next.querySelector('.oc-note')
-      const focus=note.textContent?note:row
+      const focus=note.textContent?note:row||next
       focus.tabIndex=-1
       focus.focus({preventScroll:true})
       focus.scrollIntoView({block:'center'})
-    }else if(box&&box.top<innerHeight&&box.bottom>0)window.scrollBy(0,next.getBoundingClientRect().top-box.top)
+    }else{
+      if(old?.contains(active)&&active.matches('button'))restoreControl(active)
+      if(box&&box.top<innerHeight&&box.bottom>0)window.scrollBy(0,next.getBoundingClientRect().top-box.top)
+    }
   }
   async function post(entry,revision){
     const batch=Array.isArray(entry)
@@ -423,20 +443,20 @@
     if(!btn||busy)return
     if(btn.hasAttribute('data-spares')&&!token){window.spareDesk.open();return}
     if(btn.hasAttribute('data-maintenance')&&!token){
-      window.openMaintenance(key,factory)
+      openPreview(btn,()=>window.openMaintenance(key,factory))
       return
     }
     if(btn.hasAttribute('data-execution')&&!token){
-      window.openExecution(key,factory)
+      openPreview(btn,()=>window.openExecution(key,factory))
       return
     }
     if(btn.hasAttribute('data-schedule')){
-      window.openProductionPlan(d.stockAt(),!!token)
+      openPreview(btn,()=>window.openProductionPlan(d.stockAt(),!!token))
       return
     }
     if(btn.hasAttribute('data-plan')){
       const snapshot=d.stockAt()
-      window.openSheetPlanner(d,snapshot,!!token,entries=>post(entries,snapshot.revision))
+      openPreview(btn,()=>window.openSheetPlanner(d,snapshot,!!token,entries=>post(entries,snapshot.revision)))
       return
     }
     if(btn.dataset.pair)return pair(btn.dataset.pair,btn)
@@ -450,7 +470,7 @@
     if(!move)return
     const rev=Number(btn.closest('.oc-desk').dataset.revision)
     const p=d.stockAt().pieces.find(p=>p.id===id)
-    if(move==='cut'||move==='trim'){openCut(p,move,rev);return}
+    if(move==='cut'||move==='trim'){openPreview(btn,()=>openCut(p,move,rev));return}
     let result
     if(move==='inspect'){
       const fields=[...btn.closest('.oc-job').querySelectorAll('select')]
@@ -474,11 +494,14 @@
     const wasFailed=failed
     sync()
     if(wasFailed!==failed||previous!==JSON.stringify(d.stockAt().history)){
-      const preview=document.querySelector('dialog.oc-cut[open],dialog.sp-dialog[open],dialog.pp-box[open]')
-      if(preview)preview.close()
-      message=preview?t('تغيّر الرصيد. أُغلقت المعاينة، راجع الحالة الجديدة.','Stock changed. Preview closed. Review the new balance.'):''
-      refresh()
+      invalidatePreview()
     }
+  }
+  function invalidatePreview(){
+    const preview=previewDialog()
+    preview?.close()
+    message=preview?t('تغيّرت البيانات. أُغلقت المعاينة، راجع الحالة الجديدة.','Data changed. Preview closed. Review the latest state.'):''
+    refresh()
   }
   function syncTime(){
     if(token)return
@@ -488,11 +511,13 @@
   window.addEventListener('execution-updated',syncTime)
   window.addEventListener('production-plan-saved',()=>refresh())
   window.addEventListener('storage',e=>{
-    if(typeof execution!=='undefined'&&(e.key===execution.key||e.key===null||(typeof maintenance!=='undefined'&&e.key===maintenance.key))&&!token){
-      document.querySelector('dialog.pp-box[open]')?.close()
-      syncTime()
-    }else if(e.key===key||e.key===null)reload()
-    if(typeof productionPlan!=='undefined'&&(e.key===productionPlan.key||e.key===null))refresh()
+    if(e.storageArea&&e.storageArea!==localStorage)return
+    const plan=typeof productionPlan!=='undefined'&&e.key===productionPlan.key
+    const local=e.key===key||(typeof execution!=='undefined'&&e.key===execution.key)||
+      (typeof maintenance!=='undefined'&&e.key===maintenance.key)
+    if(e.key!==null&&!plan&&(token||!local))return
+    sync()
+    invalidatePreview()
   })
   window.addEventListener('pageshow',reload)
   window.offcutDesk={view}

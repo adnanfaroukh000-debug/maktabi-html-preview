@@ -11,7 +11,7 @@ module.exports=async({p,open,lang,width})=>{
   await inspect()
   for(const field of ['company','customer','supplier'])await panel.locator('[name='+field+']').fill(name+' '+field)
   await panel.locator('form button').click()
-  assert.ok((await p.locator('[data-pilot-report]').textContent()).includes(name+' customer'))
+  await p.locator('[data-pilot-report]').filter({hasText:name+' customer'}).first().waitFor({state:'attached'})
   assert.ok((await panel.innerText()).includes(name+' supplier'))
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
  }
@@ -30,6 +30,28 @@ module.exports=async({p,open,lang,width})=>{
  }
  await owner()
  assert.equal(await balance(),'214,000')
+ if(width===390){
+  // A collapsed draft must survive a second tab saving the same factory.
+  await inspect()
+  const company=panel.locator('[name=company]')
+  await company.fill('Local draft')
+  await panel.locator('summary').click()
+  const peer=await p.context().newPage()
+  try{
+   await peer.goto(p.url())
+   const other=peer.locator('.pilot-context')
+   await other.locator('summary').click()
+   await other.locator('[name=company]').fill('Peer value')
+   await other.locator('form button').click()
+   await inspect()
+   const reload=panel.locator('[role=status] + button')
+   await reload.waitFor({timeout:8000})
+   assert.equal(await company.inputValue(),'Local draft')
+   await panel.locator('form button').click()
+   await reload.click()
+   assert.equal(await company.inputValue(),'Peer value')
+  }finally{await peer.close()}
+ }
  await profile('Test A')
  await deposit(30000)
  assert.equal(await balance(),'244,000')

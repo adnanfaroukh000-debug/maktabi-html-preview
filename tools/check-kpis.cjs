@@ -37,6 +37,14 @@ try{
    await fits()
    const brief=root.locator('#project-review')
    assert.deepEqual(await brief.locator('dd bdi').allTextContents(),['530,000','409,000','121,000','-39,000'])
+   for(const ref of ['budget','CO-01','QC-02','QC-04']){
+     const target=brief.locator('#review-'+ref)
+     assert.equal(await target.isVisible(),false)
+     await brief.locator('a[href="#review-'+ref+'"]').click()
+     await p.locator('#review-'+ref+':target').waitFor()
+     assert.equal(await target.isVisible(),true)
+     await target.locator('xpath=ancestor::details').locator('summary').click()
+   }
    for(const panel of await brief.locator('summary').all())await panel.click()
    await fits()
    for(const ref of ['CO-01','QC-02','INV-02','WO-05','10,000','50,000','60,000','15,000'])assert.ok((await brief.innerText()).includes(ref),ref)
@@ -82,9 +90,14 @@ try{
    assert((await root.locator('dialog').innerText()).includes('180,000'))
    await root.locator('.kp-close').click()
    await custom('2026-11-15','2026-11-20')
+   await brief.locator('a[href="#review-CO-01"]').click()
+   await p.locator('#review-CO-01:target').waitFor()
+   assert.match(await brief.locator('#review-CO-01').innerText(),/بانتظار الاعتماد|pending approval/)
    assert((await brief.textContent()).includes(lang==='ar'?'بانتظار الاعتماد':'pending approval'))
    await custom('2026-11-15','2026-11-18')
    assert.ok(!(await brief.textContent()).includes('CO-01'))
+   assert.equal(await brief.locator('a[href="#review-CO-01"]').count(),0)
+   assert.equal(await brief.locator('a[href="#review-budget"]').count(),1)
    await custom('2026-12-01','2026-12-06')
    assert.equal(await val('reject'),'2')
    assert.equal(await val('progress'),'90%')
@@ -113,6 +126,46 @@ try{
    assert.ok(await root.locator('.kp-charts').isVisible())
    await fits()
    assert.deepEqual(errors,[])
+   if(width===390){
+     const other=lang==='ar'?'en':'ar'
+     const period=()=>root.locator('.kp-period > span').evaluate(el=>el.parentElement.firstChild.textContent)
+     const switchLanguage=async to=>{
+       await Promise.all([
+         p.waitForURL(url=>url.pathname.endsWith('/'+to+'/owner-dashboard.html')&&url.hash==='#project-review'),
+         p.locator('header a[lang="'+to+'"][href*="owner-dashboard"]').click()
+       ])
+     }
+     const factory=async()=>{
+       await p.locator('.pilot-context summary').click()
+       p.once('dialog',dialog=>dialog.accept())
+       await Promise.all([p.waitForEvent('load'),p.locator('.pilot-context [data-switch]').click()])
+     }
+     await mode('custom')
+     await custom('2026-12-01','2026-12-09')
+     assert.equal(await val('sales'),'300,000')
+     await p.locator('main a[href="#project-review"]').first().click()
+     await switchLanguage(other)
+     assert.equal(await root.locator('[name=start]').inputValue(),'2026-12-01')
+     assert.equal(await root.locator('[name=end]').inputValue(),'2026-12-09')
+     assert.equal(await root.locator('[data-mode=custom]').getAttribute('aria-pressed'),'true')
+     assert.equal(await val('sales'),'300,000')
+     const customPeriod=await period()
+     await factory()
+     assert.equal(await root.locator('[data-mode=month]').getAttribute('aria-pressed'),'true')
+     assert.equal(await val('sales'),'530,000')
+     await mode('week')
+     await factory()
+     assert.equal(await period(),customPeriod)
+     assert.equal(await val('sales'),'300,000')
+     await factory()
+     assert.equal(await root.locator('[data-mode=week]').getAttribute('aria-pressed'),'true')
+     await switchLanguage(lang)
+     assert.equal(await root.locator('[data-mode=week]').getAttribute('aria-pressed'),'true')
+     await factory()
+     assert.equal(await val('sales'),'300,000')
+     await mode('month')
+     await p.evaluate(()=>sessionStorage.removeItem('maktabi.pilot.B.maktabi.sh500.owner-period.v1'))
+   }
    console.log(lang,width,'OK')
  }
 }finally{await browser.close()}
