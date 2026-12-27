@@ -1,0 +1,54 @@
+#team-messages {margin-block:1rem;scroll-margin-top:6rem}
+#team-messages [hidden] {display:none!important}
+.tc-tools,.tc-head,.tc-actions,#tc-pending {display:flex;align-items:center;gap:.6rem}
+.tc-tools {justify-content:space-between;flex-wrap:wrap;margin-bottom:.8rem}
+#team-messages .tc-tools label {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;color:var(--muted-foreground)}
+#team-messages select {width:auto}
+.tc-grid {display:grid;grid-template-columns:minmax(16rem,34%) minmax(0,1fr);border-radius:1rem;overflow:hidden;border:1px solid var(--border);background:var(--card);box-shadow:var(--shadow-soft)}
+.tc-directory {padding:.8rem;border-inline-end:1px solid var(--border);min-width:0}
+#tc-rows {margin-top:.65rem;max-height:60dvh;overflow:auto;overscroll-behavior:contain}
+#team-messages button {min-height:44px}
+#team-messages button:not([type=submit]) {background:transparent;color:var(--primary);border-color:var(--border)}
+#team-messages button.tc-person {display:flex;align-items:center;text-align:start;gap:.65rem;width:100%;border-color:transparent;border-radius:.75rem;padding:.7rem .5rem;color:var(--foreground);font-weight:400}
+#team-messages button:not([type=submit]):hover,#team-messages button[aria-pressed=true] {background:var(--primary-soft);border-color:var(--border)}
+.tc-avatar,.tc-unread {display:grid;place-items:center;flex:none;background:var(--primary-soft);color:var(--primary);font-weight:700;border-radius:50%;width:2.6rem;height:2.6rem}
+.tc-unread {background:var(--primary);color:var(--primary-foreground);width:auto;min-width:1.55rem;padding-inline:.25rem;height:1.55rem;font-size:.875rem;border-radius:1rem}
+.tc-info {flex:1;min-width:0;display:grid;gap:.1rem;font-size:.875rem}
+.tc-info strong {font-size:1rem}
+.tc-info span,.tc-snippet,.tc-note,.tc-empty,#team-messages small {color:var(--muted-foreground)}
+.tc-snippet {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#team-messages small {font-size:.875rem}
+#team-messages .tc-online {color:#146445;font-weight:600}
+.tc-online::before {content:"";display:inline-block;background:currentColor;border-radius:50%;width:.5rem;height:.5rem;margin-inline-end:.35rem}
+.tc-empty {place-self:center;padding:1rem}
+.tc-thread {display:flex;flex-direction:column;min-width:0;scroll-margin-top:5rem}
+.tc-head {padding:.8rem 1rem;border-bottom:1px solid var(--border)}
+.tc-log {padding:1rem;display:flex;flex-direction:column;gap:.65rem;overflow:auto;overscroll-behavior:contain;flex:1 0 16rem;height:0;max-height:53dvh;background:var(--background)}
+.tc-bubble {flex:none;align-self:flex-start;background:var(--card);color:var(--foreground);border:1px solid var(--border);padding:.65rem .85rem;border-radius:1rem;max-width:88%;overflow-wrap:anywhere}
+.tc-bubble p {white-space:pre-wrap}
+.tc-bubble a {text-decoration:underline}
+.tc-bubble img {width:14rem;height:9rem;object-fit:contain;border-radius:.5rem}
+.tc-bubble time {font-size:.78rem;display:block;margin-top:.25rem;color:var(--muted-foreground)}
+.tc-mine {background:var(--primary-soft);align-self:flex-end}
+#team-messages form {padding:.75rem;border-top:1px solid var(--border)}
+#team-messages textarea {font:inherit;font-size:1rem;display:block;width:100%;background:var(--card);border:1px solid var(--border);border-radius:.6rem;padding:.65rem;resize:vertical}
+.tc-actions {margin-top:.55rem;flex-wrap:wrap;gap:.4rem}
+#team-messages .tc-actions button {display:inline-flex;justify-content:center;align-items:center;gap:.35rem;font-size:.875rem;padding:.5rem .65rem}
+.tc-actions svg {width:1.1rem;height:1.1rem}
+.tc-actions button:last-child {margin-inline-start:auto}
+[dir=rtl] .tc-actions button:last-child svg {transform:scaleX(-1)}
+#tc-pending {justify-content:space-between;margin-bottom:.5rem;overflow-wrap:anywhere}
+.tc-note {font-size:.9rem;margin-block:.5rem}
+#team-messages :focus-visible {outline:2px solid var(--primary);outline-offset:-2px}
+@media(max-width:760px){
+ .tc-grid {display:block}
+ .tc-directory {border:0}
+ #tc-rows {max-height:none}
+ .tc-open .tc-directory,.tc-empty {display:none}
+ .tc-log {flex:auto;height:clamp(10rem,40dvh,25rem)}
+ #team-messages .tc-actions button {flex:1;padding-inline:.3rem}
+ #team-messages form {padding:.6rem}
+}
+@media(max-width:430px){.tc-actions button {flex-direction:column}}
+@media(prefers-reduced-motion:no-preference){.tc-bubble:last-child {animation:maktabi-section-in .24s ease-out}}
+@media print {#team-messages,.chat-count {display:none!important}}

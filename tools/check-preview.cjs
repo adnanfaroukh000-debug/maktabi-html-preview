@@ -30,6 +30,7 @@ const engine=process.env.WEBKIT?webkit:chromium
     continue
    }
    await p.goto(url.href)
+   if(file.endsWith('/ledger-messages.html'))await p.waitForSelector('#tc-rows [data-staff]')
    const result=await p.evaluate(()=>{
     const all=s=>Array.from(document.querySelectorAll(s))
     const visible=e=>e.getClientRects().length>0

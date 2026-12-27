@@ -112,3 +112,29 @@ document.addEventListener('click',event=>{
     observer?.observe(table)
   }
 })()
+
+;(() => {
+  const icon=document.querySelector('header a[aria-label][href="ledger-messages.html"]')
+  const inbox=document.getElementById('team-messages')
+  if(!icon&&!inbox)return
+  const ar=document.documentElement.lang==='ar'
+  let prefix
+  try{
+    prefix='maktabi.chat.v1.'+(sessionStorage.getItem('maktabi.pilot.workspace')||'A')+'.'
+    const badge=document.createElement('span')
+    badge.className='chat-count'
+    const label=icon?.getAttribute('aria-label')
+    function update(){
+      const id=sessionStorage.getItem(prefix+'as')||'owner'
+      const count=Number(localStorage.getItem(prefix+'count.'+id)??(id==='owner'?2:0))
+      if(!icon)return
+      badge.textContent=count>99?'99+':String(count)
+      badge.hidden=!count
+      icon.setAttribute('aria-label',label+(count?' · '+count+(ar?' غير مقروءة':' unread'):''))
+    }
+    icon?.append(badge)
+    if(icon)icon.style.position='relative'
+    update()
+    for(const name of ['storage','pageshow','chat-count'])window.addEventListener(name,update)
+  }catch{}
+})()
