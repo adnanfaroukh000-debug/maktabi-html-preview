@@ -28,7 +28,7 @@
   const form=(op,max,ref='',qty=1,price=0,first=showroom.asOf)=>max>0?`<form data-sp-op="${op}" data-ref="${ref}">
    ${op==='order'?`<label>${t('المورد','Supplier')}<input name="vendor" required maxlength="80" dir="auto" pattern=".*\\S.*"></label>
    <label>${t('سعر الوحدة بالجنيه','Unit price EGP')}<input name="price" type="number" min="0.01" max="1000000" step="0.01" required value="${price/100}"></label>`:''}
-   ${['receive','issue'].includes(op)?'<label>'+(op==='issue'?t('تاريخ الصرف','Issue date'):t('تاريخ الاستلام','Received on'))+'<input required type="date" name="date" min="'+first+'" max="'+showroom.shift(showroom.asOf,13)+'" value="'+first+'"></label>':''}
+   ${['receive','issue','reserve'].includes(op)?'<label>'+(op==='reserve'?t('تاريخ الحجز','Reserve on'):op==='issue'?t('تاريخ الصرف','Issue date'):t('تاريخ الاستلام','Received on'))+'<input required type="date" name="date" min="'+first+'" max="'+showroom.shift(showroom.asOf,13)+'" value="'+first+'"></label>':''}
    <label>${t('الكمية','Qty')}<input aria-label="${names[op]} · ${t('الكمية','Qty')}" name="qty" type="number" required min="1" max="${max}" value="${qty}" ${['order','cancel'].includes(op)?'readonly':''}></label>
    <button>${names[op]}</button></form>`:''
   function item(x,s,orders){
@@ -41,14 +41,14 @@
      ${r.terms?'<p data-terms>'+terms(r.terms)+'</p>':''}
      ${buyer&&!r.po&&!r.cancelled&&window.openVendorChoice?'<button type="button" data-compare="'+r.id+'">'+t('مقارنة عروض الموردين','Compare suppliers')+'</button>':''}
      ${!r.cancelled&&left?`${buyer&&!r.po?form('order',left,r.id,left,x.price):''}
-      ${buyer?form('cancel',left,r.id,left):''}${warehouse&&r.po?form('receive',left,r.id,left):''}`:''}</section>`
+      ${buyer?form('cancel',left,r.id,left):''}${warehouse&&r.po?form('receive',left,r.id,left,0,x.lastIssue||showroom.asOf):''}`:''}</section>`
    }).join('')
    const jobsUI=jobs.map(j=>{
     const a=x.allocations.find(a=>a.ref===j.ref)
     const count=a?.issued.reduce((n,r)=>n+r.qty,0)||0
     const held=a?.held||0
     return `<section><strong>${j.ref} · ${j.machine}</strong> · ${t('حجز','Held')} ${held} · ${t('صافي الصرف','Issued')} ${count}
-     ${warehouse?form('reserve',b.available,j.ref)+form('release',held,j.ref)+(j.status==='active'?form('issue',held,j.ref,1,0,showroom.shift(showroom.asOf,Math.floor(j.start/1440)))+form('return',count,j.ref):t('يبدأ الصرف بعد بدء الصيانة.','Issue after maintenance starts.')):''}</section>`
+     ${warehouse?form('reserve',b.available,j.ref)+form('release',held,j.ref)+(j.status==='active'?form('issue',held,j.ref,1,0,[showroom.shift(showroom.asOf,Math.floor(j.start/1440)),x.lastIssue,a?.holds[0]?.date].filter(Boolean).sort().at(-1))+form('return',count,j.ref):t('يبدأ الصرف بعد بدء الصيانة.','Issue after maintenance starts.')):''}</section>`
    }).join('')
    return `<article data-sku="${x.id}" class="${b.low?'pp-late':''}">
     <strong><bdi>${x.id}</bdi> · ${ar?x.ar:x.en} · ${x.machine||t('مشترك','Shared')}</strong>
@@ -63,7 +63,9 @@
     ${s.history.filter(h=>h.sku===x.id).map(h=>`<p><bdi>${h.id} ${h.date||''} · ${h.ref||x.id}</bdi> · ${names[h.op]} × ${h.qty} · ${cash(h.amount)} · <bdi>${h.sources.join(', ')}</bdi></p>`).join('')}
     </details></article>`
   }
-  function draw(note=''){
+  function draw(note='',origin){
+   const offset=origin?.getBoundingClientRect().top
+   const expanded=[...box.querySelectorAll('details[open]')].map(n=>n.closest('article').dataset.sku)
    box.innerHTML=`<header><h2 id="spares-title">${title}</h2><button data-x aria-label="${t('إغلاق','Close')}">×</button></header><p role="status"></p>`
    $('[data-x]').onclick=()=>box.close()
    try{
@@ -73,7 +75,33 @@
     box.insertAdjacentHTML('beforeend',`${nav}<p>${t('محاكاة محلية. الحجز لأمر صيانة مفتوح، والصرف للأمر الجاري من أقدم دفعة مستلمة حتى تاريخ الصرف. يُرد آخر صرف بسعره. يُخصم من المقترح ما طُلب وما في الطريق.','Local demo. Reserve for open tickets and issue the oldest lots received by the issue date to active tickets. Returns reverse the latest issue at cost. Suggestions exclude requested and incoming quantities.')}</p>
      ${warehouse&&!orders.some(j=>['planned','active'].includes(j.status))?`<p>${t('افتح أمر صيانة في المصنع لإتاحة الحجز.','Open a maintenance ticket in Production to reserve stock.')}</p>`:''}
      ${s.items.map(x=>item(x,s,orders)).join('')}`)
-    $('[role=status]').textContent=note
+    for(const sku of expanded)box.querySelector('[data-sku="'+sku+'"] details').open=true
+    for(const f of box.querySelectorAll('[data-sp-op=reserve]')){
+     const x=s.items.find(i=>i.id===f.closest('article').dataset.sku)
+     const hint=document.createElement('small')
+     f.elements.date.after(hint)
+     const sync=()=>{
+      const n=f.elements.date.value?s.reservable(x,f.elements.date.value):0
+      hint.textContent=t('المتاح للحجز في التاريخ المحدد ','Available on this date ')+n
+      f.elements.qty.max=n
+      f.querySelector('button').disabled=!n
+     }
+     f.elements.date.oninput=sync
+     sync()
+    }
+    const status=$('[role=status]')
+    if(origin){
+     const article=$('[data-sku="'+origin.closest('article').dataset.sku+'"]')
+     const form=[...article.querySelectorAll('form')].find(f=>f.dataset.spOp===origin.dataset.spOp&&f.dataset.ref===origin.dataset.ref)
+     const anchor=form||article.querySelector('details')
+     anchor.before(status)
+     status.tabIndex=-1
+     status.textContent=note
+     status.focus({preventScroll:true})
+     const bounds=box.getBoundingClientRect()
+     const top=Math.max(bounds.top+$('header').offsetHeight+8,Math.min(offset,bounds.bottom-status.offsetHeight-12))
+     box.scrollTop+=status.getBoundingClientRect().top-top
+    }else status.textContent=note
     box.querySelectorAll('[data-compare]').forEach(btn=>{
      const x=s.items.find(i=>i.id===btn.closest('article').dataset.sku)
      const r=x.requests.find(i=>i.id===btn.dataset.compare)
@@ -90,17 +118,17 @@
      })
     })
    }catch{$('[role=status]').textContent=t('تعذرت قراءة السجل المحلي.','Local journal unavailable.')}
-   box.scrollTop=0
+   if(!origin)box.scrollTop=0
   }
   box.onsubmit=async e=>{
    e.preventDefault()
    if(locked)return
    const f=e.target,op=f.dataset.spOp,sku=f.closest('article').dataset.sku
    const event={action:'spare',op,sku,ref:f.dataset.ref,qty:Number(f.elements.qty.value),at:Date.now()}
-   if(op==='receive'||op==='issue')event.date=f.elements.date.value
+   if(['reserve','receive','issue'].includes(op))event.date=f.elements.date.value
    if(op==='order'&&f.selection){
     const {offer,source:stamp}=f.selection
-    if(stamp!==window.vendorSnapshot()){draw(t('تغيرت البيانات. أعد المقارنة.','Data changed. Compare again.'));return}
+    if(stamp!==window.vendorSnapshot()){draw(t('تغيرت البيانات. أعد المقارنة.','Data changed. Compare again.'),f);return}
     const {delivery,advance,credit,need}=offer
     event.terms={delivery,advance,credit,need}
    }
@@ -115,14 +143,16 @@
     window.dispatchEvent(new Event('execution-updated'))
     update()
     const h=state.spares.history.at(-1)
-    draw(t('تم الحفظ محليًا','Saved locally')+' · '+sku+' · '+h.id+' · '+names[op]+' × '+h.qty)
+    draw(t('تم الحفظ محليًا','Saved locally')+' · '+sku+' · '+h.id+' · '+names[op]+' × '+h.qty,f)
    }
    try{
     if(navigator.locks)await navigator.locks.request(stockKey,commit)
     else commit()
    }catch(error){
-    if(error.message==='issueDate')return draw(t('راجع تاريخ الصرف والكمية المستلمة حتى ذلك التاريخ. لم يُحفظ الصرف.','Check the issue date and quantity received by then. Issue not saved.'))
-    draw(error.message==='stale'?t('تغيّر الرصيد. لم تُحفظ الحركة. راجع الكميات.','Stock changed. Nothing saved. Review quantities.'):t('لم تُحفظ الحركة. راجع الكمية والتخزين المحلي.','Not saved. Check quantity and local storage.'))
+    if(error.message==='fifoDate')return draw(t('لا يمكن تسجيل حركة تسبق آخر صرف لهذا الصنف حفاظًا على تكلفة الصرف المسجّلة.','Cannot predate the last issue for this item. Its posted cost is protected.'),f)
+    if(error.message==='reserveDate')return draw(t('الكمية غير متاحة في تاريخ الحجز. راجع تاريخ الاستلام.','Quantity not available on the reservation date. Check receipt dates.'),f)
+    if(error.message==='issueDate')return draw(t('راجع تاريخ الصرف والكمية المستلمة حتى ذلك التاريخ. لم يُحفظ الصرف.','Check the issue date and quantity received by then. Issue not saved.'),f)
+    draw(error.message==='stale'?t('تغيّر الرصيد. لم تُحفظ الحركة. راجع الكميات.','Stock changed. Nothing saved. Review quantities.'):t('لم تُحفظ الحركة. راجع الكمية والتخزين المحلي.','Not saved. Check quantity and local storage.'),f)
    }finally{locked=false}
   }
   box.onclose=()=>{box.remove();document.querySelector('[data-spares]')?.focus({preventScroll:true})}

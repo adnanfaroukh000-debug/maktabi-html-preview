@@ -36,7 +36,7 @@ function supplierBook(history,posted){
    for(const [v,when] of [[e.expected,e.promise],[e.extra,e.outDate]]){
     if(v&&(!valid(when)||when<date||when>d.shift(date,30)))throw Error('date')
    }
-   Object.assign(settings,{days:e.days,reserve:e.reserve,expected:e.expected,extra:e.extra,promise:e.promise,outDate:e.outDate,baseline:sum(receipts())})
+   Object.assign(settings,{days:e.days,reserve:e.reserve,expected:e.expected,extra:e.extra,promise:e.promise,outDate:e.outDate,baseline:sum(receipts()),receiptIds:receipts().map(x=>x.id)})
    return
   }
   if(op==='collect'||op==='refund'){
@@ -135,12 +135,37 @@ const spareStore=(()=>{
    const low=available<=item.min
    return {stock,value,held,available,low,transit,pending,suggest:low?Math.max(0,item.target-available-transit-pending):0}
   }
+  // Check each cutoff: an earlier hold must not consume units already promised later.
+  function reservable(item,date){
+   const holds=item.allocations.flatMap(a=>a.holds)
+   const dates=new Set([date,...holds.filter(h=>h.date>date).map(h=>h.date)])
+   let free=Infinity
+   for(const cutoff of dates){
+    const stock=item.lots.reduce((n,l)=>n+(!l.date||l.date<=cutoff?l.qty:0),0)
+    const held=holds.reduce((n,h)=>n+(h.date<=cutoff?h.qty:0),0)
+    free=Math.min(free,stock-held)
+   }
+   return Math.max(0,free)
+  }
+  function consumeHolds(a,qty,latest=false){
+   // Issue from the earliest reservation, release the newest first.
+   while(qty>0){
+    const hold=latest?a.holds.at(-1):a.holds[0]
+    const n=Math.min(qty,hold.qty)
+    hold.qty-=n
+    qty-=n
+    if(!hold.qty)latest?a.holds.pop():a.holds.shift()
+   }
+  }
   function apply(e,orders){
    const {op,sku,qty,ref}=e
    if(['priority','invoice','pay','reverse','void','forecast','collect','refund'].includes(op))return accounts.apply(e)
    const item=items.find(x=>x.id===sku)
    if(!item||!Number.isInteger(qty)||qty<1||qty>10000)throw Error('quantity')
    const b=balance(item)
+   // Never reprice an existing issue by inserting an earlier issue or receipt.
+   // Already persisted historical rows must remain readable at their original cost.
+   if((op==='issue'||op==='receive')&&e.date&&item.lastIssue>e.date&&!posted(e))throw Error('fifoDate')
    const serial=String(history.length+1).padStart(3,'0')
    const line={sku,op,qty,id:'MV-'+serial,amount:0,sources:[]}
    if(op==='request'){
@@ -187,12 +212,21 @@ const spareStore=(()=>{
     if(!job||!['planned','active'].includes(job.status)||(item.machine&&item.machine!==job.machine))throw Error('ticket')
     line.ref=ref
     let a=item.allocations.find(x=>x.ref===ref)
-    if(!a){a={ref,held:0,issued:[]};item.allocations.push(a)}
+    if(!a){a={ref,held:0,issued:[],holds:[]};item.allocations.push(a)}
     if(op==='reserve'){
      if(qty>b.available)throw Error('available')
+     if(e.date!==undefined){
+      const d=typeof showroom==='undefined'?require('./showroom.js'):showroom
+      if(!Array.from({length:14},(_,i)=>d.shift(d.asOf,i)).includes(e.date))throw Error('reserveDate')
+      if(qty>reservable(item,e.date)&&!posted(e))throw Error('reserveDate')
+      line.date=e.date
+     }
+     a.holds.push({date:line.date||'',qty})
+     a.holds.sort((x,y)=>x.date.localeCompare(y.date))
      a.held+=qty
     }else if(op==='release'){
      if(qty>a.held)throw Error('held')
+     consumeHolds(a,qty,true)
      a.held-=qty
     }else if(op==='issue'){
      if(job.status!=='active'||qty>a.held)throw Error('held')
@@ -202,10 +236,13 @@ const spareStore=(()=>{
       const d=typeof showroom==='undefined'?require('./showroom.js'):showroom
       const first=d.shift(d.asOf,Math.floor(job.start/1440))
       if(!Array.from({length:14},(_,i)=>d.shift(d.asOf,i)).includes(e.date)||e.date<first)throw Error('issueDate')
+      if(a.holds.reduce((n,h)=>n+(h.date<=e.date?h.qty:0),0)<qty)throw Error('issueDate')
+      if(!item.lastIssue||e.date>item.lastIssue)item.lastIssue=e.date
       line.date=e.date
       lots=lots.filter(l=>!l.date||l.date<=e.date).sort((a,b)=>(a.date||'').localeCompare(b.date||''))
       if(lots.reduce((n,l)=>n+l.qty,0)<qty)throw Error('issueDate')
      }
+     consumeHolds(a,qty)
      a.held-=qty
      let left=qty
      for(const lot of lots){
@@ -237,7 +274,7 @@ const spareStore=(()=>{
    }
    history.push(line)
   }
-  return {items,history,apply,balance,accounts,latestIssuedReceipt}
+  return {items,history,apply,balance,accounts,latestIssuedReceipt,reservable}
  }
  return {create,normalizeId:normalizeSpareId}
 })()

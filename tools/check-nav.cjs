@@ -18,7 +18,7 @@ const base=process.env.SITE||pathToFileURL(path.resolve('.')+path.sep).href
      if(width<1024)await p.locator('.static-drawer-trigger:visible').click()
      await menu.waitFor()
      assert.equal(await menu.locator('summary').count(),14)
-     assert.equal(await menu.locator('a').count(),61)
+     assert.equal(await menu.locator('a').count(),require('../owner-sections.js').flatMap(group=>group[2]).length)
    }
    const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),p.url())
    await go('owner-dashboard')

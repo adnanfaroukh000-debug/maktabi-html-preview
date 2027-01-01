@@ -162,7 +162,9 @@ const showroom = (() => {
     const pieces=batches.filter(b=>b.date<=end).flatMap(b=>b.pieces.map(p=>({...p,received:b.date,status:'available',job:null})))
     const history=[]
     for(const [i,entry] of entries.entries()){
-      const {action,id,job,at}=entry
+      const {action,id,job,at,timeException}=entry
+      // Earlier local journals and shared closes do not carry time exceptions.
+      if(timeException!==undefined&&(action!=='close'||!['paper','missing','external'].includes(timeException)))throw Error('invalid time exception')
       if(typeof action!=="string"||(!Object.hasOwn(transitions,action)&&!Object.hasOwn(workflow,action))||!Number.isSafeInteger(at)||at<=0||at>8640000000000000)throw Error('invalid')
       if(end<asOf)continue
       const p=pieces.find(x=>x.id===id)
@@ -178,7 +180,7 @@ const showroom = (() => {
           p.result=result
         }else if(result!==undefined)throw Error('unexpected result')
         p.stage=to
-        history.push({action,id,job,at,from,to,result,amount:0,ref:'OC-'+String(i+1).padStart(3,'0')})
+        history.push({action,id,job,at,from,to,result,...(timeException?{timeException}:{}),amount:0,ref:'OC-'+String(i+1).padStart(3,'0')})
         continue
       }
       if(p.stage||entry.result!==undefined)throw Error('already in production')
@@ -240,7 +242,7 @@ const showroom = (() => {
     maintenanceCosts=(serviceLog.costs||[]).map(r=>({...r}))
     outages=(serviceLog.outages||[]).map(({machine,start,end})=>({machine,start,end}))
     timeRows=times.map(r=>({...r}))
-    journal=entries.map(({action,id,job,at,result,kerf,layout,discard})=>({action,id,job,at,result,kerf,layout,discard:discard?.slice()}))
+    journal=entries.map(({action,id,job,at,result,kerf,layout,discard,timeException})=>({action,id,job,at,result,kerf,layout,discard:discard?.slice(),timeException}))
   }
   const stockAt=(end=asOf)=>({...replay(journal,end),outages:end>=asOf?outages:[]})
   const purchased=sum(batches.map(b=>b.used/rates.area-b.opening))
@@ -350,8 +352,11 @@ const showroom = (() => {
       b.amount+=cents(row[3])*(row[2]==='bill'?1:-1)
       bills.set(ref,b)
     }
-    const received=sum(entries.filter(x=>x.customer&&x.date<=end).map(x=>x.amount))
-    const expected=Math.max(0,Math.min(ar,(plan.expected||0)-Math.max(0,received-(plan.baseline||0))))
+    // Only receipts recorded after the promise can fulfil it. A reversal
+    // cancels its own receipt and cannot offset an unrelated later payment.
+    const priorIds=plan.receiptIds&&new Set(plan.receiptIds)
+    const received=sum(entries.filter(x=>x.customer&&x.date<=end&&!priorIds?.has(x.original||x.id)).map(x=>x.amount))
+    const expected=Math.max(0,Math.min(ar,(plan.expected||0)-Math.max(0,received-(priorIds?0:plan.baseline||0))))
     const missed=expected>0&&plan.promise<end
     const daysOut=[],pending=[...bills.values()].filter(x=>x.amount>0)
     let balance=opening,low=opening,firstGap=null,firstRisk=null,without=opening

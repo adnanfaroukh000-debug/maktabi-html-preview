@@ -140,11 +140,21 @@
   dispatchEvent(new Event('chat-count'))
   updateStatus()
  }
+ // The log can be at its bottom while the whole thread is below the viewport.
+ const visibility=new IntersectionObserver(mark,{threshold:[0,.5,1]})
  function mark(){
-  if(!peer||document.hidden||log.scrollHeight-log.scrollTop-log.clientHeight>16)return
-  const last=history(peer.id).at(-1)
-  if(last&&last.id>Number(localStorage.getItem(seen(peer.id))||0)){
-   localStorage.setItem(seen(peer.id),String(last.id))
+  if(!peer||document.hidden||!log.isConnected)return
+  const end=log.querySelector('time[data-unread]')
+  if(!end)return
+  const rect=end.getBoundingClientRect(),view=window.visualViewport
+  const x=rect.left+rect.width/2,y=rect.top+rect.height/2
+  if(view&&(y<view.offsetTop||y>=view.offsetTop+view.height))return
+  if(document.elementFromPoint(x,y)!==end)return
+  const id=Number(end.dataset.unread)
+  visibility.disconnect()
+  delete end.dataset.unread
+  if(id>Number(localStorage.getItem(seen(peer.id))||0)){
+   localStorage.setItem(seen(peer.id),String(id))
    directory()
   }
  }
@@ -164,7 +174,10 @@
   const bottom=force||log.scrollHeight-log.scrollTop-log.clientHeight<28
   const top=log.scrollTop
   clearUrls()
+  visibility.disconnect()
   log.replaceChildren()
+  const cursor=Number(localStorage.getItem(seen(peer.id))||0)
+  let marker
   for(const m of history(peer.id)){
    const bubble=make('div','tc-bubble'+(m.from===me?' tc-mine':''))
    const text=make('p')
@@ -190,12 +203,17 @@
      if(img)img.src=u
     }).catch(()=>a.textContent=t('المرفق غير متاح','Attachment unavailable'))
    }
-   bubble.append(make('time','',clock.format(m.at)))
+   const time=make('time','',clock.format(m.at))
+   if(m.to===me&&m.id>cursor)marker={time,id:m.id}
+   bubble.append(time)
    log.append(bubble)
   }
   if(!log.children.length)log.append(make('p','tc-note',t('ابدأ برسالة إلى ','Start a conversation with ')+peer.name))
   log.scrollTop=bottom?log.scrollHeight:top
-  mark()
+  if(marker){
+   marker.time.dataset.unread=marker.id
+   visibility.observe(marker.time)
+  }
  }
  async function load(force=false,recipient=null){
   const token=++revision
@@ -217,6 +235,8 @@
   pending.querySelector('bdi').textContent=value?.name||value?.loc||''
  }
  function leave(){
+  visibility.disconnect()
+  finishPreparation()
   request++
   if(peer){
    drafts.set(peer.id,{...draft(),text:box.value})
@@ -259,18 +279,41 @@
   location.reload()
  }
  search.oninput=directory
- log.onscroll=mark
+ window.visualViewport?.addEventListener('resize',mark)
+ window.visualViewport?.addEventListener('scroll',mark)
  box.oninput=()=>channel?.postMessage({from:me,to:peer.id,typing:!!box.value.trim()})
  const actions=root.querySelectorAll('.tc-actions button')
- pending.querySelector('button').onclick=()=>{request++;attachment(null);note.textContent=''}
+ const send=form.querySelector('[type=submit]')
+ let preparing=false
+ function finishPreparation(){
+  preparing=false
+  send.disabled=busy
+ }
+ function cancel(){
+  request++
+  finishPreparation()
+  attachment(null)
+  note.textContent=''
+ }
+ function prepare(message){
+  cancel()
+  preparing=true
+  send.disabled=true
+  note.textContent=message+' '
+  const button=make('button','',t('إلغاء','Cancel'))
+  button.type='button'
+  button.onclick=cancel
+  note.append(button)
+  return request
+ }
+ pending.querySelector('button').onclick=cancel
  root.querySelectorAll('input[type=file]').forEach((picker,i)=>{
   actions[i].onclick=()=>picker.click()
   picker.onchange=async()=>{
    const file=picker.files[0]
    picker.value=''
    if(!file)return
-   const token=++request
-   note.textContent=''
+   const token=prepare(t('جارٍ تجهيز المرفق…','Preparing attachment…'))
    try{
     if(!file.size||file.size>10*1024*1024)throw Error()
     if(i===0){
@@ -280,19 +323,19 @@
      const img=new Image(),src=URL.createObjectURL(file)
      try{img.src=src;await img.decode()}finally{URL.revokeObjectURL(src)}
     }
-    if(token===request)attachment(file)
+    if(token===request){attachment(file);note.textContent=''}
    }catch{
     if(token===request)note.textContent=t('اختر ملفًا صالحًا بالحجم المطلوب حتى ١٠ ميجابايت.','Select a valid file up to 10 MB.')
-   }
+   }finally{if(token===request)finishPreparation()}
   }
  })
  actions[2].onclick=()=>{
-  const token=++request
-  note.textContent=t('جارٍ تحديد موقعك…','Finding your location…')
-  const denied=()=>{if(token===request)note.textContent=t('تعذّر تحديد الموقع. اسمح للمتصفح أو الصق رابط الخريطة.','Location unavailable. Allow location access or paste a map link.')}
+  const token=prepare(t('جارٍ تحديد موقعك…','Finding your location…'))
+  const denied=()=>{if(token!==request)return;finishPreparation();note.textContent=t('تعذّر تحديد الموقع. اسمح للمتصفح أو الصق رابط الخريطة.','Location unavailable. Allow location access or paste a map link.')}
   if(!navigator.geolocation)return denied()
   navigator.geolocation.getCurrentPosition(({coords})=>{
    if(token!==request)return
+   finishPreparation()
    attachment({loc:coords.latitude.toFixed(6)+','+coords.longitude.toFixed(6)})
    note.textContent=t('راجع الموقع ثم اضغط إرسال.','Check your location before sending.')
   },denied,{timeout:12000,maximumAge:0})
@@ -305,7 +348,7 @@
  }
  form.onsubmit=async e=>{
   e.preventDefault()
-  if(busy||!peer)return
+  if(busy||preparing||!peer)return
   const body=box.value.trim(),part=draft().attachment
   if(!body&&!part){note.textContent=t('اكتب رسالة أو اختر مرفقًا.','Write a message or attach a file.');box.focus();return}
   if(workspace()!==pilot||!lookup(me)){location.reload();return}

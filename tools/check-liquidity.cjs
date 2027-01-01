@@ -56,3 +56,18 @@ assert.equal(d.forecast().closing,18340000)
 assert.equal(d.finance(d.first,day(15)).ap.value,60476.55)
 assert.equal(d.finance(d.first,day(15)).profit.value,121000)
 console.log('Linked spare supplier payment reconciled')
+
+// A reversal of a pre-promise receipt must not cancel subsequent collections.
+{
+ const before=event('collect',{code:'PRE',method:'cash',amount:3000000})
+ const promise={...plan,expected:2000000,extra:0,reserve:0}
+ const history=[before,promise,event('refund',{ref:'CR-001'})]
+ for(const amount of [1,10025,1999999,2000000,2000001,5000000]){
+   const paid={...before,code:'POST',amount}
+   const after=history.concat(paid)
+   d.loadJournal([],[],m.replay(after))
+   assert.equal(d.forecast().expected,Math.max(0,2000000-amount))
+   d.loadJournal([],[],m.replay(after.concat(event('refund',{ref:'CR-003'}))))
+   assert.equal(d.forecast().expected,2000000)
+ }
+}

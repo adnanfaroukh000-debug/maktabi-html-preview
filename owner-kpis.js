@@ -21,7 +21,7 @@
   bank:['المقبوضات البنكية − المدفوعات البنكية','Bank receipts − bank payments'],
   cash:['رصيد البداية − مصروفات الخزنة','Opening cash − cash payments'],
   ar:['الفواتير − المقبوضات، بحد أدنى صفر','Invoices less receipts, minimum zero'],
-  advance:['المقبوضات الزائدة عن قيمة الفواتير','Receipts in excess of invoices'],
+  advance:['الزيادة في المقبوضات عن الفواتير، بحد أدنى صفر','Receipts less invoices, with a minimum of zero'],
   ap:['فواتير الموردين − صافي المدفوعات','Supplier bills less net payments'],
   expected:['الرصيد المستحق خلال الأيام السبعة التالية، باستثناء المتأخر','Balance due in the next seven days, excluding overdue amounts'],
   payable:['رصيد المورد المستحق خلال الأيام السبعة التالية','Supplier balance due in the next seven days'],
@@ -115,6 +115,10 @@
      liquid:['cashOut','supplier','supplierCash','expense','bankOut'],netCash:['cashOut','supplier','supplierCash','expense','bankOut']}
    const dated=rule==='sum'||['net','gross','margin','netCash'].includes(rule)
    const notes=[]
+   if(['advance','expected','overdue','ar'].includes(k)&&rows.length){
+     const raw=rows.reduce((total,r)=>total+(minus[rule]?.includes(r[2])?-1:1)*Math.round(r[3]*100),0)/100
+     if(raw!==n)notes.push(t('صافي الحركات قبل تطبيق القاعدة','Net entries before applying the rule')+' · <bdi dir="ltr">'+fmt(raw,2)+'</bdi> '+money+' · '+t('بعد تطبيق قاعدة المؤشر','After applying the metric rule')+' <bdi dir="ltr">'+fmt(n,2)+'</bdi> '+money)
+   }
    if(rows.some(r=>r[7]))notes.push('<a href="ledger-suppliers.html#spare-accounts">'+t('كشف فواتير قطع الغيار وسدادها','Spare parts invoices and payments')+'</a>')
    if(['ap','payable'].includes(k)&&rows.some(r=>r[7])&&rows.some(r=>!r[7]))notes.push('SUP-01 · '+date(d.supplierDue))
    if(rows.some(r=>r[1].startsWith('OC-')))notes.push(t('صافي صرف البواقي يخصم قيمة الأجزاء العائدة للمخزن دون حركة نقدية.','Net issues exclude usable returns. These entries have no cash impact.'))

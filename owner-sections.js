@@ -26,6 +26,8 @@ const ownerSections = [
   ]],
   ['المكتب الفني','Technical office',[
     [workshopPage+'#technical-office','الرسومات والمواصفات','Drawings & specifications'],
+    [workshopPage+'#production-handoff','تسليم المشروع للتصنيع','Production handoff'],
+    [workshopPage+'#dispatch-0e365694-3563-481c-a43e-2663ea245a9f','إرسالية مشروع الورشة','Workshop dispatch'],
     [workshopPage+'#site-measurements','رفع المقاسات','Site measurements'],
     ['price-list','المنتجات والتكاليف','Products & costing'],
     ['ledger-products','عينات التشطيب والمنتجات','Finish samples & products'],

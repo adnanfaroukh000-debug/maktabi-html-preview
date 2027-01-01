@@ -12,11 +12,21 @@
   let token='',remote=[],outage=false,polling=false,generation=0
   try{if(endpoint)token=sessionStorage.getItem(pairingKey)||''}catch{}
   let ready=!token
+  const exceptions={
+    paper:t('سجل ورقي','Paper record'),
+    external:t('تنفيذ خارجي','External work'),
+    missing:t('تعذّر استرجاع الوقت','Time unavailable')
+  }
+  const timeWarning=t('سجل التشغيل أو الإصلاح غير مكتمل. لن تُحتسب أجور أو طاقة أو إهلاك عن الوقت غير المسجّل، ولن يمكن تعديل الوقت بعد الإقفال.','Production or repair time is incomplete. No labour, energy or depreciation will be charged for unlogged time. Time cannot be edited after closure.')
+  let timeSnapshot,finishedJobs=new Set()
   function timeRows(log){
     if(typeof execution==='undefined')return []
-    const items=JSON.parse(localStorage.getItem(execution.key)??'[]')
+    timeSnapshot=localStorage.getItem(execution.key)
+    const items=JSON.parse(timeSnapshot??'[]')
     if(!Array.isArray(items))throw Error('invalid time journal')
-    return execution.report(log,items).rows
+    const report=execution.report(log,items)
+    finishedJobs=new Set(report.jobs.filter(j=>j.finished).map(j=>j.id))
+    return report.rows
   }
   const serviceLog=rows=>typeof maintenance!=='undefined'?maintenance.read(rows):{}
   function sync(){
@@ -45,7 +55,7 @@
       if(!res.ok&&res.status!==409)throw Error(String(res.status))
       const data=await res.json()
       if(data.entries){
-        if(data.revision!==data.entries.length)throw Error('revision')
+        if(data.revision!==data.entries.length||data.revision<body.revision)throw Error('revision')
         d.replay(data.entries)
       }else if(data.revision!==body.revision||body.full||body.op==='append')throw Error('snapshot')
       return {...data,conflict:res.status===409}
@@ -267,6 +277,7 @@
       return `<li><strong><bdi>${e.ref}</bdi> · ${actions[e.action]} · <bdi>${e.id}</bdi> · <bdi>${e.job}</bdi></strong>
         <small>${states[e.from]} ${t('←','→')} ${states[e.to]}${e.action==="reject"?" · "+defects(e.result):""} · ${t('أثر التكلفة','Cost impact')} ${money(e.amount)}</small>
         ${e.cut?cutSummary(e.cut)+'<small>'+t('سُمك القص','Kerf')+' '+e.cut.kerf+' mm · '+(e.cut.layout==='length'?t('الطول أولًا','Length first'):t('العرض أولًا','Width first'))+'</small>':''}
+        ${e.timeException?'<small>'+t('استثناء وقت · ','Time exception · ')+exceptions[e.timeException]+'</small>':''}
         <small>${t('توقيت القاهرة','Cairo time')} · ${time}</small></li>`
     }).join('')
     const totals=d.costing(d.first,end)
@@ -310,6 +321,13 @@
         else if(factory)controls=(stage==='passed'?t('مسؤول الإقفال · مدير الإنتاج','Closed by the production manager'):t('مسؤول التنفيذ · الفني','Assigned to the technician'))+button(next,p)
         else controls=d.checks.map(key=>`<label>${criteria[key]}<select data-check="${key}" required><option value="">${t('اختر النتيجة','Select result')}</option><option value="1">${t('مطابق','Pass')}</option><option value="0">${t('غير مطابق','Fail')}</option></select></label>`).join('')+button('inspect',p)
       }
+      if(editable&&factory&&!token&&stage==='passed'&&!finishedJobs.has(job.id)){
+        const options=Object.entries(exceptions).map(([code,label])=>'<option value="'+code+'">'+label+'</option>').join('')
+        controls='<p>'+timeWarning+'</p><label>'+t('سبب الإقفال الاستثنائي','Reason for exceptional closure')+
+          '<select data-time-exception required><option value="">'+t('اختر السبب','Select reason')+'</option>'+options+'</select></label>'+controls
+      }
+      const exception=s.history.find(e=>e.job===job.id&&e.timeException)
+      if(exception)controls='<p>'+t('إقفال بوقت غير مكتمل · ','Closed with incomplete time · ')+exceptions[exception.timeException]+'</p>'
       const reason=p.result?.includes('0')?'<p>'+t('سبب الرفض السابق · ','Last rejection · ')+defects(p.result)+'</p>':''
       return `<section class="oc-job" data-stage="${stage}" data-order="${job.id}"${round}>
         <h4><bdi>${job.id}</bdi> · ${t(job.ar,job.en)} · ${states[stage]}</h4>
@@ -404,7 +422,7 @@
       if(box&&box.top<innerHeight&&box.bottom>0)window.scrollBy(0,next.getBoundingClientRect().top-box.top)
     }
   }
-  async function post(entry,revision){
+  async function post(entry,revision,expectedTime){
     const batch=Array.isArray(entry)
     if(batch&&(token||!entry.length))return
     if(busy||failed||!ready||outage)return
@@ -412,6 +430,11 @@
     const save=()=>{
       const log=read()
       if(log.length!==revision)throw Error('stale')
+      if(entry.action==='close'){
+        if(typeof execution==='undefined'||localStorage.getItem(execution.key)!==expectedTime)throw Error('stale')
+        timeRows(log)
+        if(finishedJobs.has(entry.job)===Boolean(entry.timeException))throw Error('stale')
+      }
       if(entry.action==='start'&&typeof execution!=='undefined'){
         try{
           const config=JSON.parse(localStorage.getItem(productionPlan.key))||productionPlan.defaults()
@@ -481,7 +504,15 @@
       if(!confirm(job+' · '+id+' · '+actions[move]+(move==='reject'?' · '+defects(result):'')))return
     }
     if(move==='start'&&!confirm(job+' · '+id+'\n'+t('بعد بدء التشغيل لا يمكن رد القطعة للمخزن كقطعة سليمة.','Starting production prevents an intact return to stock.')))return
-    if(move==='close'&&!confirm(actions.close+' · '+job+' · '+id))return
+    if(move==='close'){
+      const field=btn.closest('.oc-job').querySelector('[data-time-exception]')
+      if(field&&!field.value){field.focus();field.reportValidity();return}
+      const timeException=field?.value
+      const snapshot=timeSnapshot
+      const detail=timeException?'\n'+timeWarning+'\n'+exceptions[timeException]:''
+      if(!confirm(actions.close+' · '+job+' · '+id+detail))return
+      return post({action:move,id,job,at:Date.now(),...(timeException?{timeException}:{})},rev,snapshot)
+    }
     if(move==='issue'||move==='restore'){
       const sign=move==='issue'?'+':'−'
       if(!confirm(actions[move]+' · '+id+' · '+job+'\n'+t('تغيّر تكلفة المشروع ','Project cost change ')+sign+p.value+' '+t('ج.م','EGP')))return

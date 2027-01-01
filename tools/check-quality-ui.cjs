@@ -22,7 +22,8 @@ const key='maktabi.sh500.offcuts.v1'
    p.setDefaultTimeout(35000)
    p.on('pageerror',e=>errors.push(e.message))
    let confirm=true
-   p.on('dialog',box=>confirm?box.accept():box.dismiss())
+   let promptText=''
+   p.on('dialog',box=>{promptText=box.message();return confirm?box.accept():box.dismiss()})
    const open=async file=>{
      await p.goto(base+lang+'/'+file+'.html#sh500-stock')
      await p.waitForSelector('#sh500-stock:target')
@@ -70,12 +71,25 @@ const key='maktabi.sh500.offcuts.v1'
    await inspect('111')
    await stage('passed')
    await open('ledger-factory')
+   const reason=p.locator('[data-time-exception]')
+   assert.equal(await reason.count(),1)
+   await click('close')
+   await stage('passed')
+   assert.equal(await reason.evaluate(el=>el.validity.valueMissing),true)
+   await reason.selectOption('paper')
+   confirm=false
+   await click('close')
+   await stage('passed')
+   assert.match(promptText,lang==='ar'?/الوقت غير المسجّل/:/unlogged time/)
+   confirm=true
    await click('close')
    await stage('closed')
    await p.reload()
    await stage('closed')
+   assert.equal(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).at(-1).timeException,key),'paper')
    await open('owner-dashboard')
    await stage('closed')
+   assert.match(await p.locator('.oc-log li').first().textContent(),lang==='ar'?/ورقي/:/paper/i)
    assert.equal(await p.locator('.kp-card[data-key=reject] strong').innerText(),'0')
    assert.equal(await p.locator('.kp-card[data-key=work] strong').innerText(),'2')
    assert((await p.locator('#project-review ol').textContent()).includes(lang==='ar'?'الحواف':'Edges'))
